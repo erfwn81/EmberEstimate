@@ -4,9 +4,11 @@ Updated: 2026-10-26 (America/Los_Angeles).
 
 ## Authorized scope
 
-Phase 2 authorized by the user's follow-up brief. Do not train a model, push changes, or modify
-the separate WRF-SFIRE repository. Earlier Phase 0/1 push authorization does not apply to this
-phase. An active Codex goal tracks the Phase 2 work and its completion gates.
+The accelerated continuation brief now authorizes remaining software/research phases under
+explicit data gates. Gate D permits synthetic software smoke training; real classifier training
+remains ineligible on the current 11 destroyed-only accepted examples. No push, no >10 GB
+unapproved transfer, no system driver changes, and no separate WRF-SFIRE modification.
+See ACCELERATED_EXECUTION_STATUS.md and PREREGISTERED_EVALUATION_PROTOCOL.md.
 
 ## Phase 2 — feasibility/QC deliverables complete; training readiness remains open
 
@@ -100,10 +102,10 @@ files, data/license/storage risks. At phase end, test, update this file and deci
 blockers, commit coherent work and give the next command. Keep unsuccessful access attempts
 visible. Never silently pass a data-access or licensing blocker.
 
-Next: seek authorization for a Phase 3 readiness step under PHASE2_EVALUATION_PLAN.md. It must
-establish auditable local Palisades references, resolve missing/shared/accessory footprints,
-obtain accepted non-destroyed examples and confirm intended-use rights before training.
-Phase 2 and the current goal authorize no model training or remote push.
+Current continuation: audit real-data eligibility, build/test model infrastructure using the
+authorized synthetic fallback, and continue independent loss/application/documentation work.
+Real training still requires accepted multiclass/binary examples and source rights. The user
+has authorized this readiness work; no repeated phase permission request is needed. No push.
 
 Exact immediate command:
 `.venv/bin/python scripts/validate_phase2.py data/processed/emberestimate-pilot-v0.1`

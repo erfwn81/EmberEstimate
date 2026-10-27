@@ -61,3 +61,71 @@ Before releasing a dataset or checkpoint, record source/version, applicable lega
 source hashes, modification details, required attribution, permitted audience and restrictions.
 If permission is ambiguous, keep observations local and pause publication of that asset.
 The authorized GitHub push covers project code and documentation only.
+
+## Accelerated-session rights audit
+
+Accessed 2026-10-26, America/Los_Angeles. The new brief permits local noncommercial work
+subject to training eligibility, but prohibits publication of unresolved data/weights. Source
+rights and scientific eligibility are independent gates. The normalized decisions below use
+the requested five-value vocabulary; conditions and unresolved combinations still apply.
+
+| Source | Local research | Example crops | Raw data | Derived labels | Training | Weights | Public demo | Commercial |
+|---|---|---|---|---|---|---|---|---|
+| DINS | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved |
+| Maxar LA CC BY-NC 4.0 | noncommercial only | noncommercial only | noncommercial only | unresolved | noncommercial only | unresolved | noncommercial only | prohibited |
+| NOAA ERI | permitted | permitted | permitted | permitted | permitted | permitted | permitted | permitted |
+| NAIP | permitted | permitted | permitted | permitted | permitted | permitted | permitted | permitted |
+| Selected third-party NASA radar | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved |
+| ORNL/FEMA footprints | permitted | permitted | permitted | permitted | permitted | unresolved | permitted | permitted |
+| xBD CC BY-NC-SA 4.0 | noncommercial only | noncommercial only | noncommercial only | noncommercial only | noncommercial only | unresolved | noncommercial only | prohibited |
+| NSI public release | permitted | unresolved | permitted | unresolved | unresolved | unresolved | unresolved | unresolved |
+| County assessor/parcel chosen-use rights | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved | unresolved |
+| County LARIAC members-only join | permission required | permission required | permission required | permission required | permission required | permission required | permission required | permission required |
+
+“Permitted” in a single-source column does not clear merged DINS labels, unrelated overlays,
+privacy obligations or downstream weights. NOAA/NAIP add no source copyright restriction to
+weights; this is not a grant for the model's other inputs. ORNL attribution is required.
+Do not infer that a model's weights are licensed by its training imagery license.
+
+Official evidence and conclusions:
+
+- [xView2 dataset](https://xview2.org/dataset), inspected in the rendered official page,
+  expressly declares CC BY-NC-SA 4.0. [Signup](https://xview2.org/signup) requires email,
+  password, username, country/region/city and acceptance of Rules/Terms. No account was
+  created and no agreement accepted. The user must perform registration/sign-in and review
+  the actual release terms. Publication of model weights remains unresolved here.
+- [Official baseline README](https://github.com/DIUx-xView/xView2_baseline) identifies the
+  wildfire collections santa-rosa-wildfire and socal-fire, PNG/JSON organization and paired
+  transposed building annotations. Its historical challenge download estimate (~10 GB) is
+  not the size of today's full release. Current archive sizes and wildfire-only downloads
+  require an authenticated manifest. No external imagery or labels were acquired.
+- [Maxar's selected STAC collection](https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/collection.json)
+  and [CC BY-NC 4.0 legal code](https://creativecommons.org/licenses/by-nc/4.0/legalcode.en)
+  support local noncommercial reproduction/adaptation with attribution. This research use
+  interpretation does not resolve distribution of trained weights or merged DINS outputs.
+- The existing exact DINS item terms are accuracy/liability disclaimers, not an explicit
+  training/derived-label/weight publication license. No official additional grant was found
+  in the inspected source documentation. Keep all such uses unresolved and local-only;
+  this session does not train on DINS. Do not substitute a general California open-data
+  policy for the specific release's terms.
+- [NOAA ISO metadata](https://data.noaa.gov/waf/NOAA/nos/ngs/iso/xml/74399.xml),
+  [USGS NAIP archive](https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip),
+  [NASA data-use policy](https://www.earthdata.nasa.gov/engage/open-data-services-software/data-use-policy)
+  and the exact ORNL/FEMA item above retain the Phase 2 conclusions. NASA hosting does not
+  resolve the selected third-party radar product's downstream terms.
+- [NSI 2022 FAQ](https://www.hec.usace.army.mil/confluence/nsi/technicalreferences/2022/frequently-asked-questions)
+  explicitly states the public version is releasable to the public and omits licensed
+  private fields. Its costs are indexed to 2021 and are depreciated replacement estimates.
+  [NSI 2026 FAQ](https://www.hec.usace.army.mil/confluence/nsi/technicalreferences/2026/frequently-asked-questions)
+  describes approximately August 2025 costs and distinguishes replacement-new and
+  depreciated values. Public access/release supports local inventory research; unrestricted
+  downstream licensing of every field/model is not inferred. No NSI values are used as actual
+  LA costs in this session. Private/internal endpoints are excluded.
+- [LA County official Assessor](https://assessor.lacounty.gov/) and
+  [official county disclaimer](https://www.propertytax.lacounty.gov/Home/Disclaimer) do
+  not establish a selected parcel layer's training/redistribution grant. Owner/address
+  attributes and commercial property sites are not acquired. Assessed improvement values
+  would not be substituted for replacement cost.
+
+Synthetic assets generated by this project's code are the default shareable demonstration.
+Their fictional labels, probabilities and dollars must never be described as LA observations.

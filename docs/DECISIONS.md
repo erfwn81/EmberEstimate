@@ -132,3 +132,14 @@ the immutable v0.1 snapshot and the implementation version that generated it.
 Recommend an independently reviewed data-readiness step before Phase 3 training, with accepted
 non-destroyed examples, local Palisades alignment/identity, intended-use rights and external
 event-disjoint development data. Separate user authorization is required for Phase 3 or push.
+
+## D019: Accelerated continuation authorization and gate D
+
+The new brief authorizes remaining phases and virtual-environment package installation,
+including synthetic smoke training when real data fail the gate. It supersedes earlier
+Phase-2-only training prohibitions within that scope. It still prohibits pushing, system
+driver changes, >10 GB unapproved transfers and WRF-SFIRE implementation. Preserve v0.1.
+Readiness inventory: 146 review, zero supported automatic recoveries, real training count
+zero. Official xBD registration/terms require user action; implement adapter with generated
+format fixtures and continue independent work. Preregister before training. Gate D only;
+never present synthetic metrics or random-weight timings as scientific classifier results.
