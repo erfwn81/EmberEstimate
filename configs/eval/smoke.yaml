@@ -1,0 +1,3 @@
+extends: ../train/development_smoke.yaml
+split: test
+evaluation_output: outputs/evaluation/smoke

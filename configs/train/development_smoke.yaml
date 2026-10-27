@@ -1,0 +1,21 @@
+scientific: false
+manifest: data/synthetic/smoke-v1/records.json
+dataset_version: synthetic-smoke-v1
+output: outputs/training/smoke-paired
+seed: 17
+device: auto
+cpu_threads: 2
+workers: 0
+image_size: 64
+batch_size: 5
+epochs: 3
+patience: 3
+learning_rate: 0.001
+amp: true
+model:
+  backbone: tiny
+  mode: paired
+  classes: 5
+  pretrained: false
+  use_mask: false
+  context_dim: 0

@@ -1,0 +1,3 @@
+extends: siamese_resnet18.yaml
+output: outputs/training/siamese-mask
+model: {use_mask: true}

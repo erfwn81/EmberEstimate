@@ -1,0 +1,47 @@
+"""One shared encoder; paired features preserve before, after and absolute change."""
+
+import torch
+from torch import nn
+
+from .backbones import encoder
+from .heads import classification_head
+
+
+class DamageClassifier(nn.Module):
+    def __init__(
+        self,
+        backbone="resnet18",
+        classes=5,
+        mode="paired",
+        pretrained=False,
+        use_mask=False,
+        context_dim=0,
+        structure_classes=0,
+    ):
+        super().__init__()
+        if mode not in {"post", "pre", "difference", "paired"}:
+            raise ValueError("Unknown input mode")
+        self.encoder, features = encoder(backbone, pretrained)
+        self.mode, self.use_mask, self.context_dim = mode, use_mask, context_dim
+        self.structure = nn.Embedding(structure_classes, 4) if structure_classes else None
+        dimension = features * (3 if mode == "paired" else 1)
+        dimension += context_dim + 1 if context_dim else 0
+        dimension += 4 if self.structure is not None else 0
+        self.head = classification_head(dimension, classes)
+
+    def forward(self, batch):
+        pre, post = batch["pre"], batch["post"]
+        if self.use_mask:
+            pre, post = pre * batch["mask"], post * batch["mask"]
+        if self.mode == "paired":
+            a, b = self.encoder(pre), self.encoder(post)
+            features = torch.cat([a, b, (b - a).abs()], dim=1)
+        else:
+            image = {"pre": pre, "post": post, "difference": (post - pre).abs()}[self.mode]
+            features = self.encoder(image)
+        extra = [features]
+        if self.context_dim:
+            extra.extend([batch["context"], batch["context_present"].float().reshape(-1, 1)])
+        if self.structure is not None:
+            extra.append(self.structure(batch["structure_index"]))
+        return self.head(torch.cat(extra, dim=1))

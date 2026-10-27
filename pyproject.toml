@@ -15,6 +15,8 @@ dev = ["pytest>=8", "ruff>=0.11"]
 pilot = ["rasterio>=1.4", "shapely>=2", "pillow>=11", "numpy>=2"]
 phase2 = ["rasterio>=1.4", "shapely>=2", "pillow>=11", "numpy>=2",
           "opencv-python-headless>=4.10"]
+research = ["torch==2.14.1", "torchvision==0.29.1", "PyYAML>=6",
+            "scikit-learn>=1.7", "matplotlib>=3.10", "streamlit>=1.50"]
 
 [project.scripts]
 emberestimate = "emberestimate.cli:main"

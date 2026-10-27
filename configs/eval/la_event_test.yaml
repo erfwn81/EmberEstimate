@@ -1,0 +1,6 @@
+extends: ../train/post_only_resnet18.yaml
+manifest: data/eligible/la-event-test/records.json
+dataset_version: not_yet_available
+split: test
+external_evaluation: true
+evaluation_output: outputs/evaluation/la-event-test

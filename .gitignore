@@ -32,3 +32,10 @@ outputs/*
 *.tar*
 *.log
 .DS_Store
+.cache/
+reports/**/*.json
+reports/**/*.csv
+reports/**/*.png
+reports/**/*.pdf
+docs/paper/*.pdf
+docs/thesis/*.pdf

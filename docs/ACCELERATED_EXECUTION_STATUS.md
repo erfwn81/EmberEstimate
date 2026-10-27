@@ -8,14 +8,14 @@ Client date: 2026-10-26 (America/Los_Angeles). This log is updated after each ph
 |---|---|---|---|
 | Initial audit | complete | Read requested docs, instructions, main/remotes/log; pytest 32 + 4 subtests; Ruff; validate_phase2.py | Clean baseline e044b1a, main ahead 2. Frozen checksum unchanged: bed11b1c7988096a565445e9626c266199a5490ddffacb425f37b1cd6bc33e4d. |
 | 3A readiness | partial | Official xView2 dataset and signup pages, official USACE references; scripts/audit_readiness.py; preregistration | No eligible real classifier data. xBD requires user registration and terms acceptance. Use gate D only: non-scientific synthetic smoke training. No v0.1 overwrite or record promotion. |
-| 3B environment | in progress | Official CUDA 13.0 wheel index resolves torch 2.14.1 / torchvision 0.29.1 for cp314 | Install only in .venv; no system CUDA/driver change. |
-| 4 infrastructure | not started | — | Implement adapters, split validation, models and engine. |
-| 5 baselines | not started | — | Real experiments blocked by data; smoke fallback authorized. |
-| 6 ablations | not started | — | Implement configurations; no scientific comparison without eligible data. |
-| 7 efficiency | not started | — | Architecture timing is measurable independently of predictive skill. |
-| 8 uncertainty | not started | — | Implement calibration/review; no calibrated LA confidence claims. |
-| 9 loss | not started | — | Hypothetical sensitivity mode until credible cost/ratio calibration. |
-| 10 application | not started | — | Default synthetic demonstration; no restricted images embedded. |
+| 3B environment | complete | scripts/check_environment.py; requirements/research-python314-cu130.txt; .venv research installation | torch 2.14.1+cu130 / torchvision 0.29.1+cu130, CUDA 13.0, RTX 4070; CPU/GPU forward/backward/AMP/loader/memory checks passed. No driver changes. |
+| 4 infrastructure | complete | src/ember_estimate data/models/training/evaluation; train/eval YAML; generated xBD fixture; 9 pipeline tests + 8 subtests | All input modes/backbones, deterministic transforms/training, leakage gates, checkpoint/evaluation round trip pass. Actual xBD integration awaits permitted files and QC. |
+| 5 baselines | partial | Two 3-epoch tiny synthetic runs, 40 train / 15 validation / 15 test; evaluation smoke passed | Zero real training examples; no real overfit/development/final runs. Implemented majority/random/difference/CNN/paired baselines. |
+| 6 ablations | partial | Same-encoder pre/post/difference/paired/mask/context configurations and forward/backward tests | Scientific ablations, confidence intervals and LA subgroup results not yet measured. |
+| 7 efficiency | partial | 32 GPU engineering cases; repeated synchronized timing, memory, parameter/state size, cached-input timing and synthetic epoch time | Random weights only; real accuracy-efficiency selection blocked by eligible data. |
+| 8 uncertainty | partial | Temperature fitting, undefined metrics, review triggers tested | No real calibration group or LA calibrated confidence. |
+| 9 loss | partial | Bounded structural-loss module, 9 hypothetical scenarios, loss tests | Cost/ratios illustrative, no validated LA dollar losses. |
+| 10 application | complete | app.py; eight pages; generated demo; loopback local-QC mode; AppTest all pages/local inspection | Application smoke tests pass. No trained LA predictions; restricted data remain local. |
 | 11 manuscripts | not started | — | Honest measured software/QC findings; unmeasured research results explicit. |
 | 12 cards | not started | — | Document intended use, source restrictions and unknown performance. |
 | 13 release audit | not started | — | Tests, reproducibility and local commits; no push. |

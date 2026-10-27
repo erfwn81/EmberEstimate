@@ -1,0 +1,4 @@
+extends: development_smoke.yaml
+output: outputs/training/smoke-post
+model:
+  mode: post

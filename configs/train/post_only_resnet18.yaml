@@ -1,0 +1,20 @@
+scientific: true
+protocol: docs/PREREGISTERED_EVALUATION_PROTOCOL.md
+manifest: data/eligible/records.json
+dataset_version: not_yet_available
+output: outputs/training/post-only-resnet18
+seed: 17
+device: auto
+image_size: 224
+batch_size: 8
+epochs: 30
+patience: 5
+learning_rate: 0.001
+amp: true
+model:
+  backbone: resnet18
+  mode: post
+  classes: 4
+  pretrained: false
+  use_mask: false
+  context_dim: 0
