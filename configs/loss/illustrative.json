@@ -1,0 +1,12 @@
+{
+  "label_order": ["no_visible_damage", "affected", "minor", "major", "destroyed"],
+  "ratio_lower": [0.0, 0.0, 0.05, 0.2, 0.5],
+  "ratio_central": [0.0, 0.05, 0.2, 0.55, 0.95],
+  "ratio_upper": [0.1, 0.2, 0.5, 0.85, 1.0],
+  "cost_lower_central_upper_usd": [300000, 500000, 800000],
+  "probability_radius": 0.1,
+  "source": "Hypothetical analyst-selected sensitivity scenarios; no empirical calibration",
+  "vintage": "not_applicable_hypothetical",
+  "applicable_structure_types": ["fictional demonstration only"],
+  "limitations": "DINS damage percentages are not monetary damage ratios. Not actual LA losses."
+}
