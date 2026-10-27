@@ -52,8 +52,24 @@ def train(config):
         classes=config["model"]["classes"],
         root=path.parent,
     )
-    if config["model"].get("pretrained") and not config.get("pretrained_rights_evidence"):
+    if config["model"].get("pretrained") and (
+        not str(config.get("pretrained_rights_evidence", "")).startswith("https://")
+        or config.get("pretrained_rights_status") not in {"permitted", "noncommercial only"}
+    ):
         raise ValueError("Pretrained source/rights evidence required before any download")
+    if config.get("scientific") and config["model"].get("context_dim"):
+        available = [row for row in records if row.get("context")]
+        if not available:
+            raise ValueError("Context ablation has no observed context features")
+        for row in available:
+            if row.get("context_rights") not in {"permitted", "noncommercial only"}:
+                raise ValueError("Context training rights unresolved")
+            if (
+                not row.get("context_source_date")
+                or not row.get("assessment_cutoff")
+                or (row["context_source_date"] > row["assessment_cutoff"])
+            ):
+                raise ValueError("Context dates must be verified and precede the assessment cutoff")
     if config.get("balanced_sampling") and config.get("class_weighting"):
         raise ValueError("Weighting plus balanced sampling needs a separate registered comparison")
     if config["model"].get("use_mask") and any(not row.get("mask_path") for row in records):
@@ -154,6 +170,7 @@ def train(config):
                 epoch=epoch + 1,
                 dataset_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 gate=gate,
+                taxonomy=records[0]["taxonomy"],
                 protocol_sha256=hashlib.sha256(Path(config["protocol"]).read_bytes()).hexdigest()
                 if config.get("protocol")
                 else None,
@@ -173,6 +190,7 @@ def train(config):
         "experiment_kind": "scientific" if gate["scientific"] else "software_smoke_only",
         "date_utc": datetime.now(UTC).isoformat(),
         "dataset_version": config.get("dataset_version", "unverified"),
+        "taxonomy": records[0]["taxonomy"],
         "dataset_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "rights_status": "synthetic_generated" if not gate["scientific"] else "local_only",
         "gate": gate,

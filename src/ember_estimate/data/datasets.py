@@ -48,7 +48,7 @@ class BuildingDataset(Dataset):
             augment=self.augment,
             seed=self.seed + self.epoch * 1000003 + index,
         )
-        context = row.get("context", [])
+        context = row.get("context", []) if self.context_dim else []
         if context and len(context) != self.context_dim:
             raise ValueError("Context dimension does not match configuration")
         return {
@@ -63,6 +63,8 @@ class BuildingDataset(Dataset):
             "structure_type": row.get("structure_type", "unknown"),
             "structure_index": torch.tensor(row.get("structure_index", 0), dtype=torch.long),
             "quality_flags": json.dumps(row.get("quality_flags", [])),
+            "nasa_auxiliary_features": json.dumps(row.get("nasa_auxiliary_features", {})),
+            "taxonomy": row.get("taxonomy", "unknown"),
             "mask_present": bool(row.get("mask_path")),
             "context_present": bool(context),
         }

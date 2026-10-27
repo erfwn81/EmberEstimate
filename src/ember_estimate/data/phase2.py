@@ -21,7 +21,16 @@ def phase2_records(dataset):
             "rights_evidence": None,
             "tile_id": "phase2-local-region:" + row["fire_id"],
             "crop_group": "phase2-local-region:" + row["fire_id"],
-            "context": [],
+            "context": [
+                float(
+                    row.get("nasa_auxiliary_features", {}).get("nasa_radar_change_fraction_60m")
+                    or 0
+                ),
+                float(row.get("nasa_auxiliary_features", {}).get("nasa_valid_pixel", False)),
+            ],
+            "context_source_date": row["nasa_source_date"],
+            "assessment_cutoff": row["post_capture_date"],
+            "context_rights": "unresolved",
         }
         for row in rows
     ]

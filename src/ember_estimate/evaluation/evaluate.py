@@ -32,6 +32,14 @@ def evaluate(config, checkpoint_path):
         require_development_splits=not external,
     )
     checkpoint = load_checkpoint(checkpoint_path)
+    development_path = Path(checkpoint["config"]["manifest"])
+    development_hash = hashlib.sha256(development_path.read_bytes()).hexdigest()
+    if development_hash != checkpoint["dataset_sha256"]:
+        raise ValueError("Original development manifest changed")
+    development = json.loads(development_path.read_text())
+    taxonomy = checkpoint.get("taxonomy", development[0]["taxonomy"])
+    if any(row["taxonomy"] != taxonomy for row in records):
+        raise ValueError("No automatic cross-source damage-taxonomy mapping")
     if checkpoint["config"]["model"] != config["model"]:
         raise ValueError("Checkpoint architecture/task differs from evaluation configuration")
     if checkpoint["dataset_sha256"] != hashlib.sha256(manifest.read_bytes()).hexdigest():
@@ -43,11 +51,6 @@ def evaluate(config, checkpoint_path):
             != checkpoint.get("protocol_sha256")
         ):
             raise ValueError("External evaluation needs the unchanged preregistered protocol")
-        development_path = Path(checkpoint["config"]["manifest"])
-        development_hash = hashlib.sha256(development_path.read_bytes()).hexdigest()
-        if development_hash != checkpoint["dataset_sha256"]:
-            raise ValueError("Original development manifest changed")
-        development = json.loads(development_path.read_text())
         if any(row["dataset_split"] != "test" for row in records):
             raise ValueError("External final evaluation manifest must be test-only")
         validate_splits(development + records)

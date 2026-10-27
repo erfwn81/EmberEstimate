@@ -10,6 +10,7 @@ if ML:
     import numpy as np
     import torch
     from PIL import Image
+    from PIL.PngImagePlugin import PngInfo
 
     from ember_estimate.data.datasets import BuildingDataset
     from ember_estimate.data.samplers import balanced_sampler
@@ -65,9 +66,10 @@ class ResearchPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "data"
             rows = generate(root, {"train": 5, "validation": 5})
-            (root / rows[-1]["pre_image_path"]).write_bytes(
-                (root / rows[0]["pre_image_path"]).read_bytes()
-            )
+            metadata = PngInfo()
+            metadata.add_text("comment", "different encoding, identical decoded pixels")
+            with Image.open(root / rows[0]["pre_image_path"]) as duplicate:
+                duplicate.save(root / rows[-1]["pre_image_path"], pnginfo=metadata)
             with self.assertRaises(ValueError):
                 validate_splits(rows, root)
             rows[0]["pre_image_path"] = "../outside.png"
@@ -87,11 +89,16 @@ class ResearchPipelineTests(unittest.TestCase):
             root = Path(temp) / "data"
             rows = generate(root, {"train": 5})
             rows[0]["mask_path"] = None
+            rows[1]["context"] = [0.8, 1.0]
+            rows[1]["nasa_auxiliary_features"] = {"nasa_valid_pixel": True}
             (root / "records.json").write_text(json.dumps(rows))
             row = BuildingDataset(root / "records.json", "train", context_dim=2)[0]
             self.assertFalse(row["context_present"])
             self.assertFalse(row["mask_present"])
             self.assertEqual(row["context"].tolist(), [0.0, 0.0])
+            optional = BuildingDataset(root / "records.json", "train")[1]
+            self.assertEqual(optional["context"].numel(), 0)
+            self.assertTrue(json.loads(optional["nasa_auxiliary_features"])["nasa_valid_pixel"])
 
     def test_all_backbones_and_input_modes_forward(self):
         torch.set_num_threads(2)
@@ -206,3 +213,46 @@ class ResearchPipelineTests(unittest.TestCase):
             self.assertEqual(result["kind"], "software_smoke_only")
             self.assertEqual(result["metrics"]["records"], 10)
             self.assertIsNone(first["test_metrics"])
+
+    def test_external_evaluation_requires_protocol_taxonomy_and_disjoint_events(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            generate(root / "development", {"train": 10, "validation": 10}, seed=17)
+            protocol = root / "protocol.md"
+            protocol.write_text("Registered software-only external evaluation fixture")
+            config = {
+                "manifest": str(root / "development/records.json"),
+                "scientific": False,
+                "protocol": str(protocol),
+                "output": str(root / "training"),
+                "epochs": 1,
+                "image_size": 32,
+                "batch_size": 5,
+                "device": "cpu",
+                "model": {"backbone": "tiny", "classes": 5, "mode": "post", "pretrained": False},
+            }
+            train(config)
+            rows = generate(root / "external", {"test": 10}, seed=31)
+            for row in rows:
+                for key in ("record_id", "building_id", "fire_id", "tile_id", "crop_group"):
+                    row[key] = "external-" + row[key]
+            manifest = root / "external/records.json"
+            manifest.write_text(json.dumps(rows))
+            external = config | {
+                "manifest": str(manifest),
+                "external_evaluation": True,
+                "evaluation_output": str(root / "evaluation"),
+            }
+            result = evaluate(external, root / "training/best.pt")
+            self.assertEqual(result["metrics"]["records"], 10)
+            for row in rows:
+                row["taxonomy"] = "different_five_class_taxonomy"
+            manifest.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(ValueError, "taxonomy"):
+                evaluate(external, root / "training/best.pt")
+            for row in rows:
+                row["taxonomy"] = "synthetic_shapes_5"
+                row["fire_id"] = "smoke_train"
+            manifest.write_text(json.dumps(rows))
+            with self.assertRaisesRegex(ValueError, "Cross-split"):
+                evaluate(external, root / "training/best.pt")

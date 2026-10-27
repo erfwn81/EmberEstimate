@@ -1,0 +1,11 @@
+manifest: data/synthetic/smoke-v1/records.json
+output: reports/efficiency/benchmark.csv
+architectures:
+  - {backbone: resnet18, mode: post}
+  - {backbone: efficientnet_b0, mode: post}
+  - {backbone: mobilenet_v3_small, mode: post}
+  - {backbone: resnet18, mode: paired}
+image_sizes: [64, 224]
+batch_sizes: [1, 8]
+repetitions: 20
+warmup: 5

@@ -40,3 +40,28 @@ def validate_training_records(
         "scientific": scientific,
         "counts": dict(Counter(r["dataset_split"] for r in records)),
     }
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("--scientific", action="store_true")
+    parser.add_argument("--classes", type=int, default=5)
+    args = parser.parse_args()
+    rows = json.loads(args.manifest.read_text())
+    print(
+        json.dumps(
+            validate_training_records(
+                rows, scientific=args.scientific, classes=args.classes, root=args.manifest.parent
+            ),
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
