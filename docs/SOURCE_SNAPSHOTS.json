@@ -1,0 +1,185 @@
+{
+  "description": "Metadata provenance and hashes only. Raw datasets and imagery are not distributed.",
+  "snapshots": [
+    {
+      "local_snapshot": "data/metadata/dins_counts.json",
+      "requested_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22count%22%7D%5D&groupByFieldsForStatistics=DAMAGE%2CSTRUCTURETYPE&returnGeometry=false&f=json",
+      "resolved_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22count%22%7D%5D&groupByFieldsForStatistics=DAMAGE%2CSTRUCTURETYPE&returnGeometry=false&f=json",
+      "retrieved_at_utc": "2026-10-27T02:44:33.747937+00:00",
+      "bytes": 8233,
+      "sha256": "8e35ff26308577ad3d75a4f92725426217f7ae3e5f8e659e17b1b48a3ead321c",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/dins_item.json",
+      "requested_url": "https://www.arcgis.com/sharing/rest/content/items/6254ba9f9c4f4b0f886f24c902c8eda3?f=pjson",
+      "resolved_url": "https://www.arcgis.com/sharing/rest/content/items/6254ba9f9c4f4b0f886f24c902c8eda3?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:43:26.322338+00:00",
+      "bytes": 2973,
+      "sha256": "c6503b16119dc2b46553d3461cc3ec18a22e7bcefffd56c8e26ef3d33695b9f5",
+      "content_type": "text/plain",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/dins_layer.json",
+      "requested_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0?f=pjson",
+      "resolved_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:43:26.291761+00:00",
+      "bytes": 54356,
+      "sha256": "9b7aa68e69e060027a4dad936b421d24d652a3a4e9044d315a21937d03c3fe24",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/dins_palisades.json",
+      "requested_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Palisades_Public_View/FeatureServer/0?f=pjson",
+      "resolved_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Palisades_Public_View/FeatureServer/0?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:44:33.747986+00:00",
+      "bytes": 54622,
+      "sha256": "e032d4820449cbee5dcc111b26026a9f002357b682336127211966a92eca5dd7",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/dins_palisades_counts.json",
+      "requested_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Palisades_Public_View/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22count%22%7D%5D&groupByFieldsForStatistics=DAMAGE%2CSTRUCTURETYPE&returnGeometry=false&f=json",
+      "resolved_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Palisades_Public_View/FeatureServer/0/query?where=1%3D1&outStatistics=%5B%7B%22statisticType%22%3A+%22count%22%2C+%22onStatisticField%22%3A+%22OBJECTID%22%2C+%22outStatisticFieldName%22%3A+%22count%22%7D%5D&groupByFieldsForStatistics=DAMAGE%2CSTRUCTURETYPE&returnGeometry=false&f=json",
+      "retrieved_at_utc": "2026-10-27T02:45:56.586971+00:00",
+      "bytes": 8110,
+      "sha256": "0e1b105a2714711c99fdcb311f511a75a1cc49b7381dac57030797937107b315",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/maxar.json",
+      "requested_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/collection.json",
+      "resolved_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/collection.json",
+      "retrieved_at_utc": "2026-10-27T02:45:17.582354+00:00",
+      "bytes": 8368,
+      "sha256": "37a4b99fe34a1504215b9b8ef946216b3da8de275e05871faa8f9fd161ed5416",
+      "content_type": "binary/octet-stream",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/naip_pilot_corrected.json",
+      "requested_url": "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer/query?f=json&geometry=%7B%22xmin%22%3A+-118.13%2C+%22ymin%22%3A+34.19%2C+%22xmax%22%3A+-118.125%2C+%22ymax%22%3A+34.195%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=5&where=year_ts+%3C+2025&outFields=Name%2Cyear_ts%2CQQDATE",
+      "resolved_url": "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer/query?f=json&geometry=%7B%22xmin%22%3A+-118.13%2C+%22ymin%22%3A+34.19%2C+%22xmax%22%3A+-118.125%2C+%22ymax%22%3A+34.195%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=5&where=year_ts+%3C+2025&outFields=Name%2Cyear_ts%2CQQDATE",
+      "retrieved_at_utc": "2026-10-27T02:47:22.220913+00:00",
+      "bytes": 7814,
+      "sha256": "766c37bb285dd4ba4d2d709621bbe799e841f0df791455d47624ef8bbb3baddc",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/naip_retry.json",
+      "requested_url": "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer?f=pjson",
+      "resolved_url": "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip/ImageServer?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:45:17.883387+00:00",
+      "bytes": 5316,
+      "sha256": "4bac2900c0d420e1a8c4281671801c9592aee64459f64180b0d7e159c38e2af9",
+      "content_type": "text/plain",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/noaa.xml",
+      "requested_url": "https://data.noaa.gov/waf/NOAA/nos/ngs/iso/xml/74399.xml",
+      "resolved_url": "https://data.noaa.gov/waf/NOAA/nos/ngs/iso/xml/74399.xml",
+      "retrieved_at_utc": "2026-10-27T02:43:26.700924+00:00",
+      "bytes": 54127,
+      "sha256": "f6ba2122e60c1afcd6480a1d50c39d9708b7e9e343a0af400ab860d8ccbd9b5f",
+      "content_type": "text/xml",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/noaa_files.json",
+      "requested_url": "https://noaa-eri-pds.s3.amazonaws.com/?list-type=2&prefix=2025_California_Fires/20250128a_RGB/&max-keys=8",
+      "resolved_url": "https://noaa-eri-pds.s3.amazonaws.com/?list-type=2&prefix=2025_California_Fires/20250128a_RGB/&max-keys=8",
+      "retrieved_at_utc": "2026-10-27T02:44:33.654092+00:00",
+      "bytes": 2771,
+      "sha256": "cbf67023b7fcc49a88ce46cdd842951696ac6dabb85ef1c4953fc4f68d64261f",
+      "content_type": "application/xml",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/noaa_index.xml",
+      "requested_url": "https://noaa-eri-pds.s3.amazonaws.com/?list-type=2&prefix=2025_California_Fires/&delimiter=/",
+      "resolved_url": "https://noaa-eri-pds.s3.amazonaws.com/?list-type=2&prefix=2025_California_Fires/&delimiter=/",
+      "retrieved_at_utc": "2026-10-27T02:43:26.441275+00:00",
+      "bytes": 457,
+      "sha256": "19690c57ae46b271027386647d8ca265604a4560f3c615a5b071bc69e8abcb30",
+      "content_type": "application/xml",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/palisades_item.json",
+      "requested_url": "https://www.arcgis.com/sharing/rest/content/items/c336759e45764c45861a1e62c4c5e2db?f=pjson",
+      "resolved_url": "https://www.arcgis.com/sharing/rest/content/items/c336759e45764c45861a1e62c4c5e2db?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:45:17.532205+00:00",
+      "bytes": 2997,
+      "sha256": "d3e0847110c69854487710ff0cafedb597b5c416830cb00c923234daf144e84a",
+      "content_type": "text/plain",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/usa_layer.json",
+      "requested_url": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0?f=pjson",
+      "resolved_url": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0?f=pjson",
+      "retrieved_at_utc": "2026-10-27T02:46:30.755068+00:00",
+      "bytes": 23998,
+      "sha256": "2bcf92f7d626089d673defd78974830f3ed365f893557c798bc633f3ca170431",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/metadata/usa_service_item.json",
+      "requested_url": "https://www.arcgis.com/sharing/rest/content/items/2860c43fb92b46638ea56b0edf477267?f=json",
+      "resolved_url": "https://www.arcgis.com/sharing/rest/content/items/2860c43fb92b46638ea56b0edf477267?f=json",
+      "retrieved_at_utc": "2026-10-27T02:45:56.667400+00:00",
+      "bytes": 9884,
+      "sha256": "9940dbe343130385175d7fba6f629cacfa966241e3b7ab1b14a447b708799b25",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/pilot_metadata/dins_eaton_pilot.json",
+      "requested_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0/query?f=json&where=1%3D1&geometry=%7B%22xmin%22%3A+-118.129%2C+%22ymin%22%3A+34.191%2C+%22xmax%22%3A+-118.1265%2C+%22ymax%22%3A+34.1935%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=200&outFields=OBJECTID%2CDAMAGE%2CSTRUCTURETYPE",
+      "resolved_url": "https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/DINS_2025_Eaton_Public_View/FeatureServer/0/query?f=json&where=1%3D1&geometry=%7B%22xmin%22%3A+-118.129%2C+%22ymin%22%3A+34.191%2C+%22xmax%22%3A+-118.1265%2C+%22ymax%22%3A+34.1935%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=200&outFields=OBJECTID%2CDAMAGE%2CSTRUCTURETYPE",
+      "retrieved_at_utc": "2026-10-27T02:49:50.777596+00:00",
+      "bytes": 11166,
+      "sha256": "7e374832a7be9ce6ba59cd9a35ce302aeb49b6188812d7db68b11149de0ba1da",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/pilot_metadata/maxar_post_full.json",
+      "requested_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311103033/2025-01-10/1050010040277300.json",
+      "resolved_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311103033/2025-01-10/1050010040277300.json",
+      "retrieved_at_utc": "2026-10-27T02:56:14.664229+00:00",
+      "bytes": 3716,
+      "sha256": "17b3796aa79206a4a575ac5799a03bc8448759da31566d2d2eb2cf68e0af1460",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/pilot_metadata/maxar_pre_full.json",
+      "requested_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311103033/2025-01-01/10400100A17E8600.json",
+      "resolved_url": "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/ard/11/031311103033/2025-01-01/10400100A17E8600.json",
+      "retrieved_at_utc": "2026-10-27T02:54:31.848607+00:00",
+      "bytes": 4020,
+      "sha256": "63b488ee44fe5bb45e287bd2b1ca70ca47a00f10e59d51dd0b67444c980c43f0",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    },
+    {
+      "local_snapshot": "data/pilot_metadata/usa_pilot.json",
+      "requested_url": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query?f=json&where=STATE_FIPS+%3D+%2706%27&geometry=%7B%22xmin%22%3A+-118.129%2C+%22ymin%22%3A+34.191%2C+%22xmax%22%3A+-118.1265%2C+%22ymax%22%3A+34.1935%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=200&outFields=OBJECTID%2CBUILD_ID%2COCC_CLS%2CPRIM_OCC%2CSQMETERS%2CIMAGE_DATE",
+      "resolved_url": "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query?f=json&where=STATE_FIPS+%3D+%2706%27&geometry=%7B%22xmin%22%3A+-118.129%2C+%22ymin%22%3A+34.191%2C+%22xmax%22%3A+-118.1265%2C+%22ymax%22%3A+34.1935%2C+%22spatialReference%22%3A+%7B%22wkid%22%3A+4326%7D%7D&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=true&outSR=32611&resultRecordCount=200&outFields=OBJECTID%2CBUILD_ID%2COCC_CLS%2CPRIM_OCC%2CSQMETERS%2CIMAGE_DATE",
+      "retrieved_at_utc": "2026-10-27T02:54:31.498262+00:00",
+      "bytes": 24148,
+      "sha256": "88e2c6f944a7be50fcfe92bf4f199d3aa61cde97987a399b8b2fbfcc1eb50798",
+      "content_type": "application/json",
+      "license_status": "Not inferred; consult source-specific terms"
+    }
+  ]
+}

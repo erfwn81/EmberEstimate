@@ -24,3 +24,30 @@ Use NASA-derived data for context and controlled auxiliary-feature experiments. 
 sub-meter imagery for the first building classifier; verify item-level GSD and capture date.
 Do not label Maxar, NOAA or NAIP as NASA. Sentinel-1 is an ESA/Copernicus mission; the damage
 product is a processed analysis distributed through NASA, not an official inspection label.
+
+## D005: A small public-service pilot is separate from redistributable training data
+
+Use address-free bounded public API records locally and retain the sources' terms evidence.
+Maxar imagery is noncommercial; DINS metadata supplies disclaimers without a clear
+redistribution grant. The authorized GitHub push contains no source data, photos, rasters or
+weights. Resolve intended derivative/publication uses before any such release.
+
+## D006: Record actual query failures and recover explicitly
+
+USDA comma-envelope query returned incorrect geography and is excluded; JSON envelope with
+explicit CRS fixed it. Unfiltered USA Structures queries timed out; the indexed California
+FIPS filter worked. `PROP_ST` uses full names, so an abbreviation filter's empty result was not
+treated as missing buildings. One Maxar timeout was recovered with hash-verified resume.
+
+## D007: Local feasibility established, generalization unproven
+
+50 inspections/53 footprints produced 38 unique associations; 28 rendered pairs were visually
+reviewed by Codex, with 20 accepted for feasibility and eight referred to expert review. Accepted
+examples are residential/destroyed only. Retain exclusions and structure types; do not infer
+five-class accuracy, expert validation, registration precision or broader applicability.
+
+## D008: Separate the two-event evaluation problem from routine random splitting
+
+Two events cannot provide three disjoint event-level development sets. Use an additional
+verified external development event or pre-register the exploratory transfer protocol. Never
+split neighboring buildings randomly or tune/calibrate on the final held-out fire.

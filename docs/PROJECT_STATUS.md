@@ -22,11 +22,48 @@ Validation: all 7 initial standard-library tests passed. Phase 0 is complete. Ph
 proceed without GPU. CI additionally specifies pytest/Ruff on Python 3.11, 3.12 and 3.14;
 remote CI is not yet verified.
 
-## Phase 1
+## Phase 1 — local feasibility milestone complete
 
-In progress: official metadata and source/license review. The first milestone is **not yet met**.
-No reviewed building chain or training data exists. Do not count catalog availability as a
-successful spatial or temporal match.
+Verified official source metadata and prepared source/license inventory, source-aware crosswalk,
+data dictionary, experiment plan, model-card status, review protocol and feasibility report.
+Small public address-free Eaton queries yielded 50 DINS inspections and 53 ORNL/FEMA footprints,
+38 unique spatial candidates and 12 unmatched points. Maxar Jan 1/Jan 10, 2025 COG windows
+supplied real paired imagery. Codex visually inspected 28 pairs and accepted 20 for local
+identity/visibility feasibility; eight need expert review. See PILOT_VISUAL_REVIEW.md.
+
+Accepted examples are all residential/destroyed; five-class separability and other structure
+types remain unverified. This is not expert engineering review or independent damage validation.
+Original imagery, coordinates and source record IDs are local/ignored; metadata hashes and
+public source URLs are recorded in SOURCE_SNAPSHOTS.json. Gallery manifests preserve acquisition
+state; the versioned review log records subsequent decisions.
+
+Validation: editable installation works; 14 pytest tests (plus two subtests) pass with pilot
+dependencies; Ruff passes. Environment snapshot is requirements/phase1-python314.txt. CI is
+configured; its remote execution status must be checked after the push.
+
+## Local continuation artifacts
+
+- `data/metadata/`: source/license metadata, event aggregates, successful and invalid query evidence.
+- `data/pilot_metadata/`: hash-verified address-free pilot snapshots and STAC items.
+- `outputs/pilot/`: first 20 paired PNGs, manifest.json, qc.json, five contact sheets.
+- `outputs/pilot_more/`: next eight paired PNGs, manifest.json, qc.json, two contact sheets.
+- `.venv/`: editable package plus dev/pilot extras; no PyTorch/training stack installed.
+
+Reproduce in a fresh output folder with the commands in PILOT_REVIEW.md. A continuation on
+another machine must reacquire these ignored files; Git contains the code, source URLs, hashes
+and review documentation, not the source dataset.
+
+## Outstanding constraints
+
+DINS redistribution/derived-output permissions unresolved; Maxar is noncommercial. No dataset,
+photos or weights may be published on the strength of public access alone. Registration residuals
+are unmeasured, 12 label points lack containing footprints, accessory cases need review, and
+the visual sample is heavily selected. NOAA tile date/GSD, NASA granules, xBD release terms,
+NSI cost vintage and assessor terms need further selection/verification. GPU driver/VRAM/CUDA
+remain unverified. These limitations prevent a full training dataset or operational claims.
+
+Git delivery: coherent Phase 0 commit `59fa684`; Phase 1 commit/push pending final delivery check.
+User has already authorized pushing to origin/main.
 
 ## Continuation contract
 
@@ -35,4 +72,6 @@ files, data/license/storage risks. At phase end, test, update this file and deci
 blockers, commit coherent work and give the next command. Keep unsuccessful access attempts
 visible. Never silently pass a data-access or licensing blocker.
 
-Next: finish Phase 1 feasibility report and sample evidence before starting Phase 2.
+Next phase (requires extending the brief's current Phase 0/1 scope): Phase 2 pilot data pipeline,
+starting with registration QC, broader type/class coverage and source-use decisions. Do not
+train yet. Exact immediate local check: `.venv/bin/python -m emberestimate doctor`.

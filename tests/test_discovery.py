@@ -61,6 +61,19 @@ class MetadataTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "service error"):
                 fetch_metadata("https://example.org/metadata", self.dest)
 
+    def test_octet_stream_requires_valid_json_object(self):
+        for payload in [b"not JSON", b"[]"]:
+            with patch("emberestimate.discovery.urlopen", return_value=Response(
+                payload, "binary/octet-stream"
+            )):
+                with self.assertRaises(ValueError):
+                    fetch_metadata("https://example.org/metadata", self.dest)
+        with patch("emberestimate.discovery.urlopen", return_value=Response(
+            b'{"type":"Collection"}', "binary/octet-stream"
+        )):
+            fetch_metadata("https://example.org/metadata", self.dest)
+        self.assertTrue(self.dest.exists())
+
     def test_rejects_http_and_excessive_limit(self):
         with self.assertRaises(ValueError):
             fetch_metadata("http://example.org", self.dest)

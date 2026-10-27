@@ -1,0 +1,29 @@
+# Source-aware label crosswalk
+
+Proposed schema version 0.1; DINS domains directly inspected on 2026-10-26. Keep source,
+original string and normalized label. Unknown is a review outcome, not a severity ordinal.
+
+| Source | Original category | Project label | Interpretation / caveat |
+|---|---|---|---|
+| CAL FIRE DINS | No Damage | no_visible_damage | Inspection category; imagery visibility can differ |
+| CAL FIRE DINS | Affected (1-9%) | affected | Preserve DINS definition; not automatically a monetary loss ratio |
+| CAL FIRE DINS | Minor (10-25%) | minor | Preserve original category |
+| CAL FIRE DINS | Major (26-50%) | major | Preserve original category |
+| CAL FIRE DINS | Destroyed (>50%) | destroyed | DINS threshold is not 100% replacement cost |
+| CAL FIRE DINS | Inaccessible | unknown_review | Exclude from supervised severity loss unless adjudicated |
+| Any source | Null/unrecognized | unknown_review | Flag missing or unmapped category; never default to no damage |
+| xBD | no-damage | provisional no_visible_damage | External annotation taxonomy; definition review pending |
+| xBD | minor-damage | unmapped_external | Do not infer equivalence to DINS affected/minor percentages |
+| xBD | major-damage | unmapped_external | Cross-dataset comparison needs documented expert adjudication |
+| xBD | destroyed | provisional destroyed | Similar name does not establish identical annotation criteria |
+| xBD | un-classified | unknown_review | No severity supervision |
+| FEMA / county independent release | Not yet verified | unmapped_external | Inspect actual source definitions first |
+
+The xBD source [paper](https://arxiv.org/abs/1911.09296) documents its building-damage
+annotation setting; dataset release and accepted terms still require inspection. Do not train
+a unified taxonomy from this provisional table. County portals exposing DINS retain the DINS
+source identity. NASA likely-damage raster pixels do not receive inspection labels.
+
+Current DINS aggregates support presence of all five intended severity categories, with strong
+imbalance. Support after reliable matching/visibility filtering is not yet known. Preserve every
+original structure type (including accessory/public/commercial) and evaluate each separately.

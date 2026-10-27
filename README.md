@@ -16,10 +16,11 @@ categories wherever reliable data exist.
 ## Current status
 
 Phase 0 supplies a minimal Python package, diagnostics, bounded metadata retrieval and tests.
-Phase 1 investigates feasibility; consult [project status](docs/PROJECT_STATUS.md) for the gate and
-remaining evidence. **There is no trained model, prediction application, or measured scientific
-result yet.** Later phases require a visually reviewed sample linking imagery, footprints,
-inspection labels and structure type. No synthetic records are presented as observations.
+Phase 1 established a real Eaton pilot: 28 image pairs visually inspected, 20 accepted for local
+feasibility, eight requiring expert review. Consult [project status](docs/PROJECT_STATUS.md) and
+the [visual review](docs/PILOT_VISUAL_REVIEW.md) for limitations and gates. **There is no trained
+model, prediction application, or measured predictive result yet.** The accepted subset is
+residential/destroyed only. No synthetic records are presented as observations.
 
 ## Install and check
 

@@ -12,6 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.11"]
+pilot = ["rasterio>=1.4", "shapely>=2", "pillow>=11", "numpy>=2"]
 
 [project.scripts]
 emberestimate = "emberestimate.cli:main"
