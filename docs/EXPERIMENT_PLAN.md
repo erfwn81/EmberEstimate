@@ -85,3 +85,11 @@ review flags, cost provenance, loss ranges and event/type aggregation, with a pr
 Paper/thesis: verified sources, methods, measured tables, ablations, efficiency plots, failure
 gallery and reproducibility checklist. Presentations summarize only observed results. Future
 WRF-SFIRE design must separate post-event assessment from scenario prediction; no integration now.
+
+## Phase 2 evidence update
+
+No experiment/model-training row exists. The local 157-record QC snapshot has 11 accepted
+Eaton/destroyed examples and no accepted Palisades examples. Most local alignments and several
+associations need review. PHASE2_EVALUATION_PLAN.md supersedes preliminary dataset-readiness
+assumptions: preserve five-class labels, obtain reliable negatives/minor/major coverage, address
+event/source confounding and verify external wildfire development events before training.

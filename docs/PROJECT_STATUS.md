@@ -4,9 +4,30 @@ Updated: 2026-10-26 (America/Los_Angeles).
 
 ## Authorized scope
 
-Execute Phase 0 and Phase 1 only; do not train a model. User authorized pushing to
-https://github.com/erfwn81/EmberEstimate.git. Keep the separate WRF-SFIRE repository untouched.
-An active Codex goal tracks this first milestone. Subsequent phases remain gated.
+Phase 2 authorized by the user's follow-up brief. Do not train a model, push changes, or modify
+the separate WRF-SFIRE repository. Earlier Phase 0/1 push authorization does not apply to this
+phase. An active Codex goal tracks the Phase 2 work and its completion gates.
+
+## Phase 2 — QC snapshot delivered; data-readiness gates remain open
+
+Objective: build a trustworthy versioned Eaton/Palisades pilot with measured registration,
+explicit associations/exclusions, actual multi-source imagery comparisons, NASA context and
+validated metadata. A local `emberestimate-pilot-v0.1` QC snapshot now exists, with review cases
+retained. It is not a final trusted training dataset or permission-cleared public release.
+Phase 2 is not fully cleared: no Palisades record yet passes all local QC requirements.
+
+Expected changes: new src modules for association, registration, raster crops, metadata/schema
+validation, provenance, deterministic manifests and auxiliary features; Phase 2 acquisition/build
+commands; synthetic and integration tests; source/config/environment files; README and all
+source/license/crosswalk/review/status/decision documentation. Local source observations and
+derived imagery remain in ignored data/ and outputs/. No source dataset or model weights in Git.
+
+Risks: live service failures; acquisition-date, sensor-GSD and output-posting differences;
+unresolved DINS/derived-output rights; Maxar noncommercial terms; uncertain local registration;
+stale/merged/missing footprints and narrow class/type coverage. Keep cumulative planned
+downloads below 10 GB; ask before a larger single/grouped transfer. CPU preprocessing can
+continue on CPU. The host driver is healthy; the old NVML error was sandbox access, not a
+diagnosed driver fault. See the verified delivery evidence below.
 
 ## Phase 0
 
@@ -57,12 +78,12 @@ and review documentation, not the source dataset.
 
 ## Outstanding constraints
 
-DINS redistribution/derived-output permissions unresolved; Maxar is noncommercial. No dataset,
-photos or weights may be published on the strength of public access alone. Registration residuals
-are unmeasured, 12 label points lack containing footprints, accessory cases need review, and
-the visual sample is heavily selected. NOAA tile date/GSD, NASA granules, xBD release terms,
-NSI cost vintage and assessor terms need further selection/verification. GPU driver/VRAM/CUDA
-remain unverified. These limitations prevent a full training dataset or operational claims.
+DINS/derived-output permissions remain unresolved; Maxar is noncommercial. No dataset, photos
+or weights may be published on the strength of public access alone. Phase 1 registration,
+NOAA/NASA and GPU findings are superseded by the Phase 2 evidence below. Remaining local
+alignments, missing/shared footprints, visible-label review and narrow class/type coverage
+prevent a training-ready dataset. xBD release terms, NSI cost vintage and assessor terms remain
+future-stage items. No operational claims are supported.
 
 Git delivery: Phase 0 commit `59fa684` and Phase 1 code commit `ece9ec2` pushed successfully
 to origin/main. A final documentation-only handoff commit records this verified result; its
@@ -75,6 +96,57 @@ files, data/license/storage risks. At phase end, test, update this file and deci
 blockers, commit coherent work and give the next command. Keep unsuccessful access attempts
 visible. Never silently pass a data-access or licensing blocker.
 
-Next phase (requires extending the brief's current Phase 0/1 scope): Phase 2 pilot data pipeline,
-starting with registration QC, broader type/class coverage and source-use decisions. Do not
-train yet. Exact immediate local check: `.venv/bin/python -m emberestimate doctor`.
+Next: continue Phase 2 data readiness, not training. Add auditable local stable references in
+Palisades, resolve missing/shared/accessory footprints, obtain accepted non-destroyed examples
+and confirm intended-use rights. Then seek Phase 3 authorization under PHASE2_EVALUATION_PLAN.md.
+No Phase 2 push is authorized.
+
+Exact immediate command:
+`.venv/bin/python scripts/validate_phase2.py data/processed/emberestimate-pilot-v0.1`
+
+## Phase 2 delivery evidence
+
+Implemented association/geometry rules, source-aware schema, common-grid crops and masks,
+stable-reference registration and synthetic tests, actual NOAA/NAIP/Maxar comparisons, NASA
+radar features, deterministic manifests, integrity validation and source/rights/evaluation reports.
+
+QC snapshot: 157 records (50 Eaton, 107 Palisades), 11 accepted Eaton, 39 review Eaton,
+107 review Palisades, zero permanently rejected. All records and reasons remain. Pilot classes:
+no damage 86, affected 7, minor 2, major 0, destroyed 62, unknown 0. Types: 33 single-story SFR,
+77 multistory SFR, 40 utility/accessory and 7 school records. The selected sample is not regional
+prevalence; five-class training is infeasible on it.
+
+Regional held-out RMS: Eaton 2.748 → 0.524 m (9.005 → 1.717 px; review), Palisades
+1.082 → 0.422 m (1.804 → 0.703 px; accept). Building-local residuals exist for 48/50 Eaton and
+6/107 Palisades records. Nineteen of the original 20 accepted Eaton feasibility examples have
+local measurements; example 22 remains unmeasurable. Do not propagate regional success to
+unmeasured buildings. Full measured/type/class tables: PHASE2_COUNTS.md.
+
+Pixels ingested: Eaton Maxar Jan 1/10; Palisades NAIP May 6, 2024 + Maxar Jan 14, 2025;
+selected NOAA Jan 28 tiles for both; Eaton NAIP May 6/8 comparisons. NASA raster 1/Jan 9 and
+raster 2/Jan 13 provide 40 m radar context for all 157 records. About 61 MB metered raster
+ranges plus small exports were fetched. No full NOAA archive or >10 GB transfer was made.
+
+Rights: DINS and third-party NASA product downstream terms remain unresolved; Maxar is NC.
+The members-only county LARIAC/DINS layer is excluded. No addresses, owner fields, DINS photos,
+raw data, imagery or weights are tracked/published. DATA_LICENSES.md contains the use matrix.
+
+GPU: host RTX 4070, 12,282 MiB, driver 595.91.07, driver capability CUDA 13.2. Loaded modules
+and installed driver agree; signed modules load with Secure Boot enabled. PyTorch is not
+installed, so its version/build/torch.cuda.is_available() are unavailable. No driver repair needed.
+
+Verification: 31 local pytest tests plus four subtests passed; Ruff passed. Independent frozen
+manifest/record/asset/schema validation found zero structural errors. One Affine deprecation
+warning is non-failing. New CI is configured but not run remotely because pushing is forbidden;
+earlier Phase 1 CI does not certify Phase 2 code.
+
+Frozen local path: `data/processed/emberestimate-pilot-v0.1/` (records.json, manifest.json, assets/,
+gallery/, diagnostics.json, imagery_comparison.json, validation.json and implementation/).
+Manifest checksum: `bed11b1c7988096a565445e9626c266199a5490ddffacb425f37b1cd6bc33e4d`.
+Sources/cache: data/phase2/sources/, regions/, range-cache/. Earlier trial candidates and
+pre-release freezes remain under data/phase2/; none were published. The first pre-release freeze
+exposed an artificial crop-border issue. It was archived before delivery after padded extraction
+and a regression test were added. Do not use archived candidates. No model has been trained.
+
+Git handoff: Phase 2 code/docs are saved as a coherent local checkpoint on main, ahead of the
+unchanged origin/main. No Phase 2 push or remote CI run. Recheck git status before continuing.

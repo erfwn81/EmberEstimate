@@ -1,8 +1,9 @@
 # Planned pilot metadata dictionary
 
-This is a schema contract, not a claim that a full pilot dataset exists. A Phase 1 gallery
-manifest uses a documented subset for manual feasibility review; Phase 2 supplies the complete
-dataset table after the gate passes. Do not reuse inspection OBJECTID as a universal building ID.
+The Phase 1 contract below is retained for history. The implemented Phase 2 schema is documented
+in PHASE2_SCHEMA.md and enforced by src/emberestimate/schema.py. A local 157-record QC snapshot
+exists, with 11 accepted and 146 review records; it is not training-ready. Do not reuse inspection
+OBJECTID as a universal building ID.
 
 | Field | Type / unit | Rule |
 |---|---|---|

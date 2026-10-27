@@ -27,3 +27,14 @@ source identity. NASA likely-damage raster pixels do not receive inspection labe
 Current DINS aggregates support presence of all five intended severity categories, with strong
 imbalance. Support after reliable matching/visibility filtering is not yet known. Preserve every
 original structure type (including accessory/public/commercial) and evaluate each separately.
+
+## Phase 2 status
+
+The mapping is implemented in `src/emberestimate/schema.py`; unrecognized/missing categories
+produce unknown_review and a review flag. No automatic xBD/DINS merge is implemented.
+The pilot contains 86 no-damage, 7 affected, 2 minor, 0 major and 62 destroyed records. These are
+all retained inspection records, not all accepted examples. All 11 accepted QC records are
+destroyed/residential. Five-class feasibility is therefore not demonstrated. See
+PHASE2_COUNTS.md for event/type cross-tables and PHASE2_EVALUATION_PLAN.md for scientific costs
+of possible binary/three-class alternatives. Original labels are never changed based on roof
+appearance alone. No final class-merging decision or training split was made.

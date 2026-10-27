@@ -68,3 +68,27 @@ These reported dates are not substitutes for inspecting a selected flight granul
 - Microsoft [GlobalMLBuildingFootprints](https://github.com/microsoft/GlobalMLBuildingFootprints)
   is a separate current release under CDLA Permissive 2.0, distinct from the ODbL US release
   listed above. Version, vintage and local coverage must be pinned if substituted; not downloaded.
+
+## Phase 2 actual selected inputs
+
+The local QC snapshot now contains 50 Eaton and 107 central Palisades inspection records, with
+53 and 96 input footprint polygons respectively. Grouped DINS totals were verified against
+independent count-only endpoints: 18,428 Eaton and 12,081 Palisades. Full original-type/class
+cross-tables are in PHASE2_COUNTS.md. Regional image/association QC applies only to pilot records;
+global inspection totals must not be presented as globally matched/covered dataset counts.
+
+Actual raster windows were ingested from Eaton Maxar Jan 1/10, Palisades Maxar Jan 14,
+NOAA Jan 28 mosaics for both neighborhoods, and locked NAIP May 6/8, 2024 imagery. Native NAIP
+metadata verifies 0.6 m/EPSG:26911. The selected NOAA TIFF tags establish Jan 28 for these tiles;
+their tiny EPSG:4326 pixel posting is not proof of equally fine optical sensor GSD. The old
+Jan 27 catalog record is retained as a metadata conflict. See PHASE2_SOURCE_COMPARISON.md.
+
+NASA auxiliary ingestion uses the migrated `2501_sentinel1_dmg` ImageServer, dated catalog
+rasters Jan 9 (Eaton) and Jan 13 (Palisades), nominal 40 m/EPSG:4326. Export nodata 255 and native
+binary values are preserved. All 157 records have valid center/context values. The older
+overview's Jan 13/14 prose conflict and product-specific rights remain explicit uncertainties.
+
+The county LARIAC/DINS joined-layer metadata says **LARIAC Members only**. It is excluded;
+no records were retrieved. Public service visibility did not establish permission. ORNL/FEMA
+remains the actual footprint source. Full NOAA archives were not downloaded; metered raster
+range reservations were 61,047,144 bytes, plus small explicitly bounded NAIP/NASA exports.

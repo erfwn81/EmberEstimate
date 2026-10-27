@@ -1,0 +1,4 @@
+# Observed Linux/Python 3.14.4 CPU preprocessing environment, 2026-10-26.
+# Not a GPU/PyTorch environment or a cross-platform lockfile.
+-r phase1-python314.txt
+opencv-python-headless==5.0.0.93

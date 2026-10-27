@@ -60,3 +60,29 @@ The raw gallery manifests preserve the initial `pending_visual_review` acquisiti
 This separately versioned review log supplies subsequent decisions without overwriting source
 evidence. Local accepted records still carry unmeasured-registration, early-capture and source-
 terms flags. Full dataset creation, expert adjudication and redistribution remain separate gates.
+
+## Phase 2 follow-up
+
+The earlier 20 approvals were visual feasibility decisions, not registration certification.
+Phase 2 measures 19 of their local registrations; example 22 lacks enough nearby stable ties
+and remains explicitly unmeasurable. PHASE2_COUNTS.md lists every old example's pixel/meter
+residual and disposition. More conservative association rules also find near/shared cases.
+
+Codex inspected the 11 Eaton candidates that passed the measured association/geometry/coverage/
+alignment checks, including their corrected pre/post/mask panels. All 11 show plausible target
+roof/debris correspondence and are accepted for local QC; this is not engineering review.
+Their immutable pseudonymous IDs and reviewer description are in configs/phase2-visual-decisions.json.
+
+Twelve Palisades examples were inspected in outputs/phase2/review: P01–P02 minor residential,
+P03 affected school, P04–P05 affected residential, P06–P08 destroyed accessory, P09–P11 no-damage
+school and P12 no-damage accessory. All remain review. Minor/affected roofs are largely intact
+overhead and need expert visible-label assessment; P02/P07/P12 lack a matched mask. School
+records share a large footprint and conflicting original labels; accessory targets are small
+or shadowed. Passing a regional or local alignment measurement does not resolve those identities.
+
+Seven building-level source comparisons and two region overviews were also inspected. NOAA
+generally gives clearer bright roof/debris detail in these samples; NAIP is softer and has
+seasonal differences; Maxar shadows and view angle vary. No damage-accuracy claim follows.
+The current freeze retains all 157 records: 11 accepted Eaton, 39 review Eaton, 107 review
+Palisades, zero permanently rejected. Unreviewed cases remain review; missing/ambiguous matches
+are retained, not deleted or silently reassigned. Source images and all galleries remain local.

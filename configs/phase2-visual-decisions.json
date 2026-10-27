@@ -1,0 +1,19 @@
+{
+  "reviewer": "Codex visual identity/visibility QC; not an engineer or independent label adjudicator",
+  "review_date": "2026-10-26",
+  "dataset_version": "emberestimate-pilot-v0.1",
+  "accepted_for_visual_linkage": [
+    "eaton-2fc079f9cca20fcc",
+    "eaton-608bfde14d0c99fc",
+    "eaton-45d1a91081064aad",
+    "eaton-9ee6404dff6207a8",
+    "eaton-a3d6091b7fbcb343",
+    "eaton-bfd4100c4ad59c7f",
+    "eaton-f48ba979da224bb7",
+    "eaton-ae4a0d449d3ed044",
+    "eaton-2c5067460ffb9691",
+    "eaton-88e29226f0765673",
+    "eaton-79fff034392415f2"
+  ],
+  "notes": "Visible target roof/debris correspondence inspected in the original-resolution candidate gallery. Acceptance still requires all association, alignment, coverage, geometry and asset checks. Palisades cases remain review because of local-registration or association/visibility limitations. This grants no training or distribution rights. Re-review if source imagery changes."
+}

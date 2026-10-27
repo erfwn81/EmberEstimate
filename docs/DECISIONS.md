@@ -57,3 +57,57 @@ split neighboring buildings randomly or tune/calibrate on the final held-out fir
 Pushed the Phase 0/1 implementation to the user's authorized origin/main. All four GitHub
 verification jobs passed on code commit `ece9ec2`. Final handoff update changes documentation
 only and skips redundant CI. No model was trained; no separate WRF-SFIRE files were modified.
+
+## D010: Phase 2 scope and no push
+
+The follow-up brief authorizes Phase 2 only and prohibits training/pushing. Preserve WRF-SFIRE.
+Commit coherent local work after validation; no remote push.
+
+## D011: Correct GPU diagnosis with host evidence
+
+Sandbox NVML fails, but a read-only host check reports RTX 4070, 12,282 MiB, driver 595.91.07
+and driver CUDA capability 13.2. Modules/packages agree. The original failure was sandbox
+access, not a broken driver. No driver changes/reboot needed. PyTorch remains absent; CUDA
+runtime compatibility is untested and not inferred from NVML.
+
+## D012: Exclude restricted county join; separate source rights
+
+The LARIAC/DINS joined-layer item says members only; do not use its records. ORNL/FEMA
+footprints are used with attribution. NASA hosting does not automatically grant third-party
+ESA/analyst products CC0. Record unresolved downstream rights rather than inferring them.
+
+## D013: Measured registration and honest failures
+
+Use explicit stable masks, held-out correspondence residuals and fixed provisional pixel/meter
+thresholds. Common CRS is not registration. Roof/additional-corridor trials worsened Palisades
+results and remain excluded; local outputs are preserved. Regional fits cannot fill missing
+local measurements. Of the original 20 Eaton approvals, 19 are measured and one unmeasurable.
+
+## D014: Actual source comparison and NASA context
+
+Eaton retains Maxar Jan 1/10; Palisades uses NAIP May 6 pre/Maxar Jan 14 post. NOAA Jan 28 and
+Eaton May 6/8 NAIP are actual comparisons. NOAA/NAIP headers distinguish posting from optical
+GSD. NASA dated radar rasters Jan 9/13 provide coarse native-cell/60 m context, not damage labels.
+
+## D015: Fix crop-border artifact before delivery
+
+An early local pre-release freeze exposed artificial nodata borders from shifting an already
+trimmed crop. Preserve it under data/phase2/retracted-pre-release-v01 as an invalid trial.
+Padded extraction restores neighboring pixels; a regression test covers it. A second pre-release
+snapshot was retained before final grid-validation/implementation-copy checks. Neither was
+published. Current data/processed/v0.1 QC passes independent integrity/schema checks.
+
+## D016: QC freeze is not completed training-data readiness
+
+The local v0.1 snapshot retains 157 records: 11 accepted, 146 review, zero permanent rejections.
+Accepted records are all Eaton/residential/destroyed; none of Palisades passes every local gate.
+No major class and only two minor records exist. Keep Phase 2 data-readiness gates open and
+training/publication eligibility false. Do not imply full Phase 2 clearance or begin Phase 3.
+Keep original classes/types and unmatched/shared/accessory cases.
+
+## D017: External development recommendation without training
+
+Investigate verified xBD santa-rosa-wildfire/socal-fire releases and terms for external
+development with event-disjoint LA evaluation. No xBD data/weights downloaded. Two LA fires
+cannot supply a three-way event split. No class merge or random neighboring-building split;
+a binary sensitivity analysis remains a proposal.

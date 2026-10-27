@@ -15,12 +15,13 @@ categories wherever reliable data exist.
 
 ## Current status
 
-Phase 0 supplies a minimal Python package, diagnostics, bounded metadata retrieval and tests.
-Phase 1 established a real Eaton pilot: 28 image pairs visually inspected, 20 accepted for local
-feasibility, eight requiring expert review. Consult [project status](docs/PROJECT_STATUS.md) and
-the [visual review](docs/PILOT_VISUAL_REVIEW.md) for limitations and gates. **There is no trained
-model, prediction application, or measured predictive result yet.** The accepted subset is
-residential/destroyed only. No synthetic records are presented as observations.
+Phase 2 implements conservative associations, measured registration, georeferenced crops/masks,
+NASA radar context, metadata validation and a local versioned QC snapshot. It retains **157
+inspection records: 50 Eaton and 107 Palisades; 11 pass accepted QC and 146 remain review**.
+The accepted subset is Eaton/residential/destroyed only. Many local alignments and ambiguous
+footprints remain unresolved. **This is not a training-ready dataset. No model or web application
+has been built.** See [status](docs/PROJECT_STATUS.md), [measured tables](docs/PHASE2_COUNTS.md)
+and [source comparison](docs/PHASE2_SOURCE_COMPARISON.md). No Phase 2 changes were pushed.
 
 ## Install and check
 
@@ -34,6 +35,30 @@ python3 -m venv .venv
 .venv/bin/python -m ruff check .
 .venv/bin/emberestimate doctor
 ```
+
+For the implemented CPU Phase 2 tools:
+
+```bash
+.venv/bin/python -m pip install -e '.[dev,phase2]'
+.venv/bin/python -m pytest -q
+.venv/bin/python scripts/validate_phase2.py data/processed/emberestimate-pilot-v0.1
+```
+
+The local frozen files already exist on the development machine; raw data are not in Git.
+For reacquisition/reproduction on another machine, start in the repository root:
+
+```bash
+.venv/bin/python scripts/phase2_sources.py
+.venv/bin/python scripts/build_phase2.py --output data/phase2/new-candidate
+.venv/bin/python scripts/review_phase2.py data/phase2/new-candidate --output outputs/phase2/new-review
+```
+
+Acquisition needs internet access; the metered range proxy targets Linux. Inspect source rights
+and new imagery before accepting records. Frozen versions are never overwritten. The freeze
+command is `scripts/freeze_phase2.py`, with candidate and a fresh output directory; changed source
+data or QC decisions require a new version and review. Current phase permits no training or push.
+The existing GPU works on the host: RTX 4070, 12,282 MiB, driver 595.91.07. Sandbox NVML failure
+must not be mistaken for a driver fault; PyTorch/CUDA runtime is not installed or tested yet.
 
 No dependencies are required to run the initial tools and tests directly:
 
