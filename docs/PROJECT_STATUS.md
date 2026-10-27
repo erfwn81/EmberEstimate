@@ -163,3 +163,35 @@ approved as stationary ground control. The audit tool/config and observations ar
 but are not consumed by the dataset builder. A regression fix lets NCC/LK run when SIFT has
 no descriptors; both actual-event regional reports reproduce exactly after it. The frozen
 v0.1 data and its 24 hash-verified implementation files remain unchanged.
+
+## Accelerated continuation delivery
+
+The subsequent brief authorizes remaining phases under real-data gates and software fallbacks.
+Implemented src/ember_estimate adapters/transforms/splits/samplers/validation; pre/post/difference/
+paired compact models; configuration-driven training/checkpoints/evaluation; metrics, calibration,
+review flags and engineering timing; illustrative structural loss; eight-page local Streamlit
+application; cards, standalone paper/thesis sources, 13-slide outline and future WRF design.
+
+Readiness: 146 review cases inventoried with original/new status and evidence; zero automatic
+recoveries. xBD official registration and accepted terms require user action. No actual xBD,
+NSI, assessor, pretrained weights or new imagery corpus was acquired. No new pilot version.
+Frozen checksum remains bed11b1c7988096a565445e9626c266199a5490ddffacb425f37b1cd6bc33e4d.
+Accepted QC Eaton/Palisades remains 11/0; real classifier training and test counts are zero.
+
+Gate D smoke checks use 40/15/15 generated train/validation/test rows. Two tiny models run
+three epochs and inference; five synthetic baseline diagnostics are explicitly not research
+performance. The RTX 4070 passes torch 2.14.1+cu130 / torchvision 0.29.1+cu130 CPU/GPU/AMP
+checks. Thirty-two random-weight engineering cases measure latency/memory/state size and
+synthetic epoch timing. Accuracy-efficiency selection remains blocked by data.
+
+Nine hypothetical loss scenarios are not actual LA losses. The app defaults to fictional
+shapes/points/probabilities/costs; private QC is loopback-only, with label display disabled
+by default. Both manuscript sources are saved and compilation was attempted; an uncached
+editor compiler bundle could not be downloaded. No PDF/layout verification is claimed.
+
+Verification: 48 tests plus 12 subtests, Ruff, frozen integrity/schema validation and release
+scanner pass locally. New CPU research CI is configured but unverified remotely. No system
+drivers, sudo, separate WRF files, data publication or GitHub push. The overall scientific
+project remains incomplete. See FINAL_SESSION_REPORT.md for exact results and next actions.
+
+Run the application: `.venv/bin/python -m streamlit run app.py` (127.0.0.1:8501).

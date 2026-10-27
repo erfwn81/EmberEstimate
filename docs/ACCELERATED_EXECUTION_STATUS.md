@@ -16,7 +16,14 @@ Client date: 2026-10-26 (America/Los_Angeles). This log is updated after each ph
 | 8 uncertainty | partial | Temperature fitting, undefined metrics, review triggers tested | No real calibration group or LA calibrated confidence. |
 | 9 loss | partial | Bounded structural-loss module, 9 hypothetical scenarios, loss tests | Cost/ratios illustrative, no validated LA dollar losses. |
 | 10 application | complete | app.py; eight pages; generated demo; loopback local-QC mode; AppTest all pages/local inspection | Application smoke tests pass. No trained LA predictions; restricted data remain local. |
-| 11 manuscripts | not started | — | Honest measured software/QC findings; unmeasured research results explicit. |
-| 12 cards | not started | — | Document intended use, source restrictions and unknown performance. |
-| 13 release audit | not started | — | Tests, reproducibility and local commits; no push. |
-| 14 WRF-SFIRE design | not started | — | Design document only. |
+| 11 manuscripts | partial | docs/paper/emberestimate.tex, docs/thesis/emberestimate_report.tex, PRESENTATION_OUTLINE.md, VERIFIED_REFERENCES.md; built-in compilation attempted on both | Drafts, 13-slide outline, figures and synthetic screenshots exist. Compiler bundle uncached/unavailable, so no PDF/layout success; scientific results remain unmeasured. Next: obtain real evidence and compile when the editor bundle is available. |
+| 12 cards | complete | MODEL_CARD.md, DATA_CARD.md, RESPONSIBLE_USE.md; policy/content review | Explicit intended/prohibited uses, zero real training, rights, geographic/class limitations and unmeasured performance. Next: update only with validated evidence. |
+| 13 release audit | complete | Full pytest: 48 tests + 12 subtests; Ruff; frozen validator; audit_release.py; REPRODUCIBILITY.md and RELEASE_CHECKLIST.md | No structural frozen errors or flagged release artifacts/credential signatures. Two non-failing dependency deprecation warnings. Type checks not configured, new remote CI not run. Source-free local commits only, no push. |
+| 14 WRF-SFIRE design | complete | WRF_SFIRE_FUTURE_INTEGRATION.md; primary coupled-model reference checked | Post-event observations and pre-event simulated exposure kept separate. No coupling code/run or other-repository change. Next: separate authorization and domain validation before implementation. |
+
+Reports: reports/experiments/baseline_results.csv has zero scientific rows; smoke_baselines.csv
+has five explicitly synthetic diagnostics; efficiency/benchmark.csv has 32 engineering cases;
+loss/sensitivity_analysis.csv has nine hypothetical scenarios. Plots and app screenshots are
+local/ignored. Frozen v0.1 still has 11 accepted / 146 review / zero rejected, real training
+zero. Exact outcomes, limitations, user/expert actions and commit subjects are in
+FINAL_SESSION_REPORT.md. The overall research project is not complete.

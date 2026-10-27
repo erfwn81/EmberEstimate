@@ -92,3 +92,16 @@ The county LARIAC/DINS joined-layer metadata says **LARIAC Members only**. It is
 no records were retrieved. Public service visibility did not establish permission. ORNL/FEMA
 remains the actual footprint source. Full NOAA archives were not downloaded; metered raster
 range reservations were 61,047,144 bytes, plus small explicitly bounded NAIP/NASA exports.
+
+## Accelerated readiness continuation
+
+The original QC version is unchanged. A reason-by-reason ledger covers all 146 review records;
+zero automatic recoveries or new accepted examples are justified. No revised candidate freeze.
+Classifier-eligible real training count remains zero despite 11 accepted identity/QC records.
+
+The rendered official xBD page verifies CC BY-NC-SA 4.0 and registration/terms acceptance.
+Actual release sizes, wildfire-only downloads and file-level alignment remain unverified
+without user access. A tested adapter uses generated format fixtures only. Additional
+BRIGHT and USGS building-loss primary-source options are documented in EXTERNAL_DATA_ACCESS.md;
+no corpus is silently substituted or downloaded. Software uses gate D synthetic smoke tests.
+No new imagery, owner/address attributes, private claims or pretrained weights were acquired.

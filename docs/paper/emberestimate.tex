@@ -1,0 +1,180 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue,citecolor=blue}
+\title{EmberEstimate: A Quality-Gated Wildfire Building-Damage\protect\\Research Pipeline and Engineering Feasibility Study}
+\author{Research draft: author and institution details pending}
+\date{Working manuscript, October 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We develop an auditable pipeline linking paired overhead imagery, building footprints,
+official damage inspections, structure type and coarse radar context for the January 2025
+Eaton and Palisades fires. A frozen local QC pilot retains 157 inspection records: 50 Eaton
+and 107 Palisades. Eleven Eaton residential/destroyed records pass the implemented QC;
+146 remain review cases, including every Palisades record. Regional held-out relative
+registration RMS improves from 2.748 to 0.524 m for Eaton and 1.082 to 0.422 m for
+Palisades; local support is much narrower. We implement leakage checks, compact image
+models, uncertainty tools, illustrative structural-loss sensitivity and a local review
+application. GPU architecture timings are measured independently of model skill. Real
+classifier training, LA accuracy, calibrated probabilities and validated monetary losses
+are not yet established. Synthetic runs test software only. This manuscript reports
+feasibility and engineering evidence, not a completed damage-classification experiment.
+\end{abstract}
+
+\section{Introduction and research questions}
+Post-event overhead imagery can aid prioritization, but an apparent roof change does not
+establish full structural damage or economic loss. A reliable study must preserve source
+definitions, identity uncertainty, image timing and use rights. We ask: (1) can imagery,
+footprints and inspections be linked conservatively; (2) does paired imagery improve
+event-disjoint damage classification; (3) what is the accuracy--efficiency tradeoff; and
+(4) how sensitive are preliminary direct structural-loss scenarios to probabilities,
+damage ratios and replacement costs? Only the first question has present data-QC evidence;
+questions 2--4 require further real-data validation.
+
+\section{Related work}
+xBD provides paired imagery and ordinal building annotations across disasters
+\cite{xbd}; its Joint Damage Scale is not automatically equivalent to DINS percentage
+categories. Residual networks \cite{resnet}, EfficientNet \cite{efficientnet} and
+MobileNetV3 \cite{mobilenet} offer distinct compact encoder families for controlled
+comparisons. Temperature scaling \cite{calibration} motivates an explicit calibration
+split; it cannot turn unvalidated predictions into trustworthy property assessments.
+
+\section{Study area and data}
+The target events are the January 2025 Eaton and Palisades fires. Selected neighborhoods
+are feasibility samples, not regional prevalence samples. Eaton uses Maxar January 1/10,
+2025 imagery. Central Palisades uses NAIP May 6, 2024 pre-fire and Maxar January 14,
+2025 post-fire imagery. Actual NOAA January 28 windows and additional NAIP windows were
+compared. Sensor GSD and output posting remain distinct. Selected NOAA tags and flight
+identifiers support January 28 while a January 27 catalog discrepancy remains recorded.
+
+CAL FIRE DINS supplies original damage and structure-type labels. ORNL/FEMA supplies
+candidate polygons. NASA-hosted, ESA/analyst processed Sentinel-1 change products dated
+January 9/13 provide nominal 40 m context, not individual-building ground truth.
+The frozen version is \texttt{emberestimate-pilot-v0.1}; exact hashes and services are
+recorded in the repository manifest and source register. Maxar is noncommercial; DINS
+and selected radar downstream permissions remain unresolved. Restricted pixels and
+record-level labels are not embedded in this manuscript or Git.
+
+\section{Label harmonization and geospatial preprocessing}
+Original DINS classes remain separate: no damage, affected, minor, major and destroyed.
+Unknown labels are review outcomes. The selected pilot contains 86 no-damage, 7 affected,
+2 minor, 0 major and 62 destroyed records. All 11 accepted examples are destroyed, so even
+a valid binary classifier cannot be trained from the accepted subset.
+
+Unique strict point-in-polygon matches may proceed; near-boundary, multiple/shared,
+overlapping, invalid, stale, merged and accessory cases remain explicit review cases.
+No ambiguous nearest footprint is silently selected. Crops share measured UTM grids and
+retain masks and nodata. Padded extraction avoids artificial borders during translation.
+
+Stable-reference correspondences are split into fitting and held-out sets before robust
+translation fitting. Relative held-out RMS is reported in pixels and meters. Provisional
+acceptance requires at most 1.5 output pixels and 0.5 m; review permits at most 4 pixels
+and 1.5 m. Building-local fits use references within 120 m and require five fitting and
+three held-out ties. Unmeasurable cases are never assigned a regional residual.
+Spatially correlated references do not provide absolute geolocation accuracy or
+independent statistical confidence intervals.
+
+\section{Models and evaluation protocol}
+Implemented modes are pre-only, post-only, absolute image difference and a shared-encoder
+paired model. For encoder $f$, paired features are
+\[
+ z=[f(x_{pre}),f(x_{post}),|f(x_{post})-f(x_{pre})|].
+\]
+Optional footprint masks, context values with missingness indicators and structure
+embeddings are supported. Majority, stratified random and simple difference/logistic
+baselines use training labels only. Real pretrained use requires explicit source rights.
+Smoke checks use random initialization and generated colored shapes.
+Torchvision classifier stacks are replaced by a common dropout/linear task head; reported
+counts describe these encoder variants rather than stock ImageNet classifiers.
+
+The preregistered future protocol uses external wildfire development events and untouched
+LA evaluation events after sufficient accepted class support exists. Events, buildings,
+tiles, overlapping crop regions and duplicate image content cannot cross splits. With
+too few external events, leave-one-event-out transfer is exploratory. No real event has
+been assigned to training in this session. Model selection uses validation macro F1,
+then validation NLL on ties; final tests do not select configurations. Temperature is
+fit only on a separate calibration split. Metrics include per-class support, F1,
+balanced accuracy, severe recall/FNR, valid one-vs-rest ranking metrics, Brier and ECE.
+Undefined class metrics remain explicitly undefined.
+
+\section{Results: measured feasibility}
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule Event & Records & Accepted & Review & Rejected\\\midrule
+Eaton & 50 & 11 & 39 & 0\\
+Palisades & 107 & 0 & 107 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+Local residuals are measurable for 48/50 Eaton and 6/107 Palisades records. Nineteen of the
+original 20 Eaton feasibility examples are measurable; one remains unmeasurable.
+Additional Palisades road, NOAA and photometric trials produce zero newly qualified
+records. Five proposed corner matches are left unapproved after visual audit.
+The pilot includes 33 single-story residences, 77 multistory residences, 40 utility/
+accessory structures and seven school records. These are retained inspections, not
+necessarily unique buildings or accepted training examples.
+
+Scientific classifier performance, paired-model benefit, event/type subgroup accuracy,
+calibration and ablation confidence intervals: \textbf{not yet measured}.
+Software smoke data contain 40 generated training, 15 validation and 15 test records.
+Their labels and metrics are not wildfire evidence and are excluded from scientific results.
+
+\section{Efficiency study: engineering measurements only}
+Thirty-two RTX 4070 cases cover four encoder/mode combinations, two image sizes, two
+batches and FP32/FP16. Each uses five warmups and 20 synchronized repetitions. For
+224-pixel, batch-one FP32 inputs, model-only medians are:
+\begin{center}
+\begin{tabular}{lrr}
+\toprule Architecture/mode & Parameters & Median ms\\\midrule
+ResNet-18 post & 11,179,077 & 0.741\\
+EfficientNet-B0 post & 4,013,953 & 1.746\\
+MobileNetV3-small post & 929,893 & 1.111\\
+ResNet-18 paired & 11,184,197 & 1.453\\\bottomrule
+\end{tabular}
+\end{center}
+These are random-weight engineering timings on synthetic inputs, not trained-model
+results. Cached loading/preprocessing/transfer timing is reported separately. Variability,
+precision, parameter/state size, allocated/reserved memory and synthetic epoch time are
+stored in the benchmark CSV. The desktop GPU is not an exclusively controlled laboratory
+device. Predictive accuracy and an accuracy--efficiency frontier are not yet measured;
+no scientific model recommendation follows from timing alone.
+
+\section{Error analysis and preliminary structural loss}
+Known failures include missing/shared/accessory polygons, shadows, canopy, lean/parallax,
+seasonal differences, local alignment gaps and invisible interior damage. Prediction
+records carry quality flags and human-review reasons; no supported OOD detector exists.
+For replacement cost $C_i$, class probabilities $p_{ic}$ and damage ratios $r_c$,
+\[
+E[L_i]=C_i\sum_c p_{ic}r_c.
+\]
+An implemented bounded-simplex sensitivity envelope varies probabilities, ratio intervals
+and replacement costs. It is not a confidence interval. Missing costs remain null;
+duplicate buildings cannot be aggregated twice. Current costs and ratios are hypothetical;
+no actual LA loss, insurance payout or calibrated loss ratio is reported.
+
+\section{Limitations and responsible use}
+No permitted multiclass real training corpus has been acquired. xBD requires registration
+and accepted release terms; its structure taxonomy and alignment need actual release
+auditing. LA accepted data lack negatives and Palisades coverage. Two events cannot
+provide ordinary independent train/validation/test event groups. Current event and
+pre-image source are confounded. Codex visual review is not engineering adjudication.
+Hidden interior damage and inspection/imagery category mismatch limit claims.
+Do not use the software for automatic insurance denial, final settlement, engineering
+decisions, owner profiling or unvalidated geographic transfer. No visible damage does
+not prove absence of damage. The application defaults to a clearly fictional demonstration.
+
+\section{Conclusion and outstanding work}
+The present contribution is an auditable QC pipeline and tested research software, with
+measured registration feasibility and architecture costs. A defensible classification
+paper still needs permitted real data, independent identity/label review, event-disjoint
+evaluation, calibrated uncertainty and fair accuracy--efficiency comparisons. A validated
+loss study additionally needs credible cost/ratio calibration and independent outcomes.
+
+\begin{thebibliography}{9}
+\bibitem{xbd} R. Gupta et al. xBD: A Dataset for Assessing Building Damage from Satellite Imagery. 2019. \url{https://arxiv.org/abs/1911.09296}.
+\bibitem{resnet} K. He, X. Zhang, S. Ren and J. Sun. Deep Residual Learning for Image Recognition. 2015 preprint. \url{https://arxiv.org/abs/1512.03385}.
+\bibitem{efficientnet} M. Tan and Q. Le. EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML, PMLR 97, 2019. \url{https://proceedings.mlr.press/v97/tan19a.html}.
+\bibitem{mobilenet} A. Howard et al. Searching for MobileNetV3. 2019. \url{https://arxiv.org/abs/1905.02244}.
+\bibitem{calibration} C. Guo et al. On Calibration of Modern Neural Networks. ICML, PMLR 70, 2017. \url{https://proceedings.mlr.press/v70/guo17a.html}.
+\end{thebibliography}
+\end{document}

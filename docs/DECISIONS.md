@@ -143,3 +143,24 @@ Readiness inventory: 146 review, zero supported automatic recoveries, real train
 zero. Official xBD registration/terms require user action; implement adapter with generated
 format fixtures and continue independent work. Preregister before training. Gate D only;
 never present synthetic metrics or random-weight timings as scientific classifier results.
+
+## D020: Complete independent software work while preserving scientific blockers
+
+The accelerated continuation uses 40/15/15 generated train/validation/test rows, never the
+11 destroyed-only accepted Eaton examples. xBD-format fixtures are generated, real source
+taxonomies remain separate, external evaluation requires protocol/development integrity,
+and decoded-image duplicates/overlapping spatial groups are rejected. Inference records
+use checkpoint-content model identifiers. No actual xBD release or pretrained weights acquired.
+
+Official CUDA 13.0 wheels work with Python 3.14.4 and the RTX 4070; all packages stay in
+.venv, with no system driver change. Thirty-two engineering cases characterize random-weight
+feature encoders with a common task head, not stock ImageNet networks or learned accuracy.
+Do not select a scientific model from latency alone. Cost/ratio/probability sensitivity
+envelopes are hypothetical and not calibrated loss intervals or actual LA values.
+
+The eight-page application defaults to fictional data and keeps private QC local, with
+official-label display disabled by default. Paper/thesis drafts contain measured QC/software/
+engineering evidence and explicit unmeasured scientific results. Built-in compilation failed
+because the uncached compiler bundle could not be retrieved; retain sources, no PDF claim.
+Cards/reproducibility/release scan and future WRF-SFIRE design are delivered. The overall
+research project remains incomplete and no push is authorized.

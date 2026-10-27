@@ -38,3 +38,13 @@ destroyed/residential. Five-class feasibility is therefore not demonstrated. See
 PHASE2_COUNTS.md for event/type cross-tables and PHASE2_EVALUATION_PLAN.md for scientific costs
 of possible binary/three-class alternatives. Original labels are never changed based on roof
 appearance alone. No final class-merging decision or training split was made.
+
+## Research adapter continuation
+
+The xBD adapter now preserves a separate `xbd_JDS4` taxonomy: no-damage=0, minor-damage=1,
+major-damage=2, destroyed=3; un-classified/unrecognized cases are excluded with reasons.
+Unknown structure type remains unknown. This is an internal source-specific index, not
+a DINS equivalence decision. Training/evaluation reject automatic cross-taxonomy mixing.
+Generated fixture labels and synthetic_shapes_5 are software-test categories, not official
+damage observations. Real classifier training remains zero; DINS labels are never changed
+from imagery. Any future class pooling needs scientific review and a protocol revision.

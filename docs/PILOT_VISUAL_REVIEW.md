@@ -86,3 +86,9 @@ seasonal differences; Maxar shadows and view angle vary. No damage-accuracy clai
 The current freeze retains all 157 records: 11 accepted Eaton, 39 review Eaton, 107 review
 Palisades, zero permanently rejected. Unreviewed cases remain review; missing/ambiguous matches
 are retained, not deleted or silently reassigned. Source images and all galleries remain local.
+
+The accelerated continuation groups all 146 review records by exact reason and retains a
+recovery ledger. Existing evidence supports zero automatic promotions; no new official-label
+adjudication is claimed. The local app can inspect private QC images, while its default
+screenshots show generated shapes and fictional probabilities only. App demonstration
+examples are not additional Eaton/Palisades feasibility or training records.

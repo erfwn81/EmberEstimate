@@ -1,0 +1,218 @@
+\documentclass[11pt]{report}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,booktabs,longtable,hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\title{EmberEstimate\protect\\Expanded Research and Implementation Report}
+\author{Thesis working material: author, advisor and institution pending}
+\date{October 2026; feasibility and software evidence}
+\begin{document}
+\maketitle
+\begin{abstract}
+This report documents an unfinished wildfire-damage research study and its implemented
+software. The January 2025 LA pilot has 157 retained inspections, 11 accepted QC examples
+and no scientifically eligible classifier training set. Geospatial matching, registration,
+source comparison, NASA context, model infrastructure, GPU engineering measurements,
+illustrative loss sensitivity and a local application are implemented. Real event-disjoint
+classification, calibrated uncertainty and validated dollar loss remain unmeasured.
+The report separates observed results, synthetic software checks and future experiments.
+\end{abstract}
+\tableofcontents
+
+\chapter{Problem, scope and research questions}
+\section{Motivation}
+Post-fire prioritization requires knowing which structures may need attention, but visible
+overhead change is an incomplete observation of structural condition. Building identity,
+viewing geometry, image date, official labels, source permissions and cost assumptions
+must remain auditable. The project studies Eaton and Palisades without equating remotely
+observed appearance to an engineering inspection or insurance outcome.
+\section{Research questions and evidence boundary}
+The planned scientific questions concern paired-image benefit, cross-event transfer,
+compact-model efficiency, calibrated review and preliminary structural loss. Present
+evidence answers linkage/QC feasibility and measures architecture runtime only. No real
+damage classifier is trained. A software-only fallback is used because every accepted
+example is Eaton, residential and destroyed. A successful one-class fit would not answer
+the intended damage-classification question.
+
+\chapter{Remote sensing and wildfire assessment background}
+\section{Resolution, coordinates and timing}
+Sensor ground sample distance describes acquisition scale; raster posting can reflect
+resampling. Equal CRS/grid metadata does not establish pixel correspondence. Roof height,
+view angle, terrain, shadows, seasonal vegetation and post-fire cleanup can all change
+appearance without a corresponding inspection-category change. Common projected grids
+are a preprocessing step, not registration evidence.
+\section{Observation versus official damage}
+DINS categories include affected, minor and major percentage ranges, whereas xBD uses
+its Joint Damage Scale \cite{xbd}. Similar class names do not justify merging taxonomies.
+No visible roof damage does not exclude interior, smoke, foundation or utility damage.
+Coarse radar change is contextual and may span many buildings. Sentinel-1 is an ESA
+mission; NASA distribution does not make its processed product fine building imagery.
+
+\chapter{Study area, source provenance and rights}
+Eaton's actual paired sample uses Maxar January 1 and January 10, 2025; central Palisades
+uses NAIP May 6, 2024 and Maxar January 14, 2025. NOAA January 28 windows and additional
+NAIP samples were inspected. The NOAA catalog's January 27 discrepancy remains explicit.
+ORNL/FEMA polygons are candidates; inspection points are not guaranteed roof centroids.
+NASA-hosted processed radar rasters dated January 9/13 provide nominal 40 m native-cell
+and 60 m neighborhood context for all 157 inspections.
+
+Maxar's noncommercial terms remain; DINS and third-party radar downstream uses are
+unresolved. NOAA/NAIP source permissions do not clear joined labels. xBD's official page
+states CC BY-NC-SA 4.0, with registration and accepted terms required for downloads.
+No account, agreement or external release was fabricated. BRIGHT's inspected train/val
+archive exceeds the unapproved 10 GB threshold. Its event-specific licenses and modality
+require a separate audit. NSI is a modeled inventory with distinct vintages and valuation
+concepts, not verified per-building replacement cost.
+
+\chapter{Full selected-pilot audit}
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule Event & Total & Accepted & Review & Rejected\\\midrule
+Eaton & 50 & 11 & 39 & 0\\Palisades & 107 & 0 & 107 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+Damage counts are 86 no damage, 7 affected, 2 minor, 0 major and 62 destroyed. Original
+structure types comprise 33 single-story residences, 77 multistory residences, 40 utility/
+miscellaneous and seven school records. These selected records do not estimate prevalence.
+Shared buildings may have multiple inspections. Accepted QC does not imply training rights.
+
+\section{Association rules}
+Unique strict containment may match. Outside/boundary points within two meters are review
+proposals; multiple candidates are never reduced silently to the nearest. Shared points,
+conflicting labels, overlaps, invalid/multipart/large polygons, missing/old/post-event
+imagery dates, accessories and unknown types retain explicit reasons. Invalid polygons
+are not silently repaired. Missing or ambiguous structures stay in the ledger.
+
+\section{Registration and extraction}
+Stable pavement/curb/field references are selected independently of damage labels. SIFT,
+mutual template correlation and checked optical flow provide candidate ties. Every third
+tie is held out before robust translation fitting. The fixed thresholds are 1.5 pixels
+and 0.5 m for acceptance, 4 pixels and 1.5 m for review; insufficient evidence is
+unmeasurable. Local support is restricted to 120 m, five fitting and three held-out ties.
+Padded crop extraction preserves valid neighboring pixels under correction.
+
+Regional RMS changes are Eaton 9.005 to 1.717 pixels (2.748 to 0.524 m), and Palisades
+1.804 to 0.703 pixels (1.082 to 0.422 m). Local measurements exist for 48/50 and 6/107
+respectively. Nineteen of the original 20 Eaton feasibility examples are measured.
+Reference dependence prevents treating these RMS values as absolute accuracy or confidence
+intervals. Additional Palisades imagery/photometric/control-point trials recover no record.
+
+\chapter{Software architecture and implemented methods}
+\section{Data contracts and leakage prevention}
+The immutable geospatial pipeline remains in the original package; the new research
+package adds cached crop datasets, deterministic joint transforms, missing context/mask
+handling, explicit labels/events/IDs and source-aware adapters. xBD-format fixtures are
+generated shapes, not external observations. Cropped records remain review-pending until
+source rights, identity and registration are verified. Real training refuses review data,
+unsupported classes or absent rights evidence. Synthetic mode refuses real records.
+Event, building, tile, crop-group, common-CRS overlap and decoded-image duplicate checks
+run before training. Original taxonomies are not merged silently.
+
+\section{Models and training}
+The baseline family includes majority, stratified random, six-statistic absolute-change
+logistic regression, compact post-only CNN and shared-encoder paired CNN. Input modes
+include pre-only and image difference. Paired features concatenate pre/post embeddings
+and their absolute difference. ResNet-18 \cite{resnet}, EfficientNet-B0 \cite{efficientnet}
+and MobileNetV3-small \cite{mobilenet} share comparable heads. Mask, context/missingness
+and structure embedding support allow future controlled ablations.
+Original torchvision classifier stacks are discarded, including MobileNet's classifier
+MLP; reported counts/timings characterize the feature-encoder variants with a linear task head.
+
+Configuration governs manifests, classes, input size, precision, seed, loss, sampling,
+epochs and output paths. The engine implements AdamW, cosine scheduling, mixed precision,
+gradient accumulation, early stopping, atomic checkpoints and best validation macro-F1
+selection with NLL tie-breaking. Class weighting, focal loss and balanced sampling are
+available but must be compared under the preregistration. No pretrained weights have
+been downloaded for the present smoke checks.
+
+\section{Metrics, calibration and review}
+Metrics retain per-class support and undefined precision/recall/ranking quantities.
+Macro F1 is explicitly scoped to true-supported classes; absent categories are listed.
+Balanced accuracy, weighted F1, confusion matrices, severe recall/FNR, one-vs-rest AUROC/AP,
+multiclass Brier and ECE are implemented. Temperature scaling follows the validation
+principle in \cite{calibration}, with a separate calibration split. Review triggers
+include poor/unknown alignment, association ambiguity, image flags, low maximum
+probability, entropy and possible severe damage. OOD performance is not measured.
+
+\chapter{Experiments and results}
+\section{Scientific results}
+Real training samples: zero. Real training, validation, calibration and test event
+assignments: none. LA accuracy, paired-model benefit, scientific ablations, calibrated
+confidence, subgroup metrics and loss accuracy: \textbf{not yet measured}. The accepted
+pilot cannot support five-class, three-class or binary claims. Empty scientific result
+tables are intentional, not missing experiments represented as completed work.
+
+\section{Software smoke tests}
+Seventy generated records use artificial smoke-training, validation and test events:
+40/15/15 records respectively. Tiny paired and post-only models run three epochs;
+checkpoint round-trip and inference are exercised. A separate test repeats a seeded CPU
+run and verifies equal state tensors. Majority/random/difference outputs and diagnostic
+plots are labeled synthetic. These checks establish execution behavior, not generalization,
+fire understanding or a meaningful scientific baseline ranking.
+
+\section{Engineering efficiency}
+The RTX 4070 environment uses Python 3.14.4, torch 2.14.1+cu130 and torchvision
+0.29.1+cu130. CPU/GPU forward/backward, AMP, loader and memory checks pass without
+system-driver changes. Thirty-two random-weight architecture cases use two image sizes
+(64,224), batches (1,8), FP32/FP16, five warmups and 20 synchronized repetitions.
+At 224 pixels/batch one/FP32, medians are 0.741 ms ResNet-18 post, 1.746 ms EfficientNet-B0,
+1.111 ms MobileNetV3-small and 1.453 ms ResNet-18 paired. Parameter counts are
+11,179,077; 4,013,953; 929,893; and 11,184,197 respectively.
+Cached file-loading/preprocessing/transfer latency is measured separately. The CSV
+retains p10/p90, memory, state size, throughput and a synthetic epoch timing. These
+measurements do not support an accuracy--efficiency frontier or scientific model choice.
+
+\chapter{Structural-loss sensitivity and application}
+Expected direct structural loss is replacement cost times expected damage ratio. Current
+ratios and cost intervals are hypothetical. For demonstration probabilities
+$(0.1,0.1,0.1,0.2,0.5)$ and central ratios $(0,0.05,0.2,0.55,0.95)$, the expected ratio
+is 0.61; a fictional \$500,000 cost yields \$305,000. This is not an LA property estimate.
+Probability bounds preserve the simplex, ratio/cost bounds produce scenario envelopes,
+missing costs stay null, and aggregation prevents duplicate building IDs. No independence
+or calibrated interval coverage is claimed.
+
+The eight-page Streamlit application provides overview, event map, inspection, performance,
+efficiency, assumptions, sources/licenses and responsible-use views. Its default shapes,
+map points, probabilities and dollar scenarios are fictional and visibly identified.
+Optional local-QC mode retains restricted imagery on loopback, suppresses official-label
+display by default and provides no real trained prediction. The application is not an
+engineering, appraisal, insurance-adjustment or final-loss decision system.
+
+\chapter{Limitations, validation needs and future work}
+Independent expert adjudication must resolve footprint identity, accessories, stale/merged
+geometry, local Palisades controls and visible-label interpretation. External event releases
+need source-specific accepted terms, image/label QC and overlap auditing. Additional
+accepted negatives and intermediate classes are necessary. Source/season/view confounding,
+hidden interior damage and selected neighborhoods restrict transfer claims. Cost validation
+needs legitimate replacement-value provenance, structure attributes and independent outcomes.
+Paper author/advisor input is needed on task taxonomy, severe-recall constraints, acceptable
+scientific sample sizes and study claims. No claim-level targets or owner profiling is used.
+
+Future WRF-SFIRE integration is design only. Simulated exposure, vulnerability and possible
+future loss must remain distinct from observed post-event damage. No separate WRF-SFIRE
+repository is changed.
+
+\appendix
+\chapter{Reproduction and release audit}
+Install project extras in a virtual environment, run the environment and frozen-dataset
+validators, generate a fresh synthetic directory, and run training/evaluation with fresh
+output paths. Execute the efficiency configuration, sensitivity script and local Streamlit
+application. The repository's reproducibility guide records exact commands and current
+dependency pins. Data, imagery, checkpoints, generated figures and screenshots remain
+ignored. No changes are pushed. Automated tests exercise leakage, gate failures, formats,
+models, metrics, calibration, loss and every app page; remote CI is not implied by local tests.
+
+\chapter{Evidence categories}
+Publishable candidates are source-free software, aggregate QC findings, appropriately
+attributed engineering measurements and clearly hypothetical/synthetic illustrations.
+Publication still requires author/institutional and source-term review. Raw/derived
+restricted LA observations and checkpoints are local-only; downstream permissions are
+not inferred from public access. Planned experiments never appear as measured results.
+
+\begin{thebibliography}{9}
+\bibitem{xbd} R. Gupta et al. xBD: A Dataset for Assessing Building Damage from Satellite Imagery. 2019. \url{https://arxiv.org/abs/1911.09296}.
+\bibitem{resnet} K. He et al. Deep Residual Learning for Image Recognition. 2015 preprint. \url{https://arxiv.org/abs/1512.03385}.
+\bibitem{efficientnet} M. Tan and Q. Le. EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. ICML 2019. \url{https://proceedings.mlr.press/v97/tan19a.html}.
+\bibitem{mobilenet} A. Howard et al. Searching for MobileNetV3. 2019. \url{https://arxiv.org/abs/1905.02244}.
+\bibitem{calibration} C. Guo et al. On Calibration of Modern Neural Networks. ICML 2017. \url{https://proceedings.mlr.press/v70/guo17a.html}.
+\end{thebibliography}
+\end{document}

@@ -189,6 +189,7 @@ elif page == "Event map":
 elif page == "Building inspection":
     row = choose_building()
     st.subheader(row["id"])
+    st.write("Structure type:", row["structure_type"])
     if local:
         import numpy as np
         import rasterio
@@ -209,22 +210,49 @@ elif page == "Building inspection":
         ):
             column.image(image, caption=caption)
         st.write("No trained model prediction or calibrated confidence exists for this building.")
-        st.json(
-            {
-                key: source[key]
-                for key in [
-                    "alignment_status",
-                    "alignment_error_m",
-                    "association_status",
-                    "quality_flags",
-                    "review_status",
-                    "nasa_product",
-                    "nasa_source_date",
-                    "nasa_auxiliary_features",
-                    "data_license_status",
-                ]
-            }
+        st.table(
+            pd.DataFrame(
+                {
+                    "Quality check": [
+                        "Alignment",
+                        "Residual (meters)",
+                        "Footprint association",
+                        "QC status",
+                    ],
+                    "Result": [
+                        source["alignment_status"],
+                        str(source["alignment_error_m"]),
+                        source["association_status"],
+                        source["review_status"],
+                    ],
+                }
+            )
         )
+        st.write(
+            "Review flags:",
+            ", ".join(reason.replace("_", " ") for reason in source["quality_flags"])
+            or "No blocking QC flags",
+        )
+        st.caption(
+            "NASA radar context is nominally 40 m and does not classify this individual building."
+        )
+        auxiliary = source["nasa_auxiliary_features"]
+        st.write(
+            "Radar-change context fraction within 60 m:",
+            auxiliary.get("nasa_radar_change_fraction_60m"),
+        )
+        st.write("Valid radar center pixel:", "Yes" if auxiliary.get("nasa_valid_pixel") else "No")
+        st.write("Estimated structural loss: not available; no validated prediction or cost basis.")
+        with st.expander("Source provenance and permissions"):
+            st.write("Radar product:", source["nasa_product"])
+            st.write("Radar source date:", source["nasa_source_date"])
+            st.write("Source permissions:", source["data_license_status"])
+            st.write(
+                "Pre-fire source/date:", source["pre_image_source"], source["pre_capture_date"]
+            )
+            st.write(
+                "Post-fire source/date:", source["post_image_source"], source["post_capture_date"]
+            )
         if os.getenv("EMBER_SHOW_LOCAL_LABELS") == "1":
             st.write("Official label · local only:", source["damage_label_original"])
         else:
@@ -240,6 +268,10 @@ elif page == "Building inspection":
         ):
             column.image(image, caption=caption)
         st.write("Illustrative class:", row["damage"])
+        st.caption(
+            "Official inspection label: not applicable to a fictional building. "
+            "Alignment and footprint geometry are generated test inputs."
+        )
         st.bar_chart(
             pd.DataFrame(
                 {
@@ -251,7 +283,29 @@ elif page == "Building inspection":
         st.write(
             "Calibrated confidence: not available. NASA context: no real product used in demo."
         )
-        st.write("Review reasons:", ", ".join(row["prediction"]["human_review_reasons"]))
+        assumptions = json.loads((ROOT / "configs/loss/illustrative.json").read_text())
+        scenario = estimate_loss(
+            row["prediction"]["class_probabilities"],
+            assumptions["cost_lower_central_upper_usd"],
+            assumptions["ratio_lower"],
+            assumptions["ratio_central"],
+            assumptions["ratio_upper"],
+            building_id=row["id"],
+        )
+        st.write(
+            f"Hypothetical structural-loss scenario: ${scenario['expected_loss']:,.0f}; "
+            f"range ${scenario['lower_estimate']:,.0f}–${scenario['upper_estimate']:,.0f}."
+        )
+        st.caption(
+            "Illustrative arithmetic using fictional probabilities and costs; "
+            "not a real loss estimate."
+        )
+        st.write(
+            "Review reasons:",
+            ", ".join(
+                reason.replace("_", " ") for reason in row["prediction"]["human_review_reasons"]
+            ),
+        )
         st.caption(
             "Provenance: generated geometric shapes and analyst-selected probabilities; "
             "synthetic-app-v1, no trained assessment model."
@@ -331,7 +385,14 @@ elif page == "Loss-estimation assumptions":
         "Scenario envelope, not a confidence interval. Excludes land, contents, business "
         "interruption and insurance terms. Damage percentages are not monetary ratios."
     )
-    st.json(aggregate_losses([result]))
+    aggregate = aggregate_losses([result])
+    st.write(
+        "Illustrative subtotal covers",
+        aggregate["included"],
+        "fictional building;",
+        aggregate["missing_cost"],
+        "excluded for missing costs.",
+    )
 elif page == "Data sources and licenses":
     st.subheader("Source-specific rights stay attached to the data")
     st.table(

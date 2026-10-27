@@ -3,6 +3,9 @@
 Measured on the host RTX 4070, Python 3.14.4, torch 2.14.1+cu130, CUDA runtime 13.0.
 These are **random-weight architecture measurements on synthetic inputs**, not classifier
 performance. All heads have five outputs. No pretrained weights or real wildfire data are used.
+The encoders discard torchvision's original classifier stacks and use this project's dropout
+plus linear head. In particular, MobileNet's original classifier MLP is removed. Parameter
+counts and timings describe these feature-encoder variants, not stock ImageNet classifiers.
 
 32 cases = four backbone/mode combinations × image sizes 64/224 × batches 1/8 × FP32/FP16.
 Each uses five warmups and 20 repetitions, explicit CUDA synchronization, eval/inference mode

@@ -32,6 +32,10 @@ def evaluate(config, checkpoint_path):
         require_development_splits=not external,
     )
     checkpoint = load_checkpoint(checkpoint_path)
+    checkpoint_digest = hashlib.sha256(Path(checkpoint_path).read_bytes()).hexdigest()
+    model_version = (
+        config["model"]["backbone"] + "-" + config["model"]["mode"] + "-" + checkpoint_digest[:12]
+    )
     development_path = Path(checkpoint["config"]["manifest"])
     development_hash = hashlib.sha256(development_path.read_bytes()).hexdigest()
     if development_hash != checkpoint["dataset_sha256"]:
@@ -90,6 +94,11 @@ def evaluate(config, checkpoint_path):
     output = Path(config.get("evaluation_output", "outputs/evaluation"))
     output.mkdir(parents=True, exist_ok=False)
     result = {
+        "model_version": model_version,
+        "checkpoint_sha256": checkpoint_digest,
+        "dataset_version": config.get("dataset_version", "unverified"),
+        "dataset_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+        "taxonomy": taxonomy,
         "kind": "scientific" if gate["scientific"] else "software_smoke_only",
         "split": split,
         "gate": gate,
@@ -108,7 +117,7 @@ def evaluate(config, checkpoint_path):
         prediction = review_prediction(
             probability,
             quality_flags=row.get("quality_flags", []),
-            model_version=Path(checkpoint_path).name,
+            model_version=model_version,
             dataset_version=config.get("dataset_version", "unverified"),
             synthetic=row.get("synthetic", False),
             calibrated=calibrated,

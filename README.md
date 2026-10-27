@@ -20,16 +20,39 @@ registration, georeferenced crops/masks,
 NASA radar context, metadata validation and a local versioned QC snapshot. It retains **157
 inspection records: 50 Eaton and 107 Palisades; 11 pass accepted QC and 146 remain review**.
 The accepted subset is Eaton/residential/destroyed only. Many local alignments and ambiguous
-footprints remain unresolved. **This is not a training-ready dataset. No model or web application
-has been built.** See [status](docs/PROJECT_STATUS.md), [measured tables](docs/PHASE2_COUNTS.md)
+footprints remain unresolved. **This is not a training-ready dataset. No real wildfire classifier
+has been trained.** A local Streamlit application, gated training/evaluation software, generated-
+data smoke checks, GPU engineering benchmarks and illustrative loss sensitivity now exist.
+See the [session report](docs/FINAL_SESSION_REPORT.md),
+[status](docs/PROJECT_STATUS.md), [measured tables](docs/PHASE2_COUNTS.md)
 and [source comparison](docs/PHASE2_SOURCE_COMPARISON.md). The
 [delivery report](docs/PHASE2_DELIVERY_REPORT.md) audits every requested completion gate and
 records the remaining training prerequisites. No Phase 2 changes were pushed.
 
+## Run the local application
+
+The existing virtual environment is ready on this machine:
+
+```bash
+.venv/bin/python -m streamlit run app.py
+```
+
+Open http://127.0.0.1:8501. The default demonstration contains fictional buildings,
+probabilities and costs; it needs no restricted dataset or trained checkpoint. Eight pages
+cover the pilot, map, inspection, performance status, engineering efficiency, loss assumptions,
+sources/licenses and responsible use. Private QC mode is separately opt-in and loopback-only.
+
+The new research commands and exact installation steps are in
+[REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) and
+[TRAINING_ENVIRONMENT.md](docs/TRAINING_ENVIRONMENT.md). The training gate used here is
+**D: synthetic software smoke tests only**, with 40/15/15 generated train/validation/test
+records and zero real classifier training records. Real accuracy and actual LA dollar losses
+remain unmeasured. xBD requires registration/terms acceptance by the user.
+
 ## Install and check
 
-Python 3.11+ supports the initial standard-library tools. Python 3.11/3.12 is recommended for
-future geospatial/PyTorch environments; Python 3.14 GPU package compatibility is unverified.
+Python 3.11+ supports the initial standard-library tools. The current full environment is
+verified on Python 3.14.4 with torch 2.14.1+cu130 and torchvision 0.29.1+cu130.
 
 ```bash
 python3 -m venv .venv
@@ -66,9 +89,11 @@ For reacquisition/reproduction on another machine, start in the repository root:
 Acquisition needs internet access; the metered range proxy targets Linux. Inspect source rights
 and new imagery before accepting records. Frozen versions are never overwritten. The freeze
 command is `scripts/freeze_phase2.py`, with candidate and a fresh output directory; changed source
-data or QC decisions require a new version and review. Current phase permits no training or push.
+data or QC decisions require a new version and review. The accelerated brief permits gated
+training and synthetic smoke tests; no push is authorized.
 The existing GPU works on the host: RTX 4070, 12,282 MiB, driver 595.91.07. Sandbox NVML failure
-must not be mistaken for a driver fault; PyTorch/CUDA runtime is not installed or tested yet.
+must not be mistaken for a driver fault. The installed CUDA 13.0 PyTorch runtime passes GPU
+forward/backward and mixed-precision checks without changing the system driver.
 
 No dependencies are required to run the initial tools and tests directly:
 
