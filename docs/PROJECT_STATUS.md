@@ -39,7 +39,9 @@ state; the versioned review log records subsequent decisions.
 
 Validation: editable installation works; 14 pytest tests (plus two subtests) pass with pilot
 dependencies; Ruff passes. Environment snapshot is requirements/phase1-python314.txt. CI is
-configured; its remote execution status must be checked after the push.
+configured and verified: all four jobs passed in
+[GitHub run 40441953976](https://github.com/erfwn81/EmberEstimate/actions/runs/40441953976)
+for code commit `ece9ec2` (Python 3.11/3.12/3.14 smoke/style and Python 3.12 pilot matching).
 
 ## Local continuation artifacts
 
@@ -62,8 +64,9 @@ the visual sample is heavily selected. NOAA tile date/GSD, NASA granules, xBD re
 NSI cost vintage and assessor terms need further selection/verification. GPU driver/VRAM/CUDA
 remain unverified. These limitations prevent a full training dataset or operational claims.
 
-Git delivery: coherent Phase 0 commit `59fa684`; Phase 1 commit/push pending final delivery check.
-User has already authorized pushing to origin/main.
+Git delivery: Phase 0 commit `59fa684` and Phase 1 code commit `ece9ec2` pushed successfully
+to origin/main. A final documentation-only handoff commit records this verified result; its
+message skips redundant CI. User authorized pushing. No datasets or imagery were published.
 
 ## Continuation contract
 
