@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 PHASE2 = all(importlib.util.find_spec(name) for name in ("cv2", "rasterio", "shapely", "numpy"))
 if PHASE2:
@@ -111,6 +112,22 @@ class RegistrationTests(unittest.TestCase):
         self.assertGreater(len(ties), 9)
         displacement = np.median([p1 - p0 for p0, p1 in ties], axis=0)
         np.testing.assert_allclose(displacement, [2, -3], atol=0.2)
+
+    def test_missing_sift_descriptors_still_attempts_independent_fallbacks(self):
+        rng = np.random.default_rng(12)
+        pre = cv2.GaussianBlur(rng.integers(0, 256, (192, 192), dtype=np.uint8), (3, 3), 0)
+        post = cv2.warpAffine(pre, np.float32([[1, 0, 3], [0, 1, -2]]), (192, 192))
+        sift = Mock()
+        sift.detectAndCompute.return_value = ([], None)
+        with patch("emberestimate.registration.cv2.SIFT_create", return_value=sift):
+            result = measure_translation(pre, post, np.ones(pre.shape, bool), 0.3)
+        self.assertEqual(result["alignment_status"], "accept")
+        self.assertAlmostEqual(result["shift_x_px"], 3, delta=0.25)
+        self.assertAlmostEqual(result["shift_y_px"], -2, delta=0.25)
+        self.assertIn(result["method"], {
+            "stable_reference_mutual_NCC_translation_holdout_v1",
+            "stable_reference_forward_backward_LK_translation_holdout_v1",
+        })
 
 
 @unittest.skipUnless(PHASE2, "Install phase2 extra")

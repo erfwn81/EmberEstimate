@@ -15,13 +15,16 @@ categories wherever reliable data exist.
 
 ## Current status
 
-Phase 2 implements conservative associations, measured registration, georeferenced crops/masks,
+Phase 2's feasibility and QC deliverables are complete: conservative associations, measured
+registration, georeferenced crops/masks,
 NASA radar context, metadata validation and a local versioned QC snapshot. It retains **157
 inspection records: 50 Eaton and 107 Palisades; 11 pass accepted QC and 146 remain review**.
 The accepted subset is Eaton/residential/destroyed only. Many local alignments and ambiguous
 footprints remain unresolved. **This is not a training-ready dataset. No model or web application
 has been built.** See [status](docs/PROJECT_STATUS.md), [measured tables](docs/PHASE2_COUNTS.md)
-and [source comparison](docs/PHASE2_SOURCE_COMPARISON.md). No Phase 2 changes were pushed.
+and [source comparison](docs/PHASE2_SOURCE_COMPARISON.md). The
+[delivery report](docs/PHASE2_DELIVERY_REPORT.md) audits every requested completion gate and
+records the remaining training prerequisites. No Phase 2 changes were pushed.
 
 ## Install and check
 
@@ -42,6 +45,13 @@ For the implemented CPU Phase 2 tools:
 .venv/bin/python -m pip install -e '.[dev,phase2]'
 .venv/bin/python -m pytest -q
 .venv/bin/python scripts/validate_phase2.py data/processed/emberestimate-pilot-v0.1
+```
+
+View the measured before/after figures on a Linux desktop:
+
+```bash
+xdg-open data/processed/emberestimate-pilot-v0.1/gallery/eaton-registration.png
+xdg-open data/processed/emberestimate-pilot-v0.1/gallery/palisades-registration.png
 ```
 
 The local frozen files already exist on the development machine; raw data are not in Git.

@@ -53,6 +53,12 @@ QC; it is not an unbiased estimate of the optimal correction's accuracy. Record 
 shift direction, pixel posting, reference count and correction decision. Sparse/ambiguous cases
 remain review cases. Synthetic integer/subpixel shifts test sign, units and recovery behavior.
 
+An additional regression verifies that missing SIFT descriptors still permit the independent
+NCC/LK fallbacks. The fix reproduces both frozen regional measurements exactly and does not
+rewrite v0.1. Exploratory Palisades road/photometric/control-point trials are documented in
+PHASE2_DELIVERY_REPORT.md. Their five proposed controls remain unapproved, and their outputs
+are never consumed by the production builder or freeze.
+
 ## Image extraction and NASA context
 
 Read only bounded local regions/remote ranges; cache and meter remote bytes. The Linux range

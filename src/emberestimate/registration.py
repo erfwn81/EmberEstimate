@@ -145,23 +145,24 @@ def measure_translation(pre, post, stable_mask, pixel_size_m, minimum_ties=9):
              "alignment_error_m": None, "before_error_px": None, "before_error_m": None,
              "shift_x_px": None, "shift_y_px": None, "ties": [],
              "reference_pixels": int(np.sum(stable_mask))}
-    if desc0 is None or desc1 is None or len(desc1) < 2 or len(desc0) < 2:
-        return empty | {"reason": "insufficient_reference_texture"}
-    matcher = cv2.BFMatcher(cv2.NORM_L2)
-    forward = matcher.knnMatch(desc0, desc1, k=2)
-    reverse = matcher.knnMatch(desc1, desc0, k=2)
-    reverse_good = {a.queryIdx: a.trainIdx for a, b in reverse if a.distance < 0.70 * b.distance}
     ties = []
-    for a, b in forward:
-        if a.distance >= 0.70 * b.distance or reverse_good.get(a.trainIdx) != a.queryIdx:
-            continue
-        p0, p1 = np.array(kp0[a.queryIdx].pt), np.array(kp1[a.trainIdx].pt)
-        if np.linalg.norm(p1 - p0) > 64:
-            continue
-        # SIFT may detect several orientations at one location; retain one spatial tie.
-        if any(np.linalg.norm(p0 - old[0]) < 3 for old in ties):
-            continue
-        ties.append((p0, p1))
+    sift_available = desc0 is not None and desc1 is not None and len(desc0) >= 2 and len(desc1) >= 2
+    if sift_available:
+        matcher = cv2.BFMatcher(cv2.NORM_L2)
+        forward = matcher.knnMatch(desc0, desc1, k=2)
+        reverse = matcher.knnMatch(desc1, desc0, k=2)
+        reverse_good = {a.queryIdx: a.trainIdx for a, b in reverse
+                        if a.distance < 0.70 * b.distance}
+        for a, b in forward:
+            if a.distance >= 0.70 * b.distance or reverse_good.get(a.trainIdx) != a.queryIdx:
+                continue
+            p0, p1 = np.array(kp0[a.queryIdx].pt), np.array(kp1[a.trainIdx].pt)
+            if np.linalg.norm(p1 - p0) > 64:
+                continue
+            # SIFT may detect several orientations at one location; retain one spatial tie.
+            if any(np.linalg.norm(p0 - old[0]) < 3 for old in ties):
+                continue
+            ties.append((p0, p1))
     method = empty["method"]
     if len(ties) < minimum_ties:
         ties = template_ties(gray(pre), gray(post), stable_mask)
@@ -173,7 +174,9 @@ def measure_translation(pre, post, stable_mask, pixel_size_m, minimum_ties=9):
         ties = flow
         method = "stable_reference_forward_backward_LK_translation_holdout_v1"
     if len(ties) < minimum_ties:
-        return empty | {"reason": "insufficient_unique_stable_ties", "candidate_ties": len(ties)}
+        reason = ("insufficient_reference_texture" if not sift_available and not ties
+                  else "insufficient_unique_stable_ties")
+        return empty | {"reason": reason, "candidate_ties": len(ties)}
     pre_points = np.array([tie[0] for tie in ties])
     post_points = np.array([tie[1] for tie in ties])
     displacement = post_points - pre_points

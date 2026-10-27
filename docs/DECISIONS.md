@@ -111,3 +111,24 @@ Investigate verified xBD santa-rosa-wildfire/socal-fire releases and terms for e
 development with event-disjoint LA evaluation. No xBD data/weights downloaded. Two LA fires
 cannot supply a three-way event split. No class merge or random neighboring-building split;
 a binary sensitivity analysis remains a proposal.
+
+## D018: Audit the requested completion gate separately from training readiness
+
+This supersedes D016's interpretation that training-data readiness is an extra Phase 2
+completion requirement. The user's brief requires both events to be tested, review cases
+retained, unclear rights marked unresolved, metadata validated and a versioned manifest/tests
+delivered. It does not specify a minimum accepted count or require every local QC check to
+pass for review records. All requested deliverables and that explicit completion gate are
+documented in PHASE2_DELIVERY_REPORT.md. Phase 2 feasibility/QC work is complete; training and
+publication eligibility remain false. No record was promoted and no QC threshold was relaxed.
+
+Additional road/NOAA/photometric trials produced zero newly qualified Palisades records.
+Five exploratory proposed controls were visually audited and left unapproved because they
+did not establish unique stationary ground landmarks. Preserve these unsuccessful trials.
+Fix the independent fallback bug that returned early on missing SIFT descriptors; a controlled
+shift regression passes, and both real-event regional reports reproduce exactly. Preserve
+the immutable v0.1 snapshot and the implementation version that generated it.
+
+Recommend an independently reviewed data-readiness step before Phase 3 training, with accepted
+non-destroyed examples, local Palisades alignment/identity, intended-use rights and external
+event-disjoint development data. Separate user authorization is required for Phase 3 or push.

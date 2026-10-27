@@ -8,13 +8,17 @@ Phase 2 authorized by the user's follow-up brief. Do not train a model, push cha
 the separate WRF-SFIRE repository. Earlier Phase 0/1 push authorization does not apply to this
 phase. An active Codex goal tracks the Phase 2 work and its completion gates.
 
-## Phase 2 — QC snapshot delivered; data-readiness gates remain open
+## Phase 2 — feasibility/QC deliverables complete; training readiness remains open
 
 Objective: build a trustworthy versioned Eaton/Palisades pilot with measured registration,
 explicit associations/exclusions, actual multi-source imagery comparisons, NASA context and
 validated metadata. A local `emberestimate-pilot-v0.1` QC snapshot now exists, with review cases
 retained. It is not a final trusted training dataset or permission-cleared public release.
-Phase 2 is not fully cleared: no Palisades record yet passes all local QC requirements.
+No Palisades record yet passes all local QC requirements. The Phase 2 completion-gate audit
+is in PHASE2_DELIVERY_REPORT.md: the requested feasibility checks, retained uncertainty,
+source comparisons, rights register, validated version and tests are delivered. Completion
+does not establish training or publication eligibility. Earlier status wording incorrectly
+treated training-data readiness as an additional Phase 2 completion requirement; see D018.
 
 Expected changes: new src modules for association, registration, raster crops, metadata/schema
 validation, provenance, deterministic manifests and auxiliary features; Phase 2 acquisition/build
@@ -96,10 +100,10 @@ files, data/license/storage risks. At phase end, test, update this file and deci
 blockers, commit coherent work and give the next command. Keep unsuccessful access attempts
 visible. Never silently pass a data-access or licensing blocker.
 
-Next: continue Phase 2 data readiness, not training. Add auditable local stable references in
-Palisades, resolve missing/shared/accessory footprints, obtain accepted non-destroyed examples
-and confirm intended-use rights. Then seek Phase 3 authorization under PHASE2_EVALUATION_PLAN.md.
-No Phase 2 push is authorized.
+Next: seek authorization for a Phase 3 readiness step under PHASE2_EVALUATION_PLAN.md. It must
+establish auditable local Palisades references, resolve missing/shared/accessory footprints,
+obtain accepted non-destroyed examples and confirm intended-use rights before training.
+Phase 2 and the current goal authorize no model training or remote push.
 
 Exact immediate command:
 `.venv/bin/python scripts/validate_phase2.py data/processed/emberestimate-pilot-v0.1`
@@ -135,7 +139,7 @@ GPU: host RTX 4070, 12,282 MiB, driver 595.91.07, driver capability CUDA 13.2. L
 and installed driver agree; signed modules load with Secure Boot enabled. PyTorch is not
 installed, so its version/build/torch.cuda.is_available() are unavailable. No driver repair needed.
 
-Verification: 31 local pytest tests plus four subtests passed; Ruff passed. Independent frozen
+Verification: 32 local pytest tests plus four subtests passed; Ruff passed. Independent frozen
 manifest/record/asset/schema validation found zero structural errors. One Affine deprecation
 warning is non-failing. New CI is configured but not run remotely because pushing is forbidden;
 earlier Phase 1 CI does not certify Phase 2 code.
@@ -150,3 +154,10 @@ and a regression test were added. Do not use archived candidates. No model has b
 
 Git handoff: Phase 2 code/docs are saved as a coherent local checkpoint on main, ahead of the
 unchanged origin/main. No Phase 2 push or remote CI run. Recheck git status before continuing.
+
+Final audit: additional Palisades road, NOAA and photometric trials produced zero newly
+qualified records. Five exploratory corner/NCC proposals were visually inspected; none was
+approved as stationary ground control. The audit tool/config and observations are reproducible,
+but are not consumed by the dataset builder. A regression fix lets NCC/LK run when SIFT has
+no descriptors; both actual-event regional reports reproduce exactly after it. The frozen
+v0.1 data and its 24 hash-verified implementation files remain unchanged.
