@@ -1,0 +1,12 @@
+# Proposed pilot only. These are selection constraints, not observed results.
+fire_id = "eaton_2025"
+minimum_reviewed_buildings = 20
+metadata_response_limit_bytes = 2000000
+sample_budget_bytes = 100000000
+bulk_approval_threshold_bytes = 10000000000
+pre_capture_before = "2025-01-07"
+post_capture_after = "2025-01-07"
+require_structure_type = true
+require_verified_footprint = true
+require_human_match_review = true
+allow_random_building_split = false

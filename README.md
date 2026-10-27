@@ -1,0 +1,78 @@
+# EmberEstimate
+
+**Efficient Multi-Source Building Damage Classification and Structural Loss Estimation
+for the January 2025 Los Angeles Wildfires**
+
+EmberEstimate is a research project studying visible building damage after the Eaton and
+Palisades fires. The planned system combines high-resolution pre/post imagery, footprints,
+official inspection labels, structure type, NASA auxiliary data, and transparent replacement-cost
+assumptions. Residential, commercial, public and accessory structures remain separate evaluation
+categories wherever reliable data exist.
+
+> Research and preliminary assessment only. This is not an insurance-adjustment,
+> engineering-inspection or property-appraisal system. It does not determine insurance payouts,
+> coverage, land value, contents, business interruption, health or social losses, or verified repair costs.
+
+## Current status
+
+Phase 0 supplies a minimal Python package, diagnostics, bounded metadata retrieval and tests.
+Phase 1 investigates feasibility; consult [project status](docs/PROJECT_STATUS.md) for the gate and
+remaining evidence. **There is no trained model, prediction application, or measured scientific
+result yet.** Later phases require a visually reviewed sample linking imagery, footprints,
+inspection labels and structure type. No synthetic records are presented as observations.
+
+## Install and check
+
+Python 3.11+ supports the initial standard-library tools. Python 3.11/3.12 is recommended for
+future geospatial/PyTorch environments; Python 3.14 GPU package compatibility is unverified.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[dev]'
+.venv/bin/python -m pytest
+.venv/bin/python -m ruff check .
+.venv/bin/emberestimate doctor
+```
+
+No dependencies are required to run the initial tools and tests directly:
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m emberestimate doctor
+PYTHONPATH=src python3 -m emberestimate metadata \
+  'https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/collection.json' \
+  data/metadata/maxar-collection.json
+```
+
+The metadata command accepts HTTPS, caps each response at 2 MB, refuses overwrites, rejects
+binary imagery and writes a timestamp/hash sidecar. It does not establish licensing rights or
+download a training dataset. Inspect metadata and terms first. Any individual or grouped
+download expected to exceed **10 GB** requires user approval, including cumulative imagery
+reads. Data, private information, rasters and checkpoints must stay out of Git.
+
+## Research stages
+
+0. Repository and hardware audit; minimal scaffold.
+1. Source/license discovery and at least 20 visually reviewed matched structures.
+2. Geospatial alignment, matching, masks, crop extraction and event-held-out pilot dataset.
+3. Majority, post-only, difference, tabular and compact Siamese baselines.
+4. Controlled ablations, NASA auxiliary features and calibration.
+5. Compact architecture and RTX 4070 efficiency study.
+6. Replacement-cost × expected damage ratio, with uncertainty and source/year provenance.
+7. Research application with maps, imagery, review flags and preliminary loss ranges.
+8. Verified paper, expanded thesis report, figures and presentation.
+9. Future WRF-SFIRE design only, after evaluation; separate from this implementation.
+
+## Documentation
+
+- [Project status and exact continuation steps](docs/PROJECT_STATUS.md)
+- [Source inventory](docs/DATA_SOURCE_INVENTORY.md) and [license register](docs/DATA_LICENSES.md)
+- [Feasibility report](docs/FEASIBILITY_REPORT.md) and [label crosswalk](docs/LABEL_CROSSWALK.md)
+- [Data dictionary](docs/DATA_DICTIONARY.md) and [pilot review protocol](docs/PILOT_REVIEW.md)
+- [Experiment plan](docs/EXPERIMENT_PLAN.md), [decisions](docs/DECISIONS.md)
+- [Hardware report](docs/HARDWARE_REPORT.md) and [responsible use](docs/RESPONSIBLE_USE.md)
+
+NASA context products are distinct from NOAA, Maxar and USDA NAIP imagery. Market value,
+assessed improvement value, land value, actual cash value and insurance payout are not
+interchangeable with structural replacement cost. Dataset licenses remain source-specific;
+this repository grants no rights to third-party imagery or inspection records.
