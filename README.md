@@ -15,19 +15,21 @@ categories wherever reliable data exist.
 
 ## Current status
 
-Phase 2's feasibility and QC deliverables are complete: conservative associations, measured
-registration, georeferenced crops/masks,
-NASA radar context, metadata validation and a local versioned QC snapshot. It retains **157
-inspection records: 50 Eaton and 107 Palisades; 11 pass accepted QC and 146 remain review**.
-The accepted subset is Eaton/residential/destroyed only. Many local alignments and ambiguous
-footprints remain unresolved. **This is not a training-ready dataset. No real wildfire classifier
-has been trained.** A local Streamlit application, gated training/evaluation software, generated-
-data smoke checks, GPU engineering benchmarks and illustrative loss sensitivity now exist.
-See the [session report](docs/FINAL_SESSION_REPORT.md),
-[status](docs/PROJECT_STATUS.md), [measured tables](docs/PHASE2_COUNTS.md)
-and [source comparison](docs/PHASE2_SOURCE_COMPARISON.md). The
-[delivery report](docs/PHASE2_DELIVERY_REPORT.md) audits every requested completion gate and
-records the remaining training prerequisites. No Phase 2 changes were pushed.
+**Phase 3 (2026-11-05): real classifiers trained and evaluated.** All 12,081 Palisades DINS
+records were turned into a versioned dataset (`emberestimate-palisades-v0.3`: NAIP 2024 pre,
+Maxar January 2025 post, 224 px crops, automated QC tiers, 937.5 m block splits), and 49
+Palisades models (plus 3 Eaton fine-tunes) were trained on an RTX 4070. The released binary model (post-only ResNet-18) agrees with
+DINS destroyed/not-destroyed labels at macro-F1 **0.984 [0.971, 0.988]** on held-out Palisades
+blocks and **0.983 [0.979, 0.986]** zero-shot on 11,798 Eaton buildings built with the same
+pipeline (`emberestimate-eaton-v0.1`). Paired pre/post models are **not** better than post-only.
+A 3-class model reaches macro-F1 0.74, but partial damage (Affected/Minor/Major) is largely not
+separable (recall ≈ 0.3). Data, crops, predictions and weights stay local: Maxar imagery is
+CC BY-NC 4.0 and DINS reuse terms are unconfirmed.
+
+Start with the [Phase 3 results](docs/PHASE3_RESULTS.md), [dataset counts and gates](docs/PHASE3_COUNTS.md),
+[decisions D021–D026](docs/DECISIONS.md), the [model card](docs/MODEL_CARD.md) and
+[data card](docs/DATA_CARD.md). Phase 2's 157-record QC pilot remains as history in
+[PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
 
 ## Run the local application
 
@@ -111,6 +113,33 @@ download a training dataset. Inspect metadata and terms first. Any individual or
 download expected to exceed **10 GB** requires user approval, including cumulative imagery
 reads. Data, private information, rasters and checkpoints must stay out of Git.
 
+## Phase 3 reproduction, inference and real-model app
+
+Exact commands are in [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md#phase-3-palisades-dataset-classifiers-and-eaton-cross-event-test):
+acquisition (`scripts/phase3_sources.py`, about 3.7 GB, resumable), dataset build and
+validation (`scripts/build_phase3.py`, `scripts/validate_phase3.py`), the training grid
+(`scripts/run_phase3_grid.py`), Eaton scoring, the label audit and the frozen release
+(`scripts/finalize_phase3_model.py`). Run heavy steps one at a time under a memory cap.
+
+Building-damage inference on new imagery (research estimates only; outputs carry review
+flags and no input address fields):
+
+```bash
+.venv/bin/emberestimate predict --footprints buildings.geojson \
+  --pre pre_fire.tif --post post_fire.tif \
+  --model outputs/release/final_model --backend onnx --output predictions.geojson
+```
+
+`--bbox W S E N` fetches ORNL/FEMA footprints instead; `--backend torch --device cuda` uses
+the GPU (about 266 buildings/s on an RTX 4070, end to end).
+
+Real-model app pages (map, building inspector, galleries, measured tables) are opt-in and
+loopback-only because they show restricted imagery and labels:
+
+```bash
+EMBER_REAL_MODEL=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
+```
+
 ## Research stages
 
 0. Repository and hardware audit; minimal scaffold.
@@ -132,6 +161,9 @@ reads. Data, private information, rasters and checkpoints must stay out of Git.
 - [Data dictionary](docs/DATA_DICTIONARY.md) and [pilot review protocol](docs/PILOT_REVIEW.md)
 - [Experiment plan](docs/EXPERIMENT_PLAN.md), [decisions](docs/DECISIONS.md)
 - [Hardware report](docs/HARDWARE_REPORT.md) and [responsible use](docs/RESPONSIBLE_USE.md)
+- Phase 3: [results](docs/PHASE3_RESULTS.md), [counts and gates](docs/PHASE3_COUNTS.md),
+  [run log](docs/PHASE3_RUNLOG.md), [evaluation protocol revision 2](docs/PREREGISTERED_EVALUATION_PROTOCOL.md),
+  [model card](docs/MODEL_CARD.md), [data card](docs/DATA_CARD.md)
 
 NASA context products are distinct from NOAA, Maxar and USDA NAIP imagery. Market value,
 assessed improvement value, land value, actual cash value and insurance payout are not

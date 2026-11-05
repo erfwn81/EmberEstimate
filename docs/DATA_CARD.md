@@ -1,6 +1,44 @@
 # Data card
 
-## Versions and eligibility
+## Phase 3 versions (2026-11-05)
+
+All local and git-ignored (`data/phase3/`); only code, counts and checksums are in Git.
+
+| version | event | records | variants | split | role |
+|---|---|---|---|---|---|
+| `emberestimate-palisades-v0.2` | Palisades | 12,081 DINS | uniform_naip, ge01_post (12,081 each), maxar_pre (1,747) | 500 m cells | pre-D024 freeze, kept unchanged |
+| `emberestimate-palisades-v0.3` | Palisades | 12,081 DINS | same crops (hard-linked) | 937.5 m blocks | training / validation / test (D024) |
+| `emberestimate-eaton-v0.1` | Eaton | 18,428 DINS (18,205 cropped, 223 without post imagery listed) | uniform_naip, ge01_post (18,205), maxar_pre (12,241) | 937.5 m blocks | cross-event evaluation only |
+
+- **Labels**: DINS `DAMAGE` strings unchanged (No Damage, Affected, Minor, Major, Destroyed;
+  Eaton also 40 Inaccessible, never scored). Derived `y_binary` (destroyed vs not) and
+  `y_3class` (no_damage / damaged / destroyed). Only OBJECTID, DAMAGE, STRUCTURETYPE and
+  geometry are stored; no addresses, owners or parcel numbers.
+- **Imagery**: pre NAIP 2024 (0.6 m, upsampled to 0.305 m) for every building; Maxar pre
+  (Palisades WV03 2024-12-21; Eaton WV03 2025-01-01) where available. Post Maxar WV03
+  (Palisades 2025-01-15, Eaton 2025-01-14) with GE01 gap fill. Maxar Open Data is **CC BY-NC
+  4.0: noncommercial research only, with attribution**.
+- **Footprints**: ORNL/FEMA USA Structures (CC BY 4.0); Microsoft ML footprints (ODbL) only
+  as flagged fallback; a fixed 15 m square when none matches (tier review).
+- **Crops**: 224 × 224 px at 0.305 m, centred on the footprint centroid in post coordinates;
+  pre shifted by block coarse alignment; pre histogram-matched to post per block; `.npz` with
+  pre, raw pre, post, mask and validity; JSON sidecar per record; SHA-256 in manifests.
+- **Tiers** (D022–D024): tier_A (clean association, confident block-consistent alignment,
+  nodata ≤ 5%), tier_B (any footprint but missing, nodata ≤ 20%), review (everything else,
+  including sheds, motor/mobile homes and footprints < 60 m²). Gates G1–G4 pass for v0.3
+  and Eaton (PHASE3_COUNTS.md).
+- **Splits** (v0.3): train 5,469 / val 1,130 / test 2,668 tier_A + tier_B buildings; blocks
+  touching the Maxar-pre zone are test; 387 buildings within 50 m of another split excluded.
+- **Known issues**: DINS points sometimes match a neighbouring structure (label audit);
+  footprints may be offset, merged or under canopy; NAIP is May 2024 (season and resolution
+  differ from Maxar); registration below ~1 m is unmeasurable for most blocks (diagnostic
+  only); class support is unequal (damaged ≈ 7–8%); accessory structures are excluded.
+- **Rights**: DINS reuse, derivative and ML-training terms remain unconfirmed; no record,
+  crop, label map or prediction is published. See DATA_LICENSES.md.
+
+## Phase 2 pilot (historical)
+
+### Versions and eligibility
 
 Real QC version: emberestimate-pilot-v0.1, schema 1.0.0. Manifest checksum:
 bed11b1c7988096a565445e9626c266199a5490ddffacb425f37b1cd6bc33e4d.

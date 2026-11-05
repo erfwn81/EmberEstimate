@@ -32,3 +32,26 @@ the local dataset, restricted screenshots or checkpoints to a public demonstrati
 Source rights, expert adjudication and scientific validity are separate gates. A model with
 high synthetic accuracy, or a fast untrained architecture, is not evidence of safe assessment.
 Loss scenario envelopes are not calibrated confidence intervals or claim-payment estimates.
+
+## Phase 3 real models (2026-11-05)
+
+Phase 3 trains real classifiers on DINS-labelled Palisades buildings and tests them on held-out
+Palisades blocks and, zero-shot, on Eaton. Their scores measure **agreement with DINS
+inspection labels** on two January 2025 fires at the stated imagery and dates; they are not
+validated accuracy against ground truth, not an operational performance guarantee and say
+nothing about other fires, regions, seasons or sensors. DINS labels themselves contain errors
+(see the label audit in PHASE3_RESULTS.md); no label was changed.
+
+`emberestimate predict` outputs are research estimates of visible damage with calibrated
+probabilities (temperature fitted on Palisades validation blocks only) and review flags: low
+confidence, missing or fallback footprint, accessory/small structure, georeference fallback,
+large shift and high nodata. Flagged buildings require human review. The output drops every
+input attribute except an identifier, structure type and footprint source.
+
+The real-model app pages are off by default (`EMBER_REAL_MODEL=1`), refuse to render unless the
+server is bound to a loopback address, and show restricted material (Maxar NC imagery, DINS
+labels). Do not screenshot them for publication or expose them on a network.
+
+Illustrative loss totals combine model probabilities with analyst-selected hypothetical ratios
+and one fixed hypothetical cost per building. They are scenario envelopes for method
+demonstration, not losses, valuations, appraisals or claim estimates.

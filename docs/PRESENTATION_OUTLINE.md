@@ -1,22 +1,41 @@
-# Presentation outline — 13 slides
+# Presentation outline — 14 slides (Phase 3 results)
 
-1. **Problem and evidence boundary.** Visible damage triage; no engineering/insurance decisions.
-2. **Eaton and Palisades.** Selected pilot neighborhoods, source/date differences, no prevalence claim.
-3. **Data flow.** Paired RGB → footprint/inspection linkage → QC → optional context → review.
-4. **Source roles and rights.** Maxar/NOAA/NAIP imagery, DINS labels, ORNL footprints, coarse NASA context.
-5. **Exact pilot audit.** 157 total; Eaton 11 accepted/39 review, Palisades 107 review; no negatives accepted.
-6. **Registration evidence.** Regional pixel/meter before/after; local 48/50 and 6/107 support; unmeasured cases retained.
-7. **Training gate.** Real training zero; xBD registration/terms; generated-data fallback clearly separate.
-8. **Model diagram.** Shared encoder pre/post embeddings + absolute difference → class head; optional mask/context.
-9. **Results status.** Real accuracy, paired benefit, subgroup performance and calibration: not yet measured.
-10. **Engineering efficiency.** Four modes/backbones, 32 RTX 4070 cases; random weights; measured latency/memory.
-11. **Application.** Show outputs/screenshots/overview.jpg and synthetic building-inspection capture; prominent fictional-data warning.
-12. **Loss sensitivity.** Expected ratio × replacement cost, bounded scenarios; all current dollars hypothetical.
-13. **Limitations and next work.** Expert identity/control/label review, accepted class support, rights, external events, calibrated costs; future WRF-SFIRE design only.
+1. **Question and boundary.** Can overhead imagery reproduce official building-damage
+   inspections after the January 2025 LA fires? Research triage only; no insurance,
+   engineering or appraisal decisions.
+2. **Two fires, two roles.** Palisades: all 12,081 DINS records, training and held-out test.
+   Eaton: all 18,428 records, zero-shot cross-event test only.
+3. **A confound found before training.** One pre-fire Maxar capture covered 14.5% of
+   Palisades buildings at 21% destroyed vs 63% elsewhere → NAIP pre for everyone; Maxar
+   pre as a separate test.
+4. **Pipeline.** DINS point → footprint (ORNL/FEMA, Microsoft fallback) → 937.5 m tiles at
+   0.305 m → block phase-correlation shift → 224 px crops + mask → QC tiers.
+5. **Quality gates.** Fresh contact sheets ≤ 2.5% strict error per sheet; no metadata or
+   location leakage (block-split AUC 0.50); shed/motor-home exclusion and block splits
+   introduced after the first gate check, before training.
+6. **Models.** Post-only, difference, Siamese (shared conv, separate BatchNorm);
+   ResNet-18, EfficientNet-B0, MobileNetV3-small; three seeds; validation-only selection.
+7. **Headline.** Binary macro-F1 0.982 [0.971, 0.987] Palisades test; 0.976–0.988 Eaton
+   zero-shot; ECE ≈ 0.005. Use `reports/figures/phase3/confusion_post_only_resnet18_binary.png`
+   and `reliability_binary_spatial.png`.
+8. **Paired vs post-only.** Pooled difference −0.0003 [−0.005, +0.003]; pre-dependent models
+   break when the pre sensor changes (difference model 0.77 on Maxar pre).
+9. **Severity is the hard part.** 3-class macro-F1 0.74; damaged recall 0.31
+   (`confusion_post_only_resnet18_3class.png`).
+10. **Efficiency.** All backbones within 0.003; ResNet-18 0.85 ms GPU batch-1;
+    MobileNetV3-small 17.7k crops/s; 266 buildings/s end to end
+    (`accuracy_vs_latency_binary.png`).
+11. **Cross-event check.** Eaton scores ≈ 0.99 explained by a near-nadir WV03 post image,
+    after a leakage check (32 km apart, no shared crops).
+12. **Where it disagrees with DINS.** 33 confident disagreements: 19 inspection points on the
+    neighbouring structure, 11 likely label errors, 2 footprint offsets, 1 model error.
+13. **Tooling.** `emberestimate predict` (PyTorch/ONNX, review flags, no addresses);
+    local-only real-model app; illustrative loss envelopes clearly hypothetical.
+14. **Limits and next steps.** Two fires, in-event calibration, accessory structures excluded,
+    partial damage unresolved, DINS reuse terms unconfirmed; expert adjudication and an
+    independent event next.
 
-Source figures: reports/figures/data_flow.png, model_diagram.png, engineering_latency.png and
-clearly labeled synthetic diagnostic
-figures. Never insert restricted imagery or label screenshots into a public talk without
-source permission. Do not replace unmeasured scientific results with synthetic accuracy.
-Paper and expanded thesis sources are standalone .tex files. Built-in compilation was attempted
-but blocked by an unavailable uncached compiler bundle; no PDF/layout verification is claimed.
+Figures are plots only. Never insert Maxar crops, DINS-labelled imagery or real-model app
+screenshots into a public talk: Maxar is CC BY-NC 4.0 (attribution, noncommercial) and DINS
+reuse terms are unconfirmed. Paper and thesis sources are standalone `.tex` files; compilation
+could not be attempted on this machine (no TeX toolchain installed).

@@ -1,4 +1,64 @@
-# Phase 3 results: binary destroyed vs not (round 1, seed 17)
+# Phase 3 results — Palisades building damage at scale, Eaton cross-event test
+
+Final results document (2026-11-05). The summary below is followed by the round-by-round
+record (rounds 1–5), which holds every table, intervals and figure path. Research use only:
+scores measure agreement with CAL FIRE DINS inspection labels on two January 2025 fires.
+
+## Summary
+
+**Data.** `emberestimate-palisades-v0.3`: all 12,081 Palisades DINS records with ORNL/FEMA
+(+ Microsoft fallback) footprints, NAIP 2024 pre and Maxar January 2025 post imagery, 224 px
+crops at 0.305 m, automated QC tiers (D022–D024) and 937.5 m imagery-block splits with the
+Maxar-pre zone held out as test and a 50 m buffer. Train / val / test (tier_A + tier_B): 5,469
+/ 1,130 / 2,668 buildings; western-edge Maxar-pre test 1,460. `emberestimate-eaton-v0.1`: all
+18,428 Eaton records through the identical pipeline, 11,798 scored (cross-event only). Gates
+G1 (class support), G2 (contact-sheet error ≤ 10%), G3 (no metadata or location leakage) and
+G4 (validation, tests) pass for Palisades and, where applicable, Eaton (PHASE3_COUNTS.md).
+Downloads total about 3.7 GB.
+
+**Binary (destroyed vs not), 3 seeds, mean [95% block CI of the seed mean].**
+
+| model | Palisades spatial test | Palisades western edge (Maxar pre) | Eaton zero-shot, NAIP pre | Eaton zero-shot, Maxar pre |
+|---|---|---|---|---|
+| post-only ResNet-18 | 0.982 [0.971, 0.987] | 0.977 [0.962, 0.984] | 0.976 [0.972, 0.980] | 0.982 [0.977, 0.986] |
+| Siamese ResNet-18 (separate BN) | 0.982 [0.968, 0.987] | 0.971 [0.956, 0.981] | 0.981 [0.975, 0.985] | 0.980 [0.974, 0.984] |
+| difference ResNet-18 | 0.977 [0.962, 0.982] | 0.769 [0.691, 0.835] | 0.973 [0.968, 0.976] | 0.900 [0.873, 0.917] |
+| post-only ResNet-18, no mask (released configuration, 3-seed mean) | 0.984 [0.973, 0.988] | 0.977 [0.960, 0.987] | 0.981 [0.975, 0.985] | 0.988 [0.984, 0.991] |
+| majority / stratified baseline | 0.264 / 0.490 | 0.167 / 0.421 | – | – |
+
+**Paired vs post-only:** Siamese minus post-only macro-F1, pooled over seeds on the same
+resampled blocks: −0.0003 [−0.0052, +0.0032] (spatial) and −0.0056 [−0.0118, +0.0027]
+(western edge). **Paired inputs give no detectable gain**, and models that depend on the pre
+image lose more when the pre sensor changes.
+
+**3-class:** macro-F1 0.740 (post-only) / 0.736 (Siamese) on the spatial test; per-class
+recall no_damage 0.93 / 0.91, **damaged 0.31 / 0.33**, destroyed 0.97 / 0.97. Eaton zero-shot
+0.73–0.77.
+
+**Efficiency:** all six backbone/mode combinations are within 0.003 macro-F1. ResNet-18
+post-only: 0.85 ms GPU batch-1; MobileNetV3-small: 17.7k crops/s at batch 64 and 1.9 ms on
+CPU with 0.93 M parameters. End-to-end `predict`: 266 buildings/s on the RTX 4070.
+
+**Cross-event:** Palisades models transfer to Eaton without loss. Scores above 0.99 (Siamese
+EfficientNet-B0 on Eaton Maxar-pre) were checked for leakage and are explained by the
+near-nadir WV03 post image (every model ≈ 0.99 there, ≈ 0.97 on GE01-post buildings).
+
+**Ablations:** mask, focal loss, shift jitter and tier_A-only training each move macro-F1
+within the intervals; tier_A-only (half the data) is at least as good. The GE01-post variant is
+higher on validation but transfers worse to Maxar-pre buildings.
+
+**Label audit:** 33 unique buildings where all six post-only/Siamese runs confidently disagree
+with DINS: 19 DINS point on a neighbouring structure, 11 label likely wrong, 2 footprint
+offset, 1 model error. Removing them changes macro-F1 by +0.001–0.003 (circular upper bound).
+
+**Decisions:** D021 (source pairing), D022 (crop/tier pipeline), D023/D023a (coarse alignment
+gates tiers; fine registration diagnostic), D024 (exclusions, block splits, redefined G3),
+D025 (final models: binary `post_only_resnet18_nomask` s42, 3-class `post_only_resnet18` s17,
+chosen on validation only), D026 (Eaton sources). Protocol revision 2 registers the design.
+
+---
+
+# Round 1: binary destroyed vs not (seed 17)
 
 Dataset `emberestimate-palisades-v0.3` (`uniform_naip`: NAIP 2024 pre, Maxar post), trained on
 train tier_A + tier_B (5,469 buildings), model selection and temperature scaling on validation
@@ -484,3 +544,33 @@ Eaton (11,798): central $3.02 B, envelope $0.79–6.77 B; block-level envelopes 
 `outputs/phase3/loss/illustrative_loss.json`. These are scenario envelopes for method
 demonstration only: no building value, floor area, construction type or real ratio is observed,
 and they are not insurance, appraisal or actual loss figures.
+
+# Limitations and claims
+
+**What is shown.** On Palisades held-out blocks and, zero-shot, on Eaton, a post-image
+ResNet-18 reproduces the DINS destroyed/not-destroyed label for 97–99% of eligible residential
+buildings (macro-F1 0.98), with calibrated probabilities (ECE ≈ 0.005) and no measurable benefit
+from pre-fire imagery. Destroyed buildings are detected reliably; partial damage (Affected,
+Minor, Major) is not.
+
+**What is not shown or claimed.**
+- Accuracy against verified ground truth: DINS labels are the reference and contain errors.
+- Generalization beyond two January 2025 Los Angeles fires, their imagery dates, sensors and
+  view geometries; results vary with the post image (≈ 0.97 GE01 vs ≈ 0.99 near-nadir WV03).
+- Performance on sheds, motor and mobile homes, small (< 60 m²) or footprint-less structures,
+  all excluded by D024, nor on the 223 Eaton buildings without post imagery.
+- Severity grading: the damaged class has recall ≈ 0.3.
+- Independent calibration: temperature and model selection use Palisades validation blocks
+  from the same event; nearby blocks share neighbourhood-scale damage patterns.
+- Statistical significance of small differences: three seeds and 30–49 test blocks.
+- Any monetary loss: loss envelopes use one hypothetical cost per building and illustrative
+  ratios; they are not insurance, appraisal or actual losses.
+- Rights to publish data, crops, labels or weights: Maxar is CC BY-NC 4.0 and DINS reuse terms
+  are unconfirmed; everything except code and aggregate results stays local.
+
+**Process notes.** Round 1 ran before protocol revision 2 was written (its settings are the
+registered ones). The first Siamese implementation shared BatchNorm across sensors (defect,
+reported); the stratified-baseline loop and several pipeline bugs were found and fixed with
+their fixes documented in the run log. Tier and split rules were revised twice (D023a, D024)
+after QC gate failures, before any model training, without using labels to choose thresholds.
+

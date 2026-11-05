@@ -1,20 +1,25 @@
 \documentclass[11pt]{report}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,booktabs,longtable,hyperref}
+\usepackage{amsmath,booktabs,longtable,hyperref,graphicx}
+% Plots are generated locally into reports/figures/phase3/ (git-ignored); no imagery pixels.
+\graphicspath{{../../reports/figures/phase3/}}
 \hypersetup{colorlinks=true,urlcolor=blue}
 \title{EmberEstimate\protect\\Expanded Research and Implementation Report}
 \author{Thesis working material: author, advisor and institution pending}
-\date{October 2026; feasibility and software evidence}
+\date{November 2026; Phase 3 measured results}
 \begin{document}
 \maketitle
 \begin{abstract}
-This report documents an unfinished wildfire-damage research study and its implemented
-software. The January 2025 LA pilot has 157 retained inspections, 11 accepted QC examples
-and no scientifically eligible classifier training set. Geospatial matching, registration,
-source comparison, NASA context, model infrastructure, GPU engineering measurements,
-illustrative loss sensitivity and a local application are implemented. Real event-disjoint
-classification, calibrated uncertainty and validated dollar loss remain unmeasured.
-The report separates observed results, synthetic software checks and future experiments.
+This report documents the EmberEstimate study of building-level damage after the January 2025
+Palisades and Eaton fires. Early phases built an auditable linkage pipeline and a 157-record
+QC pilot (Chapters 3--5, kept as the historical record). Phase 3 scaled this to all 12,081
+Palisades DINS records (NAIP 2024 pre, Maxar January 2025 post, 224-pixel crops, automated
+quality tiers, 937.5\,m block splits) and to all 18,428 Eaton records as a cross-event test.
+Post-only, difference and Siamese classifiers with three compact encoders and three seeds agree
+with DINS destroyed/not-destroyed labels at macro-F1 0.98 on held-out Palisades blocks and,
+zero-shot, on Eaton; paired inputs give no measurable gain; partial damage is not resolved
+(three-class damaged recall 0.31). Agreement is with inspection labels, not verified ground
+truth; dollar figures are hypothetical scenario envelopes.
 \end{abstract}
 \tableofcontents
 
@@ -134,32 +139,80 @@ include poor/unknown alignment, association ambiguity, image flags, low maximum
 probability, entropy and possible severe damage. OOD performance is not measured.
 
 \chapter{Experiments and results}
-\section{Scientific results}
-Real training samples: zero. Real training, validation, calibration and test event
-assignments: none. LA accuracy, paired-model benefit, scientific ablations, calibrated
-confidence, subgroup metrics and loss accuracy: \textbf{not yet measured}. The accepted
-pilot cannot support five-class, three-class or binary claims. Empty scientific result
-tables are intentional, not missing experiments represented as completed work.
+\section{Phase 3 dataset}
+All 12,081 Palisades DINS records were paged and verified; footprints are ORNL/FEMA with a
+flagged Microsoft fallback. A Maxar STAC audit showed one pre-fire capture covering only
+14.5\% of records at a 21\% destroyed rate (63\% elsewhere), so NAIP 2024 is the pre-fire image
+for every building and Maxar pre-fire crops form a separate test. Fine registration below a
+metre was unmeasurable for most blocks (Phase 2's estimator, kept as a diagnostic); a
+quadrant-consistent block phase-correlation shift gates tier~A and aligns pre-fire crops.
+Sheds, motor and mobile homes and footprints under 60\,m$^2$ are excluded from training tiers.
+Splits use 937.5\,m imagery blocks (Maxar pre-fire zone in test, 50\,m buffer): 5,469 training,
+1,130 validation and 2,668 test buildings, plus 1,460 Maxar pre-fire test buildings. Fresh
+40-pair contact sheets have strict error rates of 0--2.5\% per sheet. Eaton was built identically
+(18,205 cropped; 223 without post-fire imagery are listed, not dropped).
 
-\section{Software smoke tests}
-Seventy generated records use artificial smoke-training, validation and test events:
-40/15/15 records respectively. Tiny paired and post-only models run three epochs;
-checkpoint round-trip and inference are exercised. A separate test repeats a seeded CPU
-run and verifies equal state tensors. Majority/random/difference outputs and diagnostic
-plots are labeled synthetic. These checks establish execution behavior, not generalization,
-fire understanding or a meaningful scientific baseline ranking.
+\section{Binary results}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+Macro-F1 (3 seeds) & Palisades test & Palisades, Maxar pre & Eaton, NAIP pre & Eaton, Maxar pre\\\midrule
+Post-only ResNet-18 & 0.982 [0.971, 0.987] & 0.977 [0.962, 0.984] & 0.976 [0.972, 0.980] & 0.982 [0.977, 0.986]\\
+Siamese ResNet-18 & 0.982 [0.968, 0.987] & 0.971 [0.956, 0.981] & 0.981 [0.975, 0.985] & 0.980 [0.974, 0.984]\\
+Difference ResNet-18 & 0.977 [0.962, 0.982] & 0.769 [0.691, 0.835] & 0.973 [0.968, 0.976] & 0.900 [0.873, 0.917]\\
+Post-only, no mask (released) & 0.984 [0.973, 0.988] & 0.977 [0.960, 0.987] & 0.981 [0.975, 0.985] & 0.988 [0.984, 0.991]\\
+Majority / stratified & 0.264 / 0.490 & 0.167 / 0.421 & -- & --\\\bottomrule
+\end{tabular}
+\end{center}
+Intervals resample blocks and describe the seed-averaged metric; Eaton uses frozen Palisades
+weights and temperatures. The Siamese minus post-only difference on shared block draws is
+$-0.0003$ [$-0.0052$, $+0.0032$] (Palisades test) and $-0.0056$ [$-0.0118$, $+0.0027$] (Maxar
+pre-fire): no detectable paired benefit. Temperature-scaled ECE is about 0.005. Eaton scores
+above 0.99 were checked for leakage (32\,km separation, no shared crops) and track the near-nadir
+WV03 post-fire image.
 
-\section{Engineering efficiency}
-The RTX 4070 environment uses Python 3.14.4, torch 2.14.1+cu130 and torchvision
-0.29.1+cu130. CPU/GPU forward/backward, AMP, loader and memory checks pass without
-system-driver changes. Thirty-two random-weight architecture cases use two image sizes
-(64,224), batches (1,8), FP32/FP16, five warmups and 20 synchronized repetitions.
-At 224 pixels/batch one/FP32, medians are 0.741 ms ResNet-18 post, 1.746 ms EfficientNet-B0,
-1.111 ms MobileNetV3-small and 1.453 ms ResNet-18 paired. Parameter counts are
-11,179,077; 4,013,953; 929,893; and 11,184,197 respectively.
-Cached file-loading/preprocessing/transfer latency is measured separately. The CSV
-retains p10/p90, memory, state size, throughput and a synthetic epoch timing. These
-measurements do not support an accuracy--efficiency frontier or scientific model choice.
+\begin{figure}[h]\centering
+\includegraphics[width=0.32\linewidth]{confusion_post_only_resnet18_binary.png}
+\includegraphics[width=0.32\linewidth]{confusion_siamese_resnet18_dbn_binary.png}
+\includegraphics[width=0.32\linewidth]{reliability_binary_spatial.png}
+\caption{Palisades test: post-only and Siamese binary confusion (three seeds summed) and
+reliability after validation temperature scaling.}
+\end{figure}
+
+\section{Three-class results}
+Macro-F1 is 0.740 (post-only) and 0.736 (Siamese); recall no damage 0.93/0.91, damaged
+0.31/0.33, destroyed 0.97/0.97; Eaton 0.73--0.77. Affected, Minor and Major damage is mostly
+indistinguishable from no damage in 0.3\,m overhead imagery.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.4\linewidth]{confusion_post_only_resnet18_3class.png}
+\includegraphics[width=0.4\linewidth]{confusion_siamese_resnet18_dbn_3class.png}
+\caption{Three-class confusion on the Palisades test (three seeds summed).}
+\end{figure}
+
+\section{Efficiency, ablations and selection}
+All six backbone/mode combinations are within 0.003 macro-F1. Batch-one GPU latency (RTX 4070,
+FP16): ResNet-18 post-only 0.85\,ms, Siamese 1.47\,ms, EfficientNet-B0 2.47\,ms,
+MobileNetV3-small 1.62\,ms; MobileNetV3-small reaches 17.7k crops/s at batch 64 and 1.9\,ms on
+CPU. The full \texttt{predict} pipeline runs at 266 buildings/s on the GPU and 195/s with ONNX
+Runtime on CPU, reproducing the dataset predictions exactly. Mask, focal-loss, shift-jitter and
+tier~A-only ablations stay within the intervals. Validation-only selection chose post-only
+ResNet-18 without mask (binary) and with mask (three-class).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.55\linewidth]{accuracy_vs_latency_binary.png}
+\caption{Accuracy against batch-one GPU latency (Palisades test, three seeds).}
+\end{figure}
+
+\section{Label audit and errors}
+Thirty-three unique buildings are confidently contradicted by all six post-only and Siamese runs:
+19 DINS points on a neighbouring structure, 11 likely wrong labels, 2 footprint offsets and one
+model error. Removing them changes macro-F1 by 0.001--0.003 (a model-selected upper bound).
+
+\section{Phase 2 software and engineering history}
+Earlier synthetic smoke tests (40/15/15 generated records) and random-weight architecture
+timings verified the software before real training; they are not scientific results and are
+superseded by the measurements above.
 
 \chapter{Structural-loss sensitivity and application}
 Expected direct structural loss is replacement cost times expected damage ratio. Current
@@ -170,22 +223,23 @@ Probability bounds preserve the simplex, ratio/cost bounds produce scenario enve
 missing costs stay null, and aggregation prevents duplicate building IDs. No independence
 or calibrated interval coverage is claimed.
 
-The eight-page Streamlit application provides overview, event map, inspection, performance,
-efficiency, assumptions, sources/licenses and responsible-use views. Its default shapes,
-map points, probabilities and dollar scenarios are fictional and visibly identified.
-Optional local-QC mode retains restricted imagery on loopback, suppresses official-label
-display by default and provides no real trained prediction. The application is not an
+With Phase 3 three-class probabilities, one hypothetical cost interval per building and the
+illustrative ratios, Palisades and Eaton scenario envelopes are \$0.69--5.64\,B and
+\$0.79--6.77\,B. No building value is observed; these demonstrate the method only.
+
+The Streamlit application defaults to fictional examples with Phase 3 aggregate results on its
+status pages. An opt-in, loopback-only real-model mode adds a predictions map, building
+inspector, error galleries and measured tables for local review; it shows restricted Maxar
+imagery and DINS labels and must not be exposed or published. The application is not an
 engineering, appraisal, insurance-adjustment or final-loss decision system.
 
 \chapter{Limitations, validation needs and future work}
-Independent expert adjudication must resolve footprint identity, accessories, stale/merged
-geometry, local Palisades controls and visible-label interpretation. External event releases
-need source-specific accepted terms, image/label QC and overlap auditing. Additional
-accepted negatives and intermediate classes are necessary. Source/season/view confounding,
-hidden interior damage and selected neighborhoods restrict transfer claims. Cost validation
-needs legitimate replacement-value provenance, structure attributes and independent outcomes.
-Paper author/advisor input is needed on task taxonomy, severe-recall constraints, acceptable
-scientific sample sizes and study claims. No claim-level targets or owner profiling is used.
+Results measure agreement with DINS labels for two fires, their imagery dates, sensors and view
+geometries; validation and calibration are within Palisades. Accessory and small structures and
+buildings without post-fire imagery are excluded; severity below destruction is unresolved.
+Expert adjudication of the audited disagreements, independent events, higher-resolution or
+oblique imagery for partial damage, and confirmed DINS reuse terms are the next requirements.
+Cost validation needs legitimate replacement-value provenance and independent outcomes.
 
 Future WRF-SFIRE integration is design only. Simulated exposure, vulnerability and possible
 future loss must remain distinct from observed post-event damage. No separate WRF-SFIRE
@@ -198,7 +252,7 @@ validators, generate a fresh synthetic directory, and run training/evaluation wi
 output paths. Execute the efficiency configuration, sensitivity script and local Streamlit
 application. The repository's reproducibility guide records exact commands and current
 dependency pins. Data, imagery, checkpoints, generated figures and screenshots remain
-ignored. No changes are pushed. Automated tests exercise leakage, gate failures, formats,
+ignored; the Phase 3 code is on the branch \texttt{phase3-palisades-dataset}. Automated tests exercise leakage, gate failures, formats,
 models, metrics, calibration, loss and every app page; remote CI is not implied by local tests.
 
 \chapter{Evidence categories}

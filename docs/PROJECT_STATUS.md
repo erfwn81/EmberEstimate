@@ -238,3 +238,17 @@ end to end on the RTX 4070 (195/s ONNX CPU). Final models scored on all 30,286 r
 predicted destroyed 5,839 vs DINS 5,899. App real-model mode (opt-in, loopback-only, tested)
 with map, inspector, galleries and metrics; all 12 pages browser-checked. Illustrative loss
 envelopes (hypothetical costs): Palisades $0.69–5.64 B, Eaton $0.79–6.77 B. Next: R6 write-up.
+
+## Phase 3 stage R6 — write-up and pull request (2026-11-05)
+
+PHASE3_RESULTS.md is the final results document (summary, rounds 1–5, limitations and claims).
+Model card, data card, responsible use, license register, reproducibility guide, README,
+paper, thesis and presentation outline now report the measured Phase 3 results. Paper and
+thesis LaTeX reference locally generated plots only; compilation could not be attempted (no TeX
+toolchain on this machine). Release audit: 0 findings. Frozen-data validation passes for
+palisades-v0.2, palisades-v0.3 and eaton-v0.1 (0 structural errors, all assets verified).
+Pull request opened from `phase3-palisades-dataset` into `main`, not merged.
+
+Next (not started): expert adjudication of the 33 audited disagreements, an independent third
+event for calibration, partial-damage imagery (higher resolution or oblique), and written
+confirmation of DINS reuse terms before any publication of data or weights.

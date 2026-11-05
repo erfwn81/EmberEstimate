@@ -16,3 +16,5 @@ Times are UTC. Heavy jobs run one at a time under `systemd-run --user --scope -p
 | 2026-11-05 15:13 | R3 | Committed 04143d7 and pushed. R4 started. |
 | 2026-11-05 15:16 | R4 | Committed e2f5aa8 and pushed. R5 started. |
 | 2026-11-05 15:30 | R5 | predict tool + tests, all-record predictions, illustrative loss, end-to-end benchmark (266 bldg/s GPU), real-model app pages browser-checked (2 map bugs fixed). |
+| 2026-11-05 15:30 | R5 | Committed 69fece3 and pushed. R6 started. |
+| 2026-11-05 15:45 | R6 | Docs, cards, paper/thesis (compile not possible: no TeX), presentation updated; release audit 0 findings; v0.2/v0.3/eaton-v0.1 validation pass; pytest 76 passed, ruff clean. |

@@ -101,3 +101,51 @@ this mode publicly. Official label display is disabled unless separately enabled
 Manuscripts are standalone LaTeX in docs/paper and docs/thesis. Built-in source editor opening
 was requested and compilation attempted; an uncached compiler bundle could not be downloaded.
 No PDF/layout success is claimed and no system TeX installation was attempted.
+
+## Phase 3: Palisades dataset, classifiers and Eaton cross-event test
+
+Install the extras, then run heavy steps one at a time under a memory cap (each command below
+is prefixed with `CAP=` in practice:
+`systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G`). All outputs land in
+git-ignored `data/` and `outputs/`; the cumulative download is about 3.7 GB.
+
+```bash
+.venv/bin/python -m pip install -e '.[dev,phase3,research,release]'
+export PYTHONPATH=src:scripts
+# Palisades acquisition (DINS, footprints, Maxar STAC audit, NAIP, blocks) and dataset
+.venv/bin/python scripts/phase3_sources.py dins footprints stac naip associate msfootprints fallback plan
+.venv/bin/python scripts/phase3_sources.py naip_blocks
+.venv/bin/python scripts/phase3_sources.py imagery
+.venv/bin/python scripts/build_phase3.py crops --workers 1
+.venv/bin/python scripts/build_phase3.py finalize
+.venv/bin/python scripts/validate_phase3.py data/phase3/emberestimate-palisades-v0.3
+.venv/bin/python scripts/report_phase3.py data/phase3/emberestimate-palisades-v0.3 --sheet-seed 1
+# Training grid (round 1 + round 2) and analysis
+.venv/bin/python -m ember_estimate.training.phase3 --config configs/train/phase3/post_only_resnet18.yaml --baselines
+.venv/bin/python scripts/run_phase3_grid.py
+.venv/bin/python scripts/benchmark_phase3.py
+.venv/bin/python scripts/report_phase3_r2.py
+# Eaton (evaluation only): same pipeline with --event eaton, then frozen-model scoring
+.venv/bin/python scripts/phase3_sources.py --event eaton dins footprints stac naip associate msfootprints fallback plan naip_blocks imagery
+.venv/bin/python scripts/build_phase3.py --event eaton crops --workers 1
+.venv/bin/python scripts/build_phase3.py --event eaton finalize
+.venv/bin/python -m ember_estimate.training.phase3 --external data/phase3/emberestimate-eaton-v0.1 --runs outputs/training/phase3/<run> ...
+# Label audit, validation-only selection, frozen release with ONNX
+.venv/bin/python scripts/finalize_phase3_model.py audit
+.venv/bin/python scripts/finalize_phase3_model.py select --task binary
+.venv/bin/python scripts/finalize_phase3_model.py freeze --task binary
+```
+
+`v0.2` (pre-D024) is kept unchanged; `v0.3` was staged from it by hard link
+(`build_phase3.py restage --source data/phase3/emberestimate-palisades-v0.2`). Every crop pass
+runs one block per fresh process with a timeout; the acquisition and crop steps resume from
+their caches. Exact selections, seeds and hashes are in DECISIONS.md, PHASE3_RUNLOG.md and
+`outputs/release/final_model/SHA256SUMS`.
+
+Inference on new rasters (research use only; see RESPONSIBLE_USE.md):
+
+```bash
+.venv/bin/emberestimate predict --footprints buildings.geojson --pre pre.tif --post post.tif --model outputs/release/final_model --backend onnx --output predictions.geojson
+```
+
+Real-model app pages (local only): `EMBER_REAL_MODEL=1 .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1`.
