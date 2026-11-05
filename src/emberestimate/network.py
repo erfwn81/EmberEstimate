@@ -12,9 +12,13 @@ from urllib.request import Request, urlopen
 
 
 class RangeCache:
+    PHASE = "Phase 2"
+    MAX_BUDGET = 1_000_000_000
+
     def __init__(self, directory: Path, budget_bytes: int = 1_000_000_000):
-        if not 0 < budget_bytes <= 1_000_000_000:
-            raise ValueError("Phase 2 range-read budget must be at most 1 GB")
+        if not 0 < budget_bytes <= self.MAX_BUDGET:
+            raise ValueError(f"{self.PHASE} range-read budget must be at most "
+                             f"{self.MAX_BUDGET / 1e9:g} GB")
         self.directory = directory
         directory.mkdir(parents=True, exist_ok=True)
         self.budget = budget_bytes
@@ -58,7 +62,7 @@ class RangeCache:
                 return data
             expected = end - start + 1
             if self.downloaded + expected > self.budget:
-                raise ValueError("Phase 2 network byte budget exhausted")
+                raise ValueError(f"{self.PHASE} network byte budget exhausted")
             # Reserve before I/O, including failed responses, conservatively.
             self.downloaded += expected
             (self.directory / "transfer-ledger.json").write_text(json.dumps({
@@ -156,3 +160,13 @@ class RangeCache:
                 current = json.loads(ledger.read_text())
                 self.downloaded = current["reserved_network_bytes"]
                 self.events = current["events"]
+
+
+class Phase3RangeCache(RangeCache):
+    """Separate ledger and 10 GB ceiling for Phase 3; the Phase 2 cache keeps its 1 GB cap."""
+
+    PHASE = "Phase 3"
+    MAX_BUDGET = 10_000_000_000
+
+    def __init__(self, directory: Path, budget_bytes: int = 10_000_000_000):
+        super().__init__(directory, budget_bytes)

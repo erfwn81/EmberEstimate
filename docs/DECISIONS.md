@@ -164,3 +164,29 @@ engineering evidence and explicit unmeasured scientific results. Built-in compil
 because the uncached compiler bundle could not be retrieved; retain sources, no PDF claim.
 Cards/reproducibility/release scan and future WRF-SFIRE design are delivered. The overall
 research project remains incomplete and no push is authorized.
+
+## D021: Phase 3 Palisades source pairing and uniform-pre training design
+
+User-approved 2026-11-04 after a full Maxar STAC coverage audit of all 12,081 Palisades DINS
+records (`data/phase3/palisades/maxar_coverage.json`). Exactly one pre-fire Maxar acquisition
+intersects the DINS extent: WV03 `10400100A17B5900` (2024-12-21, 0.35 m GSD, 20.0° off-nadir,
+view azimuth 304°). It covers only 1,747 western-edge records (361 destroyed). It is paired
+with WV03 `10400100A0B73800` (2025-01-15, 0.34 m, 20.6°, azimuth 270°); the v0.1 post image
+`10400100A06B8000` looked from azimuth 38°, so buildings lean the opposite way. GE01
+`105001004042BF00` (2025-01-16) fills post crops that `A0B73800` does not fully contain.
+The latest NAIP over Palisades is 2024-05-06 at 0.6 m (USDA raster IDs locked; Planetary
+Computer only holds 2022), so it is both the newest and a genuinely pre-fire vintage.
+
+Because the Maxar-pre zone is ~21% destroyed and the rest ~63%, pre source is confounded with
+the label. The main training set therefore uses NAIP 2024 as pre for every building ("uniform
+pre"); Maxar-pre crops are a separate ablation/test set only. Pre crops are histogram-matched
+to post radiometry per block, `pre_source` is metadata and never a model input, and a
+pre_source-only classifier is reported as a shortcut check. The western-edge Maxar zone is
+forced into the spatial test split. Post-only is the mandatory first baseline.
+
+Imagery is read as 937.5 m UTM blocks (3,072 Maxar pixels) with a 78.125 m overlap margin,
+aligned to the native 0.30517578125 m Maxar posting, through a separate Phase 3 range cache
+capped at 10 GB; the Phase 2 1 GB cache is unchanged. NAIP blocks are exported at native
+~0.6 m and upsampled locally at crop time. Footprints: ORNL/FEMA USA Structures with
+point-in-polygon then single-footprint-within-10 m; Microsoft ML footprints (2026-02-03
+release, per-feature vintage unknown) only for ORNL-unmatched points, always flagged.

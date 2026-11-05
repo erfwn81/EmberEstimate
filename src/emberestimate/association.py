@@ -3,6 +3,7 @@
 import math
 from datetime import UTC, datetime
 
+from shapely import STRtree
 from shapely.geometry import MultiPolygon, Point, Polygon
 
 
@@ -65,10 +66,15 @@ def associate(labels, footprints, event_date="2025-01-07", near_m=2.0):
             polygons[index] = esri_polygon(footprint.get("geometry"))
         except (ValueError, TypeError) as exc:
             invalid[index] = str(exc)
+    # A spatial index keeps event-scale (10^4 x 10^4) association tractable; results are
+    # identical to the exhaustive comparison because every candidate is re-tested exactly.
+    keys = list(polygons)
+    tree = STRtree([polygons[key] for key in keys])
     overlaps = set()
     for i, polygon in polygons.items():
-        for j, other in polygons.items():
-            if j > i and polygon.intersection(other).area > 0.01:
+        for position in tree.query(polygon, predicate="intersects"):
+            j = keys[position]
+            if j > i and polygon.intersection(polygons[j]).area > 0.01:
                 overlaps.update([i, j])
     records, assignments = [], {}
     for label in labels:
@@ -84,8 +90,10 @@ def associate(labels, footprints, event_date="2025-01-07", near_m=2.0):
             records.append(row)
             continue
         point = Point(*coordinates)
-        inside = [i for i, p in polygons.items() if p.contains(point)]
-        nearby = [i for i, p in polygons.items() if p.distance(point) <= near_m]
+        candidates = sorted(keys[position] for position in
+                            tree.query(point, predicate="dwithin", distance=near_m))
+        inside = [i for i in candidates if polygons[i].contains(point)]
+        nearby = [i for i in candidates if polygons[i].distance(point) <= near_m]
         row["candidate_footprint_indices"] = inside or nearby
         if len(inside) == 1:
             index = inside[0]
