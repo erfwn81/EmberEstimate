@@ -1,5 +1,7 @@
 """One shared encoder; paired features preserve before, after and absolute change."""
 
+import copy
+
 import torch
 from torch import nn
 
@@ -18,6 +20,7 @@ class DamageClassifier(nn.Module):
         context_dim=0,
         structure_classes=0,
         mask_channel=False,
+        domain_bn=False,
     ):
         super().__init__()
         if mode not in {"post", "pre", "difference", "paired"}:
@@ -27,6 +30,17 @@ class DamageClassifier(nn.Module):
         self.encoder, features = encoder(backbone, pretrained, mask_channel)
         self.mode, self.use_mask, self.context_dim = mode, use_mask, context_dim
         self.mask_channel = mask_channel
+        self.pre_encoder = None
+        if domain_bn and mode == "paired":
+            # Shared convolution/linear weights, separate BatchNorm for pre and post images:
+            # one set of running statistics cannot describe two sensors (NAIP vs Maxar).
+            self.pre_encoder = copy.deepcopy(self.encoder)
+            for (_, pre_module), (_, module) in zip(self.pre_encoder.named_modules(),
+                                                    self.encoder.named_modules(), strict=True):
+                if isinstance(module, nn.modules.batchnorm._BatchNorm):
+                    continue
+                for name, parameter in list(module.named_parameters(recurse=False)):
+                    setattr(pre_module, name, parameter)
         self.structure = nn.Embedding(structure_classes, 4) if structure_classes else None
         dimension = features * (3 if mode == "paired" else 1)
         dimension += context_dim + 1 if context_dim else 0
@@ -37,13 +51,13 @@ class DamageClassifier(nn.Module):
         pre, post = batch["pre"], batch["post"]
         if self.use_mask:
             pre, post = pre * batch["mask"], post * batch["mask"]
-        def encode(image):
+        def encode(image, network=None):
             if self.mask_channel:
                 image = torch.cat([image, batch["mask"]], dim=1)
-            return self.encoder(image)
+            return (network or self.encoder)(image)
 
         if self.mode == "paired":
-            a, b = encode(pre), encode(post)
+            a, b = encode(pre, self.pre_encoder), encode(post)
             features = torch.cat([a, b, (b - a).abs()], dim=1)
         else:
             image = {"pre": pre, "post": post, "difference": (post - pre).abs()}[self.mode]

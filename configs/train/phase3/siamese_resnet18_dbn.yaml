@@ -1,0 +1,4 @@
+extends: siamese_resnet18.yaml
+name: siamese_resnet18_dbn
+model:
+  domain_bn: true   # separate BatchNorm for pre (NAIP) and post (Maxar); shared conv weights

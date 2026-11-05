@@ -78,6 +78,19 @@ class TrainingPieceTests(unittest.TestCase):
             b = model(batch)
         self.assertTrue(torch.allclose(a, b))  # zero-initialized mask weights
 
+    def test_domain_bn_shares_weights_but_not_batchnorm(self):
+        model = DamageClassifier("resnet18", classes=2, mode="paired", mask_channel=True,
+                                 domain_bn=True)
+        self.assertIs(model.pre_encoder.conv1.weight, model.encoder.conv1.weight)
+        self.assertIsNot(model.pre_encoder.bn1.weight, model.encoder.bn1.weight)
+        self.assertIsNot(model.pre_encoder.bn1.running_mean, model.encoder.bn1.running_mean)
+        shared = DamageClassifier("resnet18", classes=2, mode="paired", mask_channel=True)
+        extra = sum(p.numel() for p in model.parameters()) - sum(
+            p.numel() for p in shared.parameters())
+        bn = sum(p.numel() for m in model.encoder.modules()
+                 if isinstance(m, torch.nn.BatchNorm2d) for p in m.parameters())
+        self.assertEqual(extra, bn)  # only BatchNorm affine parameters are duplicated
+
     def test_cell_bootstrap_brackets_point_estimate(self):
         rng = np.random.default_rng(1)
         y = rng.integers(0, 2, 400)

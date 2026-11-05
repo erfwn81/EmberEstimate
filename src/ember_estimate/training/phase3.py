@@ -115,7 +115,8 @@ def build_model(config, device):
     model = DamageClassifier(backbone=model_config["backbone"], mode=model_config["mode"],
                              classes=len(TASKS[config["task"]][1]),
                              pretrained=model_config.get("pretrained", True),
-                             mask_channel=model_config.get("mask_channel", False))
+                             mask_channel=model_config.get("mask_channel", False),
+                             domain_bn=model_config.get("domain_bn", False))
     return model.to(device)
 
 
@@ -289,8 +290,10 @@ def baselines(config, results_path):
     train_labels = Phase3Dataset(select(records, {"train"}, tiers), ".", config["task"]).labels
     classes = len(TASKS[config["task"]][1])
     destroyed = classes - 1
-    for seed in config.get("seeds", [17]):
-        for kind in ("majority", "stratified"):
+    for kind in config.get("baseline_kinds", ("majority", "stratified")):
+        # The majority baseline is deterministic: one seed is enough.
+        for seed in config.get("seeds", [17])[:1] if kind == "majority" else config.get(
+                "seeds", [17]):
             results = {}
             for name, (rows, root, _) in test_sets(config).items():
                 if not rows:
@@ -310,8 +313,6 @@ def baselines(config, results_path):
             baseline = config | {"name": kind, "model": {"mode": "none", "backbone": "none"}}
             append_results(results_path, result_rows(f"{kind}-{config['task']}-s{seed}",
                                                      baseline, seed, {}, 1.0, results, 0))
-            if kind == "majority":
-                break  # deterministic; one row set is enough
 
 
 def main():
@@ -321,10 +322,14 @@ def main():
     parser.add_argument("--results", type=Path,
                         default=Path("reports/experiments/phase3_results.csv"))
     parser.add_argument("--baselines", action="store_true")
+    parser.add_argument("--baseline-kinds", nargs="+", choices=["majority", "stratified"])
     args = parser.parse_args()
     config = read_config(args.config)
     if args.baselines:
-        baselines(config | ({"seeds": args.seeds} if args.seeds else {}), args.results)
+        options = {"seeds": args.seeds} if args.seeds else {}
+        if args.baseline_kinds:
+            options["baseline_kinds"] = args.baseline_kinds
+        baselines(config | options, args.results)
         return
     for seed in args.seeds or config.get("seeds", [17]):
         run = f"{config['name']}-{config['task']}-s{seed}"
