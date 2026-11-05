@@ -607,3 +607,269 @@ fallback); tier_B no_damage #14 (Microsoft fallback footprint ~4 m off the roof 
 image; borderline #21 canopy). The motor home `palisades-d0429accf4e57d95` recorded No Damage
 with an empty lot post-fire is now tier `review` under D024; its label is unchanged and noted as
 a label/visibility mismatch.
+
+# Eaton cross-event dataset (emberestimate-eaton-v0.1, evaluation only)
+
+Same pipeline and rules as Palisades (D022–D024, D026). 18,428 DINS records (count verified); 223 have no Maxar post imagery (146 in blocks without post coverage, 77 at the coverage edge; 216 No Damage, 4 Affected, 3 Destroyed) and are listed in `uncovered.json` with reasons; 40 `Inaccessible` records are tier review and never scored. No blocks are forced to test; the block split serves only the secondary fine-tune.
+
+### Eaton: Spatial split
+
+Split unit: imagery_block_937.5m; 0 units overlapping the Maxar pre footprint forced to test (Palisades only). Seed 20250107, attempt 3656 of 4000; within ±5 points: True. Remaining-unit destroyed ratio 0.517; per split train 0.516, val 0.523, test 0.518 (max gap 0.006). 848 buildings within 50 m of a higher-priority split moved to the unused `buffer` group.
+
+### Eaton: ge01_post: split × tier × 3-class label
+
+| split | tier | no_damage | damaged | destroyed | total |
+|---|---|---|---|---|---|
+| train | tier_A | 1152 | 216 | 1611 | 2979 |
+| train | tier_B | 2354 | 298 | 2238 | 4890 |
+| train | review | 1621 | 176 | 2235 | 4056 |
+| val | tier_A | 222 | 34 | 301 | 557 |
+| val | tier_B | 453 | 89 | 565 | 1107 |
+| val | review | 419 | 52 | 560 | 1035 |
+| test | tier_A | 378 | 53 | 316 | 747 |
+| test | tier_B | 380 | 60 | 595 | 1035 |
+| test | review | 390 | 45 | 504 | 951 |
+| buffer | tier_A | 62 | 15 | 101 | 178 |
+| buffer | tier_B | 116 | 17 | 172 | 305 |
+| buffer | review | 130 | 17 | 218 | 365 |
+
+#### ge01_post: split × tier × binary label
+
+| split | tier | not destroyed (0) | destroyed (1) | total |
+|---|---|---|---|---|
+| train | tier_A | 1368 | 1611 | 2979 |
+| train | tier_B | 2652 | 2238 | 4890 |
+| train | review | 1797 | 2235 | 4056 |
+| val | tier_A | 256 | 301 | 557 |
+| val | tier_B | 542 | 565 | 1107 |
+| val | review | 471 | 560 | 1035 |
+| test | tier_A | 431 | 316 | 747 |
+| test | tier_B | 440 | 595 | 1035 |
+| test | review | 435 | 504 | 951 |
+| buffer | tier_A | 77 | 101 | 178 |
+| buffer | tier_B | 133 | 172 | 305 |
+| buffer | review | 147 | 218 | 365 |
+
+### Eaton: maxar_pre: split × tier × 3-class label
+
+| split | tier | no_damage | damaged | destroyed | total |
+|---|---|---|---|---|---|
+| train | tier_A | 1369 | 192 | 1255 | 2816 |
+| train | tier_B | 1275 | 149 | 1436 | 2860 |
+| train | review | 1158 | 131 | 1471 | 2776 |
+| val | tier_A | 277 | 32 | 163 | 472 |
+| val | tier_B | 270 | 51 | 234 | 555 |
+| val | review | 335 | 35 | 285 | 659 |
+| test | tier_A | 299 | 38 | 192 | 529 |
+| test | tier_B | 188 | 34 | 266 | 488 |
+| test | review | 256 | 33 | 249 | 547 |
+| buffer | tier_A | 67 | 11 | 64 | 142 |
+| buffer | tier_B | 63 | 8 | 92 | 163 |
+| buffer | review | 105 | 9 | 120 | 234 |
+
+#### maxar_pre: split × tier × binary label
+
+| split | tier | not destroyed (0) | destroyed (1) | total |
+|---|---|---|---|---|
+| train | tier_A | 1561 | 1255 | 2816 |
+| train | tier_B | 1424 | 1436 | 2860 |
+| train | review | 1289 | 1471 | 2776 |
+| val | tier_A | 309 | 163 | 472 |
+| val | tier_B | 321 | 234 | 555 |
+| val | review | 370 | 285 | 659 |
+| test | tier_A | 337 | 192 | 529 |
+| test | tier_B | 222 | 266 | 488 |
+| test | review | 289 | 249 | 547 |
+| buffer | tier_A | 78 | 64 | 142 |
+| buffer | tier_B | 71 | 92 | 163 |
+| buffer | review | 114 | 120 | 234 |
+
+### Eaton: uniform_naip: split × tier × 3-class label
+
+| split | tier | no_damage | damaged | destroyed | total |
+|---|---|---|---|---|---|
+| train | tier_A | 1563 | 250 | 1620 | 3433 |
+| train | tier_B | 1943 | 264 | 2229 | 4436 |
+| train | review | 1621 | 176 | 2235 | 4056 |
+| val | tier_A | 328 | 57 | 382 | 767 |
+| val | tier_B | 347 | 66 | 484 | 897 |
+| val | review | 419 | 52 | 560 | 1035 |
+| test | tier_A | 378 | 53 | 316 | 747 |
+| test | tier_B | 380 | 60 | 595 | 1035 |
+| test | review | 390 | 45 | 504 | 951 |
+| buffer | tier_A | 85 | 17 | 99 | 201 |
+| buffer | tier_B | 93 | 15 | 174 | 282 |
+| buffer | review | 130 | 17 | 218 | 365 |
+
+#### uniform_naip: split × tier × binary label
+
+| split | tier | not destroyed (0) | destroyed (1) | total |
+|---|---|---|---|---|
+| train | tier_A | 1813 | 1620 | 3433 |
+| train | tier_B | 2207 | 2229 | 4436 |
+| train | review | 1797 | 2235 | 4056 |
+| val | tier_A | 385 | 382 | 767 |
+| val | tier_B | 413 | 484 | 897 |
+| val | review | 471 | 560 | 1035 |
+| test | tier_A | 431 | 316 | 747 |
+| test | tier_B | 440 | 595 | 1035 |
+| test | review | 435 | 504 | 951 |
+| buffer | tier_A | 102 | 99 | 201 |
+| buffer | tier_B | 108 | 174 | 282 |
+| buffer | review | 147 | 218 | 365 |
+
+### Eaton: uniform_naip: tier × association status
+
+| tier | clean_match | flagged_footprint | missing_footprint | ms_fallback | multi_nearby | single_nearby_10m |
+|---|---|---|---|---|---|---|
+| tier_A | 4653 | 0 | 0 | 0 | 0 | 495 |
+| tier_B | 323 | 5856 | 0 | 56 | 389 | 26 |
+| review | 164 | 2769 | 454 | 253 | 1480 | 1287 |
+
+### Eaton: uniform_naip: tier × structure type
+
+| structure type | tier_A | tier_B | review |
+|---|---|---|---|
+| accessory | 0 | 0 | 5668 |
+| commercial | 117 | 132 | 20 |
+| mixed_commercial_residential | 7 | 6 | 0 |
+| public_institutional | 66 | 119 | 27 |
+| residential_mobile | 0 | 0 | 20 |
+| residential_multi_family | 117 | 194 | 7 |
+| residential_single_family | 4841 | 6199 | 665 |
+
+### Eaton: Post source × pre source × label (all variants)
+
+| variant | pre_source | post_source | label | n |
+|---|---|---|---|---|
+| ge01_post | naip_2024 | maxar_ge01_20250110_1050010040277300 | damaged | 1072 |
+| ge01_post | naip_2024 | maxar_ge01_20250110_1050010040277300 | destroyed | 9416 |
+| ge01_post | naip_2024 | maxar_ge01_20250110_1050010040277300 | no_damage | 7677 |
+| ge01_post | naip_2024 | maxar_ge01_20250110_1050010040277300 | unknown | 40 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_ge01_20250110_1050010040277300 | damaged | 6 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_ge01_20250110_1050010040277300 | destroyed | 91 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_ge01_20250110_1050010040277300 | no_damage | 14 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_wv03_20250114_10400100A07CE400 | damaged | 717 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_wv03_20250114_10400100A07CE400 | destroyed | 5736 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_wv03_20250114_10400100A07CE400 | no_damage | 5648 |
+| maxar_pre | maxar_wv03_20250101_10400100A17E8600 | maxar_wv03_20250114_10400100A07CE400 | unknown | 29 |
+| uniform_naip | naip_2024 | maxar_ge01_20250110_1050010040277300 | damaged | 355 |
+| uniform_naip | naip_2024 | maxar_ge01_20250110_1050010040277300 | destroyed | 3680 |
+| uniform_naip | naip_2024 | maxar_ge01_20250110_1050010040277300 | no_damage | 2029 |
+| uniform_naip | naip_2024 | maxar_ge01_20250110_1050010040277300 | unknown | 11 |
+| uniform_naip | naip_2024 | maxar_wv03_20250114_10400100A07CE400 | damaged | 717 |
+| uniform_naip | naip_2024 | maxar_wv03_20250114_10400100A07CE400 | destroyed | 5736 |
+| uniform_naip | naip_2024 | maxar_wv03_20250114_10400100A07CE400 | no_damage | 5648 |
+| uniform_naip | naip_2024 | maxar_wv03_20250114_10400100A07CE400 | unknown | 29 |
+
+### Eaton: Coarse alignment (gates tiers, D023/D023a)
+
+Shift magnitude is not a tier criterion (D023a); tier_A needs a confident, block-consistent shift (all quadrants within 2 m of the block shift).
+
+- `maxar->maxar_post`: 38 / 44 block-pairs confident; |shift| median 2.00 m, p90 2.70 m, max 3.65 m; > 15 m (`large_shift`): 0; quadrant spread ≤ 2 m: 36 / 38
+- `maxar->maxar_post_fill`: 35 / 44 block-pairs confident; |shift| median 3.35 m, p90 3.70 m, max 3.99 m; > 15 m (`large_shift`): 0; quadrant spread ≤ 2 m: 28 / 35
+- `naip->maxar_post`: 37 / 44 block-pairs confident; |shift| median 0.30 m, p90 1.31 m, max 1.73 m; > 15 m (`large_shift`): 0; quadrant spread ≤ 2 m: 33 / 37
+- `naip->maxar_post_fill`: 43 / 51 block-pairs confident; |shift| median 0.88 m, p90 3.60 m, max 4.27 m; > 15 m (`large_shift`): 0; quadrant spread ≤ 2 m: 36 / 43
+
+ge01_post: coarse shift applied to 17620 / 18205 records (median 0.79 m, p90 1.08 m); the rest use georeference.
+
+maxar_pre: coarse shift applied to 11734 / 12241 records (median 1.35 m, p90 2.12 m); the rest use georeference.
+
+uniform_naip: coarse shift applied to 17709 / 18205 records (median 0.24 m, p90 0.87 m); the rest use georeference.
+
+### Eaton: Fine registration diagnostic (does not gate tiers)
+
+Urban block: ≥ 100 DINS records (fixed in D023 before results).
+
+| variant | blocks | records | regional measured | regional median m | regional ≤1.2 m | local 40 m measured | local median m | local ≤1.0 m |
+|---|---|---|---|---|---|---|---|---|
+| ge01_post | urban | 17726 | 7532 (42.5%) | 1.92 | 0 | 0 (0.0%) | - | 0 |
+| ge01_post | wildland | 479 | 161 (33.6%) | 1.56 | 25 | 0 (0.0%) | - | 0 |
+
+| variant | blocks | records | regional measured | regional median m | regional ≤1.2 m | local 40 m measured | local median m | local ≤1.0 m |
+|---|---|---|---|---|---|---|---|---|
+| maxar_pre | urban | 11823 | 11128 (94.1%) | 0.89 | 7270 | 35 (0.3%) | 0.36 | 33 |
+| maxar_pre | wildland | 418 | 178 (42.6%) | 1.22 | 75 | 12 (2.9%) | 0.58 | 11 |
+
+| variant | blocks | records | regional measured | regional median m | regional ≤1.2 m | local 40 m measured | local median m | local ≤1.0 m |
+|---|---|---|---|---|---|---|---|---|
+| uniform_naip | urban | 17726 | 4529 (25.6%) | 1.92 | 0 | 0 (0.0%) | - | 0 |
+| uniform_naip | wildland | 479 | 25 (5.2%) | 0.59 | 25 | 0 (0.0%) | - | 0 |
+
+### Eaton: Registration detail
+
+### ge01_post
+
+Regional status per building (pair, status): naip->maxar_post_fill reject: 7668; naip->maxar_post_fill review: 25; naip->maxar_post_fill unmeasurable: 10512
+
+Regional held-out RMS (buildings): n=7693; p10 1.34, p25 1.45, median 1.92, p75 1.97, p90 1.97 m
+
+Regional accepted (≤ 1.2 m, ≥ 9 ties): 25 / 18205
+
+Local (40 m window) held-out RMS: n/a (0 measured)
+
+Local status: unmeasurable (insufficient_reference_texture): 963, unmeasurable (insufficient_unique_stable_ties): 17242
+
+### maxar_pre
+
+Regional status per building (pair, status): maxar->maxar_post reject: 2861; maxar->maxar_post review: 8344; maxar->maxar_post unmeasurable: 925; maxar->maxar_post_fill review: 101; maxar->maxar_post_fill unmeasurable: 10
+
+Regional held-out RMS (buildings): n=11306; p10 0.79, p25 0.80, median 0.89, p75 1.41, p90 1.93 m
+
+Regional accepted (≤ 1.2 m, ≥ 9 ties): 7345 / 12241
+
+Local (40 m window) held-out RMS: n=47; p10 0.25, p25 0.29, median 0.38, p75 0.62, p90 0.91 m
+
+Local status: accept (measured_on_explicit_reference_mask): 30, reject (measured_on_explicit_reference_mask): 2, review (measured_on_explicit_reference_mask): 15, unmeasurable (inconsistent_reference_motion): 23, unmeasurable (insufficient_reference_texture): 420, unmeasurable (insufficient_unique_stable_ties): 11751
+
+### uniform_naip
+
+Regional status per building (pair, status): naip->maxar_post reject: 1562; naip->maxar_post unmeasurable: 10568; naip->maxar_post_fill reject: 2967; naip->maxar_post_fill review: 25; naip->maxar_post_fill unmeasurable: 3083
+
+Regional held-out RMS (buildings): n=4554; p10 1.57, p25 1.57, median 1.92, p75 1.97, p90 1.97 m
+
+Regional accepted (≤ 1.2 m, ≥ 9 ties): 25 / 18205
+
+Local (40 m window) held-out RMS: n/a (0 measured)
+
+Local status: unmeasurable (insufficient_reference_texture): 977, unmeasurable (insufficient_unique_stable_ties): 17228
+
+Per-block fine regional, urban block-pairs: reject 22, review 39, unmeasurable 56; RMS n=61; p10 0.67, p25 0.81, median 1.10, p75 1.45, p90 1.92 m
+
+Per-block fine regional, wildland block-pairs: reject 6, review 7, unmeasurable 49; RMS n=13; p10 0.99, p25 1.02, median 1.22, p75 1.58, p90 2.10 m
+
+Per-block regional registration (block-pair count by status): maxar->maxar_post reject: 5; maxar->maxar_post review: 22; maxar->maxar_post unmeasurable: 17; maxar->maxar_post_fill reject: 3; maxar->maxar_post_fill review: 22; maxar->maxar_post_fill unmeasurable: 19; naip->maxar_post reject: 4; naip->maxar_post unmeasurable: 40; naip->maxar_post_fill reject: 17; naip->maxar_post_fill review: 2; naip->maxar_post_fill unmeasurable: 32
+
+Per-block regional RMS: n=75; p10 0.67, p25 0.83, median 1.11, p75 1.54, p90 1.93 m
+
+### Eaton: Confound and leakage check (uniform_naip, y_binary)
+
+Out-of-fold AUC of a one-hot logistic regression, 5-fold stratified (non-spatial, so block_id measures how spatially clustered destruction is).
+
+| features | AUC |
+|---|---|
+| pre_source | 0.500 |
+| post_source | 0.556 |
+| coarse_confident | 0.503 |
+| block_id | 0.833 |
+| assoc_status | 0.537 |
+| G3a_model_visible_metadata | 0.560 |
+| pre_source+block_id+assoc_status (context) | 0.834 |
+| G3b_block_id_train_to_test | 0.500 |
+| test_blocks_also_in_train | 0.000 |
+| hypothetical_mixed_pre_source | 0.553 |
+
+G3 (D024): (a) model-visible metadata AUC 0.560 (≤ 0.65: pass); (b) block-id model train→test AUC 0.500 (≤ 0.6: pass); test blocks also in train: 0.
+
+### Eaton gates (2026-11-05)
+
+| gate | measured | result |
+|---|---|---|
+| G2 | fresh contact sheets (seed 0, 40 pairs each, every pair inspected at 2× zoom): tier_A destroyed 0/40 (2/40 incl. borderline); tier_A no_damage 1/40 (2/40); tier_B destroyed 1/40 (2/40); tier_B no_damage 1/40 (4/40) | pass |
+| G4 | 0 structural errors in all three variants, all 48,651 crop assets verified, no split leakage; pytest + ruff pass | pass |
+
+Errors (IDs in `outputs/phase3/qc_eaton/contact_sheet_errors_seed0.json`): tier_A no_damage #1
+footprint over a driveway with a parked car; tier_B destroyed #6 footprint over vegetation with
+no visible roof; tier_B no_damage #32 footprint over trees beside a structure. Borderline cases
+are footprints partly over pools or under canopy. Model-visible metadata AUC 0.560; block-id
+train→test AUC 0.500.

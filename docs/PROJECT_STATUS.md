@@ -208,3 +208,15 @@ and MobileNetV3-small match ResNet-18 within 0.003; ResNet-18 post-only has the 
 batch-1 latency (0.85 ms). GE01-post variant is higher on validation but transfers worse to
 Maxar-pre buildings. Ablations (mask, tier_A only, focal, shift jitter) stay within intervals.
 Details: PHASE3_RESULTS.md (round 2). Next: R3 Eaton cross-event test.
+
+## Phase 3 stage R3 — Eaton cross-event test (2026-11-05)
+
+`emberestimate-eaton-v0.1` built with the identical pipeline (D026 sources; 18,428 DINS records
+verified; 18,205 cropped, 223 without post imagery listed with reasons; Eaton transfer about
+1.57 GB, Phase 3 cumulative about 3.7 GB). Eaton G2 (≤ 2.5% strict per sheet) and G4 pass.
+Zero-shot with Palisades weights and temperatures, 3 seeds: post-only ResNet-18 0.976
+(NAIP pre) / 0.982 (Maxar pre); Siamese 0.981 / 0.980; selected post-only no-mask 0.981 /
+0.988; Siamese EfficientNet-B0 0.987 / 0.991, the > 0.99 case explained by the near-nadir WV03
+post image after a leakage check (32 km separation, no shared crops). 3-class 0.73–0.77.
+Fine-tuning on Eaton train blocks: +0.010 on only 5 test blocks (secondary, not established).
+Next: R4 label audit and final model release.

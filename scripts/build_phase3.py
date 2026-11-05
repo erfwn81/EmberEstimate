@@ -1,4 +1,4 @@
-"""Build emberestimate-palisades-v0.2: registered 224 px pre/post/mask crops, tiers and splits.
+"""Build a Phase 3 version (Palisades or Eaton): registered 224 px crops, tiers and splits.
 
   crops     per block (resumable, parallel): regional + local registration, crops, .npz
   finalize  tiers, labels, spatial splits, records, sidecars, manifests; staging -> version dir
@@ -68,6 +68,39 @@ POST = {
                         "gsd": 0.48},
 }
 VARIANTS = {"uniform_naip": "naip", "ge01_post": "naip", "maxar_pre": "maxar"}
+EVENT = "palisades"
+EVENTS = {
+    "palisades": {"version": "emberestimate-palisades-v0.3", "source": "data/phase3/palisades",
+                  "prefix": "palisades", "maxar_pre_catalog": "10400100A17B5900",
+                  "imagery_log": "data/phase3/imagery.log", "force_maxar_zone_to_test": True,
+                  "pre": PRE, "post": POST},
+    # D026. Eaton is evaluation-only; its block split exists only for a secondary fine-tune.
+    "eaton": {"version": "emberestimate-eaton-v0.1", "source": "data/phase3/eaton",
+              "prefix": "eaton", "maxar_pre_catalog": "10400100A17E8600",
+              "imagery_log": "data/phase3/eaton_imagery.log", "force_maxar_zone_to_test": False,
+              "pre": {"naip": {"file": "naip_pre", "label": "naip_2024", "source": "USDA NAIP",
+                               "date": "2024-05-08", "gsd": 0.6,
+                               "note": "quarter-quads flown 2024-05-06 to 2024-05-08"},
+                      "maxar": {"file": "maxar_pre",
+                                "label": "maxar_wv03_20250101_10400100A17E8600",
+                                "source": "Maxar Open Data", "date": "2025-01-01",
+                                "gsd": 0.36}},
+              "post": {"maxar_post": {"label": "maxar_wv03_20250114_10400100A07CE400",
+                                      "date": "2025-01-14", "gsd": 0.32},
+                       "maxar_post_fill": {"label": "maxar_ge01_20250110_1050010040277300",
+                                           "date": "2025-01-10", "gsd": 0.42}}},
+}
+UNLABELLED = {"Inaccessible"}  # no damage observed: kept, tier review, never scored
+
+
+def configure_event(event):
+    global EVENT, VERSION, SOURCE, OUTPUT, STAGING, PRE, POST
+    settings = EVENTS[event]
+    EVENT, VERSION = event, settings["version"]
+    SOURCE = Path(settings["source"])
+    OUTPUT = Path("data/phase3") / VERSION
+    STAGING = Path("data/phase3") / (VERSION + ".staging")
+    PRE, POST = settings["pre"], settings["post"]
 
 
 def load_json(path):
@@ -75,7 +108,8 @@ def load_json(path):
 
 
 def token(objectid):
-    return hashlib.sha256(f"palisades:DINS:{objectid}".encode()).hexdigest()[:16]
+    prefix = EVENTS[EVENT]["prefix"]
+    return hashlib.sha256(f"{prefix}:DINS:{objectid}".encode()).hexdigest()[:16]
 
 
 def chosen_polygon(record, label, footprints):
@@ -102,7 +136,7 @@ def prepare():
     footprints = {"ornl_fema_usa_structures": load_json(SOURCE / "footprints_usa.json")["features"],
                   "microsoft_ml_2026_02_03": load_json(SOURCE / "footprints_ms.json")["features"]}
     pre_items = [e for e in load_json(SOURCE / "maxar_items.json")["items"]
-                 if e["item"]["properties"]["catalog_id"] == "10400100A17B5900"]
+                 if e["item"]["properties"]["catalog_id"] == EVENTS[EVENT]["maxar_pre_catalog"]]
     from shapely.ops import unary_union
     maxar_zone = unary_union([shape(e["item"]["properties"]["proj:geometry"]) for e in pre_items])
     buildings = []
@@ -198,6 +232,15 @@ def process_block(task):
     if result_path.exists():
         return block, "cached"
     posts = {name: read_block(name, block) for name in POST}
+    if all(v is None for v in posts.values()):
+        # No post-fire imagery covers this block (Eaton edge): keep the buildings listed as
+        # uncovered instead of inventing crops.
+        uncovered = [{"objectid": b["objectid"], "reason": "no_post_imagery_in_block"}
+                     for b in members]
+        result_path.parent.mkdir(parents=True, exist_ok=True)
+        result_path.write_text(json.dumps({"block": block, "registration": {}, "coarse": {},
+                                           "records": [], "uncovered": uncovered}))
+        return block, f"0 (uncovered {len(uncovered)})"
     reference = next(v for v in posts.values() if v is not None)
     transform, grid_shape = reference[2], reference[0].shape[1:]
     pres = {key: read_block(spec["file"], block, (transform, grid_shape))
@@ -229,7 +272,7 @@ def process_block(task):
             sample = np.flatnonzero(stable[pair].ravel())[::7]
             luts[pair] = histogram_lut(pre[0].reshape(3, -1)[:, sample].T,
                                        post[0].reshape(3, -1)[:, sample].T)
-    records = []
+    records, uncovered = [], []
     for done, building in enumerate(members, 1):
         if done % 500 == 0:
             print(f"  {block}: {done}/{len(members)} buildings", flush=True)
@@ -241,6 +284,10 @@ def process_block(task):
             if post is not None:
                 _, valid, _ = cut(post[0], post[1], transform, bounds, POSTING)
                 post_fraction[key] = float(valid.mean())
+        if max(post_fraction.values(), default=0.0) == 0.0:
+            uncovered.append({"objectid": building["objectid"],
+                              "reason": "no_post_imagery_in_crop"})
+            continue
 
         main_post = choose_post(post_fraction, ["maxar_post", "maxar_post_fill"])  # D021
         ge01_post = choose_post(post_fraction, ["maxar_post_fill", "maxar_post"])  # D023a
@@ -283,9 +330,16 @@ def process_block(task):
                                                     POSTING, move)
             if pre_raw.shape != (3, CROP_PX, CROP_PX) or post_crop.shape != pre_raw.shape:
                 raise AssertionError(f"Crop shape {pre_raw.shape} for {building['token']}")
+            if not pre_valid.any():
+                # NAIP covers every building; Maxar pre does not always reach the crop.
+                if variant == "maxar_pre":
+                    continue
+                uncovered.append({"objectid": building["objectid"],
+                                  "reason": f"no_pre_imagery_in_crop:{variant}"})
+                continue
             pre_nodata, post_nodata = crop_nodata(pre_valid), crop_nodata(post_valid)
             pre_matched = apply_lut(pre_raw, luts[pair]) if pair in luts else pre_raw
-            record_id = f"palisades-{building['token']}-{variant}"
+            record_id = f"{EVENTS[EVENT]['prefix']}-{building['token']}-{variant}"
             relative = f"{variant}/crops/{record_id}.npz"
             path = STAGING / relative
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -304,8 +358,9 @@ def process_block(task):
                 "mask_fraction": min(1.0, float(mask.sum()) * POSTING ** 2 / polygon.area)})
     result_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.write_text(json.dumps({"block": block, "registration": registration,
-                                       "coarse": coarse, "records": records}))
-    return block, len(records)
+                                       "coarse": coarse, "records": records,
+                                       "uncovered": uncovered}))
+    return block, len(records) if not uncovered else f"{len(records)} (uncovered {len(uncovered)})"
 
 
 def step_crops(workers, limit=None, partial=False, timeout_s=900):
@@ -322,7 +377,7 @@ def step_crops(workers, limit=None, partial=False, timeout_s=900):
             return all((SOURCE / "blocks" / d / f"{name}.tif").exists() for d in files)
 
         # The acquisition log line is written only after every file of a block is closed.
-        log = Path("data/phase3/imagery.log")
+        log = Path(EVENTS[EVENT]["imagery_log"])
         logged = {line.split()[2].rstrip(";") for line in log.read_text().splitlines()
                   if line.startswith("block ")} if log.exists() else set()
         by_block = {k: v for k, v in by_block.items() if complete(k) and k in logged}
@@ -360,7 +415,7 @@ def step_crops(workers, limit=None, partial=False, timeout_s=900):
         block = task[0]
         path = STAGING / "tasks" / f"{block}.pkl"
         path.write_bytes(pickle.dumps(task))
-        command = [sys.executable, __file__, "crop-block", block] + (
+        command = [sys.executable, __file__, "crop-block", block, "--event", EVENT] + (
             ["--dry-run"] if VERSION.endswith("-dryrun") else [])
         started = time.perf_counter()
         try:
@@ -419,17 +474,29 @@ def step_finalize(partial=False):
         raise FileExistsError(f"{OUTPUT} exists; versions are immutable")
     buildings, _, maxar_zone = prepare()
     by_id = {b["objectid"]: b for b in buildings}
+    by_id_all = dict(by_id)
     results, block_registration, block_coarse = defaultdict(list), {}, {}
+    uncovered = []
     for path in sorted((STAGING / "blocks").glob("*.json")):
         block = load_json(path)
+        uncovered += block.get("uncovered", [])
         block_registration[block["block"]] = block["registration"]
         block_coarse[block["block"]] = block["coarse"]
         for record in block["records"]:
             results[record["variant"]].append(record)
     built = {r["objectid"] for r in results["uniform_naip"]}
-    if built != set(by_id):
+    missing = {u["objectid"] for u in uncovered if not u["reason"].endswith(":maxar_pre")}
+    if built | missing != set(by_id):
         if not partial:
             raise ValueError(f"{len(set(by_id) - built)} buildings have no uniform_naip crop")
+        buildings = [b for b in buildings if b["objectid"] in built]
+        by_id = {b["objectid"]: b for b in buildings}
+    if missing:
+        # Kept, with reasons, outside the records (no imagery to crop). Never silently dropped.
+        (STAGING / "uncovered.json").write_text(json.dumps(
+            [u | {"damage": by_id_all[u["objectid"]]["damage"],
+                  "structure": by_id_all[u["objectid"]]["structure"]}
+             for u in uncovered], indent=2) + "\n")
         buildings = [b for b in buildings if b["objectid"] in built]
         by_id = {b["objectid"]: b for b in buildings}
     # D024: the split unit is the 937.5 m imagery block; blocks touching Maxar-pre go to test.
@@ -439,10 +506,12 @@ def step_finalize(partial=False):
         column, row = map(int, name.split("_"))
         return box(column * block_m, row * block_m, (column + 1) * block_m, (row + 1) * block_m)
 
-    forced = {b["block"] for b in buildings if maxar_zone.intersects(block_core(b["block"]))}
+    forced = ({b["block"] for b in buildings if maxar_zone.intersects(block_core(b["block"]))}
+              if EVENTS[EVENT]["force_maxar_zone_to_test"] else set())
     block_counts = Counter(b["block"] for b in buildings)
     split, unit, split_report = spatial_split(
-        [(b["objectid"], b["x"], b["y"], y_binary(b["damage"])) for b in buildings], forced,
+        [(b["objectid"], b["x"], b["y"],
+          0 if b["damage"] in UNLABELLED else y_binary(b["damage"])) for b in buildings], forced,
         unit={b["objectid"]: b["block"] for b in buildings}, strict=False)
     split_report["unit"] = "imagery_block_937.5m"
     created = datetime.now(UTC).isoformat()
@@ -461,7 +530,10 @@ def step_finalize(partial=False):
             tier = assign_tier(building["assoc_status"], coarse["confident"], spread, nodata,
                                result["mask_fraction"], structure_type=building["structure"],
                                footprint_area_m2=building["footprint_area_m2"])
-            flags = []
+            unlabelled = building["damage"] in UNLABELLED
+            if unlabelled:
+                tier = "review"
+            flags = ["unlabelled_" + building["damage"].lower()] if unlabelled else []
             if (building["structure"] in REVIEW_STRUCTURE_TYPES
                     or building["footprint_area_m2"] < MIN_FOOTPRINT_M2):
                 flags.append("d024_small_or_unverifiable_structure")
@@ -485,15 +557,15 @@ def step_finalize(partial=False):
                 flags.append("footprint_mask_truncated_off_building")
             record = {
                 "record_id": result["record_id"], "dataset_version": VERSION,
-                "variant": variant, "fire_id": "palisades_2025",
+                "variant": variant, "fire_id": f"{EVENTS[EVENT]['prefix']}_2025",
                 "building_id": "ee-" + building["token"],
                 "inspection_source_id": building["objectid"],
                 "structure_type_original": building["structure"],
                 "structure_type_normalized": structure_type(building["structure"]),
                 "damage_label_original": building["damage"],
                 "damage_label_normalized": normalize_damage(building["damage"]),
-                "y_binary": y_binary(building["damage"]),
-                "y_3class": y_3class(building["damage"]),
+                "y_binary": None if unlabelled else y_binary(building["damage"]),
+                "y_3class": "unknown" if unlabelled else y_3class(building["damage"]),
                 "pre_source": pre["label"], "post_source": post["label"],
                 "pre_image_source": pre["source"], "post_image_source": "Maxar Open Data",
                 "pre_capture_date": pre["date"], "post_capture_date": post["date"],
@@ -592,7 +664,9 @@ def main():
                         help="build only finished blocks under a separate '-dryrun' version")
     parser.add_argument("--available-only", action="store_true",
                         help="crops: process only blocks whose imagery is already acquired")
+    parser.add_argument("--event", choices=list(EVENTS), default="palisades")
     args = parser.parse_args()
+    configure_event(args.event)
     global VERSION, OUTPUT, STAGING
     if args.dry_run:
         VERSION += "-dryrun"

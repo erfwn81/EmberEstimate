@@ -286,3 +286,92 @@ limits performance; its validation score is on tier_A rows only and is not compa
 Structure-type groups other than single- and multi-family residences have 1–21 test buildings
 and few destroyed examples; their scores are not interpretable. tier_A scores slightly higher
 than tier_B (0.988 vs 0.981).
+
+# Round 3: Eaton cross-event test (2026-11-05)
+
+`emberestimate-eaton-v0.1` was built with the identical pipeline and rules (D022–D024, D026);
+counts and gates are in PHASE3_COUNTS.md (G2 and G4 pass). Zero-shot means the frozen
+Palisades checkpoints and their **Palisades validation temperatures**, with nothing refitted
+or selected on Eaton. All 11,798 Eaton tier_A + tier_B records are scored (NAIP pre), and the
+8,025 of them covered by the 2025-01-01 Maxar pre image are scored again with Maxar pre.
+Intervals resample the 49 (42) Eaton blocks.
+
+| model | task | Eaton variant | n / blocks | macro-F1 | destroyed recall | destroyed precision | ECE |
+|---|---|---|---|---|---|---|---|
+| post_only_resnet18 | binary | Eaton, NAIP pre | 11798 / 49 | 0.976 ± 0.005 [0.972, 0.980] | 0.977 ± 0.013 [0.964, 0.985] | 0.976 | 0.004 |
+| post_only_resnet18 | binary | Eaton, Maxar pre | 8025 / 42 | 0.982 ± 0.006 [0.977, 0.986] | 0.987 ± 0.006 [0.976, 0.993] | 0.975 | 0.004 |
+| siamese_resnet18_dbn | binary | Eaton, NAIP pre | 11798 / 49 | 0.981 ± 0.003 [0.975, 0.985] | 0.974 ± 0.008 [0.960, 0.982] | 0.987 | 0.010 |
+| siamese_resnet18_dbn | binary | Eaton, Maxar pre | 8025 / 42 | 0.980 ± 0.006 [0.974, 0.984] | 0.962 ± 0.015 [0.941, 0.974] | 0.995 | 0.011 |
+| difference_resnet18 | binary | Eaton, NAIP pre | 11798 / 49 | 0.973 ± 0.002 [0.968, 0.976] | 0.973 ± 0.003 [0.959, 0.980] | 0.972 | 0.009 |
+| difference_resnet18 | binary | Eaton, Maxar pre | 8025 / 42 | 0.900 ± 0.050 [0.873, 0.917] | 0.979 ± 0.010 [0.966, 0.987] | 0.843 | 0.029 |
+| siamese_efficientnet_b0_dbn | binary | Eaton, NAIP pre | 11798 / 49 | 0.987 ± 0.001 [0.983, 0.990] | 0.990 ± 0.003 [0.984, 0.993] | 0.984 | 0.010 |
+| siamese_efficientnet_b0_dbn | binary | Eaton, Maxar pre | 8025 / 42 | 0.991 ± 0.001 [0.987, 0.994] | 0.986 ± 0.003 [0.977, 0.992] | 0.994 | 0.012 |
+| post_only_resnet18_nomask | binary | Eaton, NAIP pre | 11798 / 49 | 0.981 ± 0.006 [0.975, 0.985] | 0.973 ± 0.013 [0.958, 0.982] | 0.988 | 0.007 |
+| post_only_resnet18_nomask | binary | Eaton, Maxar pre | 8025 / 42 | 0.988 ± 0.001 [0.984, 0.991] | 0.983 ± 0.002 [0.969, 0.989] | 0.991 | 0.007 |
+| post_only_resnet18 | 3class | Eaton, NAIP pre | 11798 / 49 | 0.760 ± 0.003 [0.743, 0.775] | 0.979 ± 0.011 [0.968, 0.986] | 0.983 | 0.045 |
+| post_only_resnet18 | 3class | Eaton, Maxar pre | 8025 / 42 | 0.772 ± 0.003 [0.750, 0.790] | 0.987 ± 0.001 [0.978, 0.992] | 0.987 | 0.046 |
+| siamese_resnet18_dbn | 3class | Eaton, NAIP pre | 11798 / 49 | 0.745 ± 0.006 [0.728, 0.761] | 0.976 ± 0.005 [0.965, 0.984] | 0.988 | 0.032 |
+| siamese_resnet18_dbn | 3class | Eaton, Maxar pre | 8025 / 42 | 0.733 ± 0.020 [0.712, 0.750] | 0.939 ± 0.040 [0.915, 0.951] | 0.995 | 0.030 |
+
+**Scores above 0.99 (leakage check, hard-stop rule c).** Siamese EfficientNet-B0 reaches
+0.991 on the Maxar-pre variant. Checked before reporting: the nearest Palisades and Eaton
+buildings are 32 km apart; no Eaton crop is byte-identical to any Palisades crop; Eaton was
+never used for training, selection or calibration. The level is explained by the post
+image: on the 7,997 Eaton buildings whose post is WV03 `10400100A07CE400` (9.4° off-nadir,
+0.32 m, the sharpest and most nadir post image in either event), every model scores
+0.989–0.992 **whether the pre image is NAIP or Maxar**; on the 3,801 GE01-post buildings the
+same models score 0.971–0.978. Eaton is also flatter suburban terrain with fewer hillside
+shadows than Palisades.
+
+Conclusions: the Palisades models transfer to Eaton without loss (post-only 0.976–0.988,
+Siamese 0.980–0.981); paired again shows no consistent advantage over post-only; the
+difference model again fails when the pre sensor changes (0.900 with Maxar pre). 3-class
+transfer matches Palisades (macro-F1 0.73–0.77). Commercial and public buildings are the
+weakest groups (macro-F1 ≈ 0.93–0.95, destroyed recall 0.88–0.94).
+
+### Zero-shot by structure type (Eaton, NAIP pre, 3-seed mean)
+
+| model | structure type | n | destroyed | macro-F1 | destroyed recall |
+|---|---|---|---|---|---|
+| post_only_resnet18 | residential_single_family | 11040 | 5646 | 0.978 | 0.979 |
+| post_only_resnet18 | residential_multi_family | 311 | 95 | 0.973 | 0.972 |
+| post_only_resnet18 | commercial | 249 | 94 | 0.934 | 0.908 |
+| post_only_resnet18 | public_institutional | 185 | 59 | 0.939 | 0.893 |
+| post_only_resnet18 | mixed_commercial_residential | 13 | 5 | 0.945 | 0.933 |
+| siamese_resnet18_dbn | residential_single_family | 11040 | 5646 | 0.982 | 0.976 |
+| siamese_resnet18_dbn | residential_multi_family | 311 | 95 | 0.984 | 0.972 |
+| siamese_resnet18_dbn | commercial | 249 | 94 | 0.942 | 0.883 |
+| siamese_resnet18_dbn | public_institutional | 185 | 59 | 0.933 | 0.881 |
+| siamese_resnet18_dbn | mixed_commercial_residential | 13 | 5 | 1.000 | 1.000 |
+| difference_resnet18 | residential_single_family | 11040 | 5646 | 0.974 | 0.975 |
+| difference_resnet18 | residential_multi_family | 311 | 95 | 0.967 | 0.965 |
+| difference_resnet18 | commercial | 249 | 94 | 0.928 | 0.894 |
+| difference_resnet18 | public_institutional | 185 | 59 | 0.925 | 0.887 |
+| difference_resnet18 | mixed_commercial_residential | 13 | 5 | 0.947 | 1.000 |
+| siamese_efficientnet_b0_dbn | residential_single_family | 11040 | 5646 | 0.988 | 0.992 |
+| siamese_efficientnet_b0_dbn | residential_multi_family | 311 | 95 | 0.981 | 0.979 |
+| siamese_efficientnet_b0_dbn | commercial | 249 | 94 | 0.952 | 0.940 |
+| siamese_efficientnet_b0_dbn | public_institutional | 185 | 59 | 0.950 | 0.938 |
+| siamese_efficientnet_b0_dbn | mixed_commercial_residential | 13 | 5 | 0.947 | 1.000 |
+| post_only_resnet18_nomask | residential_single_family | 11040 | 5646 | 0.981 | 0.975 |
+| post_only_resnet18_nomask | residential_multi_family | 311 | 95 | 0.985 | 0.965 |
+| post_only_resnet18_nomask | commercial | 249 | 94 | 0.952 | 0.915 |
+| post_only_resnet18_nomask | public_institutional | 185 | 59 | 0.941 | 0.893 |
+| post_only_resnet18_nomask | mixed_commercial_residential | 13 | 5 | 1.000 | 1.000 |
+
+### Secondary: fine-tuned on Eaton train blocks (clearly not zero-shot)
+
+Both rows are scored on the same Eaton test blocks only.
+
+| model | Eaton test variant | n / blocks | macro-F1 | destroyed recall |
+|---|---|---|---|---|
+| post_only_resnet18_nomask (zero-shot) | uniform_naip | 1782 / 5 | 0.979 ± 0.003 [0.962, 0.988] | 0.978 ± 0.010 [0.874, 0.983] |
+| eaton_ft_post_only_resnet18_nomask (fine-tuned) | uniform_naip | 1782 / 5 | 0.989 ± 0.000 [0.983, 0.993] | 0.993 ± 0.001 [0.946, 0.998] |
+| post_only_resnet18_nomask (zero-shot) | maxar_pre | 1017 / 4 | 0.986 ± 0.001 [0.922, 0.990] | 0.979 ± 0.002 [0.741, 0.984] |
+| eaton_ft_post_only_resnet18_nomask (fine-tuned) | maxar_pre | 1017 / 4 | 0.991 ± 0.000 [0.969, 0.996] | 0.988 ± 0.001 [0.889, 1.000] |
+
+Fine-tuning the validation-selected model (`post_only_resnet18_nomask` seed 42, ≤ 10 epochs at
+lr 1e-4 on 7,869 Eaton train-block buildings, three data-order seeds; Eaton validation chose
+the epoch and temperature) adds about +0.010 macro-F1 on the Eaton test blocks. The Eaton test
+split has only 5 blocks (4 with Maxar pre), so its intervals are wide and the gain is not
+established; zero-shot remains the primary cross-event result.

@@ -1,0 +1,10 @@
+# R3 secondary: fine-tune the validation-selected Palisades model (D025 rule) on Eaton train
+# blocks. Clearly not zero-shot. Eaton val selects the epoch and temperature; Eaton test only.
+extends: post_only_resnet18_nomask.yaml
+name: eaton_ft_post_only_resnet18_nomask
+dataset: data/phase3/emberestimate-eaton-v0.1
+init_checkpoint: outputs/training/phase3/post_only_resnet18_nomask-binary-s42/best.pt
+test_prefix: eaton_test
+learning_rate: 0.0001
+epochs: 10
+patience: 3

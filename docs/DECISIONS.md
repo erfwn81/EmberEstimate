@@ -311,3 +311,21 @@ are not visible at 0.3 m), and the split unit is the existing imagery block.
 The frozen v0.2 is kept unchanged. The D024 rebuild is a new version,
 `emberestimate-palisades-v0.3`, reusing v0.2's crop files by hard link (identical bytes and
 hashes, no extra disk) with new tiers, splits, records and manifests.
+
+## D026: Eaton cross-event dataset sources (evaluation only)
+
+Chosen 2026-11-05 from the Eaton Maxar coverage table over all 18,428 Eaton DINS records
+(`data/phase3/eaton/maxar_coverage.json`), before any Eaton crop, tier or prediction was
+inspected, and mirroring the Palisades main setup (D021): NAIP 2024 pre for every building
+(`uniform_naip`), a low-off-nadir WV03 post as primary and GE01 as gap fill.
+
+- Post primary: WV03 `10400100A07CE400` (2025-01-14, 0.32 m GSD, 9.4° off-nadir, 0% cloud;
+  12,241 records). Fill: GE01 `1050010040277300` (2025-01-10, 0.42 m, 7.2°; 18,205 records).
+  Its one 47%-cloud tile holds 2 records, both inside WV03 coverage; the fill tiles are 0–12%.
+- `maxar_pre` variant: WV03 `10400100A17E8600` (2025-01-01, 0.36 m, 23.8°; 12,241 records)
+  as pre with the same post, as Palisades' Maxar-pre test set used its main post.
+- NAIP: every 2024 quarter-quad (flown 6 and 8 May 2024), all pre-fire.
+- Footprints: ORNL/FEMA, Microsoft fallback from tiles 023012311 and 023013200.
+- Same D022–D024 rules, 937.5 m blocks and 50 m buffer. Eaton never selects a model, a
+  threshold or a temperature. The 40 `Inaccessible` records have no damage label: they are kept,
+  tiered `review` and excluded from every metric.

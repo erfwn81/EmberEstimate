@@ -46,6 +46,7 @@ def auc(features, target, seed=0):
 
 
 def leakage(records):
+    records = [r for r in records if r["y_binary"] is not None]  # Eaton: skip Inaccessible
     target = np.array([r["y_binary"] for r in records])
     columns = {"pre_source": [[r["pre_source"]] for r in records],
                "post_source": [[r["post_source"]] for r in records],
@@ -132,7 +133,7 @@ def main():
     out += ["## Spatial split", "",
             f"Split unit: {split_report.get('unit', '500 m cell')}; "
             f"{split_report['forced_test_cells']} units overlapping the Maxar "
-            f"A17B5900 pre footprint forced to test. Seed {split_report['seed']}, attempt "
+            f"pre footprint forced to test (Palisades only). Seed {split_report['seed']}, attempt "
             f"{split_report['selected_attempt']} of {split_report['attempts']}; within ±5 "
             f"points: {split_report.get('within_tolerance', True)}. Remaining-unit "
             f"destroyed ratio {split_report['overall_destroyed_ratio']:.3f}; per split "

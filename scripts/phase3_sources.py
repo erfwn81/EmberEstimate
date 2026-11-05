@@ -1,4 +1,4 @@
-"""Phase 3 Palisades acquisition: all DINS records, footprints, imagery catalogs and blocks.
+"""Phase 3 acquisition (Palisades or Eaton): all DINS records, footprints, imagery and blocks.
 
 Steps run in order and are individually resumable:
   dins, footprints, stac, naip, associate, plan, imagery, summary
@@ -45,6 +45,36 @@ MAXAR_PRE = "10400100A17B5900"
 MAXAR_POST = "10400100A0B73800"
 MAXAR_POST_FILL = "105001004042BF00"
 NAIP_VINTAGE = "20240506"
+MS_TILES = [("023012311", None)]  # set by configure()
+MS_BASE = ("https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/"
+           "global-buildings.geojsonl/RegionName=UnitedStates/")
+# Per-event settings. Eaton catalogs are chosen from its coverage table (D026).
+EVENTS = {
+    "palisades": {"root": "data/phase3/palisades", "dins_layer": "DINS_2025_Palisades_Public_View",
+                  "maxar_pre": "10400100A17B5900", "maxar_post": "10400100A0B73800",
+                  "maxar_post_fill": "105001004042BF00", "naip_vintage": "20240506",
+                  "ms_tiles": [("023012311", MS_BUILDINGS)]},
+    "eaton": {"root": "data/phase3/eaton", "dins_layer": "DINS_2025_Eaton_Public_View",
+              # D026: from the Eaton coverage table, label-free, mirroring Palisades D021.
+              "maxar_pre": "10400100A17E8600", "maxar_post": "10400100A07CE400",
+              "maxar_post_fill": "1050010040277300",
+              "naip_vintage": "2024", "ms_tiles": [
+                  ("023012311", MS_BUILDINGS),
+                  ("023013200", MS_BASE + "quadkey=023013200/"
+                                "part-00111-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz")]},
+}
+
+
+def configure(event):
+    """Point the module-level settings at one event (default: Palisades, as before)."""
+    global ROOT, DINS, MAXAR_PRE, MAXAR_POST, MAXAR_POST_FILL, NAIP_VINTAGE, MS_TILES
+    settings = EVENTS[event]
+    ROOT = Path(settings["root"])
+    DINS = ("https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/"
+            f"{settings['dins_layer']}/FeatureServer/0")
+    MAXAR_PRE, MAXAR_POST = settings["maxar_pre"], settings["maxar_post"]
+    MAXAR_POST_FILL, NAIP_VINTAGE = settings["maxar_post_fill"], settings["naip_vintage"]
+    MS_TILES = settings["ms_tiles"]
 POSTING = 0.30517578125  # Maxar ARD visual posting (m); blocks are aligned to it.
 BLOCK = 3072 * POSTING  # 937.5 m block core
 MARGIN = 256 * POSTING  # 78.125 m overlap so a lean-corrected crop never crosses a block edge
@@ -202,10 +232,12 @@ def step_naip():
             vintages[(name.rsplit("_", 1)[-1], name.split("_")[4])] += 1
     print("NAIP quarter-quads by (date, posting cm):", dict(vintages))
     latest = max(vintages)[0]
-    if latest != NAIP_VINTAGE:
+    # NAIP_VINTAGE is a date prefix: "20240506" (Palisades, one flight date) or "2024"
+    # (Eaton, quarter-quads flown on 6 and 8 May 2024). Every pre raster must be pre-fire.
+    if not NAIP_VINTAGE or not latest.startswith(NAIP_VINTAGE) or latest >= "20250107":
         raise ValueError(f"Latest NAIP vintage {latest} differs from planned {NAIP_VINTAGE}")
     return sorted(f["attributes"]["OBJECTID"] for f in catalog["features"]
-                  if f["attributes"]["Name"].endswith(f"_{NAIP_VINTAGE}"))
+                  if f["attributes"]["Name"].rsplit("_", 1)[-1].startswith(NAIP_VINTAGE))
 
 
 def step_associate():
@@ -265,31 +297,40 @@ def step_msfootprints():
     path = ROOT / "footprints_ms.json"
     if path.exists():
         return
-    raw = Path("data/phase3/sources/ms_buildings_023012311.csv.gz")
-    metered_download(MS_BUILDINGS, raw, limit=200_000_000)
+    from rasterio.warp import transform_bounds
+
+    raws = []
+    for quadkey, url in MS_TILES:
+        raw = Path(f"data/phase3/sources/ms_buildings_{quadkey}.csv.gz")
+        metered_download(url, raw, limit=200_000_000)
+        raws.append(raw)
     labels = dins_labels()
     left, bottom, right, top = dins_bounds(labels, pad=100)
     area = box(left, bottom, right, top)
+    west, south, east, north = transform_bounds("EPSG:32611", "EPSG:4326", left, bottom,
+                                                right, top, densify_pts=21)
     features = []
-    with gzip.open(raw, "rt") as stream:
-        for line in stream:
-            feature = json.loads(line)
-            ring = feature["geometry"]["coordinates"][0]
-            lon, lat = ring[0]
-            # Cheap lon/lat prefilter (DINS extent plus margin) before reprojecting.
-            if not (-118.70 < lon < -118.48 and 34.02 < lat < 34.14):
-                continue
-            geometry = transform_geom("EPSG:4326", "EPSG:32611", feature["geometry"])
-            if not shape(geometry).intersects(area):
-                continue
-            properties = feature["properties"]
-            features.append({"attributes": {"OBJECTID": len(features) + 1,
-                                            "MS_HEIGHT": properties.get("height"),
-                                            "MS_CONFIDENCE": properties.get("confidence"),
-                                            "IMAGE_DATE": None},
-                             "geometry": {"rings": geometry["coordinates"]}})
+    for raw in raws:
+        with gzip.open(raw, "rt") as stream:
+            for line in stream:
+                feature = json.loads(line)
+                ring = feature["geometry"]["coordinates"][0]
+                lon, lat = ring[0]
+                # Cheap lon/lat prefilter (DINS extent plus margin) before reprojecting.
+                if not (west - 0.01 < lon < east + 0.01 and south - 0.01 < lat < north + 0.01):
+                    continue
+                geometry = transform_geom("EPSG:4326", "EPSG:32611", feature["geometry"])
+                if not shape(geometry).intersects(area):
+                    continue
+                properties = feature["properties"]
+                features.append({"attributes": {"OBJECTID": len(features) + 1,
+                                                "MS_HEIGHT": properties.get("height"),
+                                                "MS_CONFIDENCE": properties.get("confidence"),
+                                                "IMAGE_DATE": None},
+                                 "geometry": {"rings": geometry["coordinates"]}})
     path.write_text(json.dumps({"spatialReference": {"wkid": 32611}, "features": features}))
-    provenance(path, {"source": MS_BUILDINGS, "release": "2026-02-03",
+    provenance(path, {"source": [url for _, url in MS_TILES], "release": "2026-02-03",
+                      "quadkeys": [quadkey for quadkey, _ in MS_TILES],
                       "imagery_vintage": "not provided per feature; may postdate the fire",
                       "license": "ODbL", "features": len(features)})
     print("Microsoft footprints in DINS extent:", len(features))
@@ -594,7 +635,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("steps", nargs="+", choices=list(STEPS))
     parser.add_argument("--limit", type=int, help="imagery: only the first N blocks")
+    parser.add_argument("--event", choices=list(EVENTS), default="palisades")
     args = parser.parse_args()
+    configure(args.event)
     for step in args.steps:
         if step == "imagery":
             step_imagery(args.limit)
