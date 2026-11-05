@@ -1,0 +1,3 @@
+extends: post_only_resnet18.yaml
+name: post_only_resnet18_ge01
+variant: ge01_post   # GE01 105001004042BF00 post everywhere (D023a)

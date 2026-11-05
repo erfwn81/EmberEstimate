@@ -1,0 +1,2 @@
+extends: post_only_resnet18.yaml
+task: 3class

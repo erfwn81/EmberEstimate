@@ -81,3 +81,36 @@ batch-1 latency. The severe-recall constraint requires domain-expert approval be
 No Palisades accuracy, LA damage-class performance, calibrated confidence or actual dollar
 loss is reported. Hidden interior damage, timing, source/season/view differences, correlated
 references, label definitions, missing structures and selected neighborhoods limit inference.
+
+# Revision 2 — Phase 3 (registered 2026-11-05, before rounds R2–R6)
+
+Revision 1 assumed external xBD development events and no LA training. Phase 3 follows the
+user-authorized design in DECISIONS D021–D024 instead. Round 1 (binary, seed 17: post-only,
+difference, Siamese ResNet-18 and the majority/stratified baselines) was run before this
+revision was written; its settings are the ones registered here, unchanged.
+
+- **Data and splits.** `emberestimate-palisades-v0.3`, variant `uniform_naip` (NAIP 2024 pre,
+  Maxar post) for training/validation/test; 937.5 m imagery blocks are the split unit, the
+  Maxar-pre zone is test-only, and a 50 m cross-split buffer is excluded. Training eligibility
+  is tier_A + tier_B (D023a/D024). Test eligibility is always tier_A + tier_B, so ablations are
+  compared on identical rows. Eaton (`emberestimate-eaton-v0.1`, same pipeline) is a
+  cross-event test only and never selects anything.
+- **Targets.** Binary destroyed vs not, and 3-class no_damage / damaged (Affected + Minor +
+  Major) / destroyed, derived from the original DINS strings, which stay stored. Five-class
+  DINS remains unmodelled: Minor and Major have too few test examples for stable estimates.
+  The severe class is destroyed in both tasks.
+- **Training.** ImageNet weights (hashes in TRAINING_ENVIRONMENT.md), 224 px at 0.305 m,
+  footprint mask as a fourth input channel, train-only augmentation, inverse-sqrt class
+  weights, AdamW 3e-4 / 1e-4, cosine, ≤ 30 epochs, early stopping on validation macro-F1
+  (patience 5). Paired models share convolution weights and use separate BatchNorm for pre and
+  post (shared BatchNorm is reported once as a defect ablation). Seeds 17, 23, 42.
+- **Selection and calibration.** Checkpoints, temperatures and the final model are chosen on
+  validation only; each test set is evaluated once per final configuration. Validation is
+  Palisades blocks, not an independent event, so calibration is in-event (limitation).
+  Final model: best mean validation macro-F1; among configurations within 0.005 of it, the one
+  with the lowest median batch-1 latency (user decision replacing revision 1's 0.02 rule; no
+  expert-approved severe-recall constraint exists, so destroyed recall is reported, not used).
+- **Metrics.** Revision 1's list, plus 95% percentile intervals from resampling blocks; paired
+  model comparisons use the same resampled blocks for both models.
+- **Claims.** Results describe DINS-label agreement on these two January 2025 fires at the
+  stated imagery; they are not insurance, engineering or appraisal assessments.

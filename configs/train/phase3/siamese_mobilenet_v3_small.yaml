@@ -1,5 +1,6 @@
 extends: base.yaml
-name: siamese_mobilenet_v3_small
+name: siamese_mobilenet_v3_small_dbn
 model:
   backbone: mobilenet_v3_small
   mode: paired
+  domain_bn: true

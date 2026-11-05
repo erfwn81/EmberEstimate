@@ -1,0 +1,4 @@
+extends: post_only_resnet18.yaml
+name: post_only_resnet18_nomask
+model:
+  mask_channel: false

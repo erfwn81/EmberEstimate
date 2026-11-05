@@ -1,0 +1,4 @@
+extends: siamese_resnet18_dbn.yaml
+name: siamese_resnet18_dbn_focal
+loss: focal
+focal_gamma: 2.0

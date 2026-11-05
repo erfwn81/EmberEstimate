@@ -1,0 +1,12 @@
+# Phase 3 run log
+
+Times are UTC. Heavy jobs run one at a time under `systemd-run --user --scope -p MemoryMax=12G`.
+
+| when | stage | event |
+|---|---|---|
+| 2026-11-05 08:11–08:34 | R1 | Binary seed 17: baselines, post-only, difference, Siamese (shared BN, defect), Siamese domain-BN. Stratified baseline loop bug fixed and rerun. |
+| 2026-11-05 08:43 | R2 | Grid started: 45 runs (R2.1 seeds, 3-class, efficiency, GE01, ablations), est. 3.5 GPU-h. |
+| 2026-11-05 08:49 | R3 | Eaton metadata: 18,428 DINS (count verified), 42,008 ORNL + 40,821 MS footprints; D026 sources; 58 blocks, est. 1.02 GB; downloads started. |
+| 2026-11-05 08:54 | R3 | Eaton imagery complete: 58/58 blocks verified; Eaton transfer ≈ 1.57 GB; cumulative Phase 3 ≈ 3.7 GB. |
+| 2026-11-05 11:20 | R2 | 22/45 grid runs done (R2.1 seeds, R2.3 3-class, R2.4 EfficientNet/MobileNet in progress), 0 failures; ~6–8 min per run, CPU-bound npz decoding. |
+| 2026-11-05 14:03 | R2 | Grid finished: 45/45 runs ok, 0 failures (08:42–14:03). |

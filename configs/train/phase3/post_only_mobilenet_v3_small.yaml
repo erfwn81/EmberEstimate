@@ -1,0 +1,5 @@
+extends: base.yaml
+name: post_only_mobilenet_v3_small
+model:
+  backbone: mobilenet_v3_small
+  mode: post

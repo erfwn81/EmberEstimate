@@ -41,3 +41,5 @@ reports/**/*.png
 reports/**/*.pdf
 docs/paper/*.pdf
 docs/thesis/*.pdf
+reports/**/*.md
+reports/**/*.log

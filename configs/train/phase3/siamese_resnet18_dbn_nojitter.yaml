@@ -1,0 +1,3 @@
+extends: siamese_resnet18_dbn.yaml
+name: siamese_resnet18_dbn_nojitter
+jitter_px: 0

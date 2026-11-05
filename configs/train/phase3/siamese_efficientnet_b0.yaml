@@ -1,5 +1,6 @@
 extends: base.yaml
-name: siamese_efficientnet_b0
+name: siamese_efficientnet_b0_dbn
 model:
   backbone: efficientnet_b0
   mode: paired
+  domain_bn: true

@@ -195,3 +195,16 @@ drivers, sudo, separate WRF files, data publication or GitHub push. The overall 
 project remains incomplete. See FINAL_SESSION_REPORT.md for exact results and next actions.
 
 Run the application: `.venv/bin/python -m streamlit run app.py` (127.0.0.1:8501).
+
+## Phase 3 stage R2 — Palisades experiment grid (2026-11-05)
+
+45 runs, 0 failures (08:42–14:03 UTC, RTX 4070, RAM capped at 12 GB), under protocol
+revision 2. Binary, 3 seeds, spatial test macro-F1: post-only ResNet-18 0.982 ± 0.002
+[0.971, 0.987], Siamese ResNet-18 (separate BatchNorm) 0.982 ± 0.002 [0.968, 0.987],
+difference 0.977. Paired minus post-only, pooled, shared block draws: −0.0003
+[−0.0052, +0.0032] (spatial) and −0.0056 [−0.0118, +0.0027] (western edge, Maxar pre):
+no detectable difference. 3-class macro-F1 0.74; damaged-class recall ≈ 0.3. EfficientNet-B0
+and MobileNetV3-small match ResNet-18 within 0.003; ResNet-18 post-only has the lowest GPU
+batch-1 latency (0.85 ms). GE01-post variant is higher on validation but transfers worse to
+Maxar-pre buildings. Ablations (mask, tier_A only, focal, shift jitter) stay within intervals.
+Details: PHASE3_RESULTS.md (round 2). Next: R3 Eaton cross-event test.

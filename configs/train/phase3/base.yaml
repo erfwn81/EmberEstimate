@@ -12,7 +12,7 @@ weight_decay: 0.0001
 epochs: 30
 patience: 5                # early stop on validation macro-F1
 batch_size: 64
-workers: 4
+workers: 8                 # npz decoding is the throughput limit
 amp: true
 model:
   backbone: resnet18

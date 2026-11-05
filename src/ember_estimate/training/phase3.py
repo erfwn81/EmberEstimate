@@ -28,7 +28,8 @@ from .checkpointing import load_checkpoint, save_checkpoint
 from .losses import classification_loss
 from .reproducibility import seed_everything, seed_worker
 
-RESULT_FIELDS = ["run", "task", "model", "mode", "backbone", "mask_channel", "train_tiers",
+RESULT_FIELDS = ["run", "task", "model", "variant", "mode", "backbone", "mask_channel",
+                 "domain_bn", "train_tiers",
                  "loss", "jitter_px", "seed", "test_set", "records", "blocks", "best_epoch",
                  "temperature", "macro_f1", "macro_f1_ci_low", "macro_f1_ci_high",
                  "balanced_accuracy", "balanced_accuracy_ci_low", "balanced_accuracy_ci_high",
@@ -133,7 +134,7 @@ def train(config, seed, output):
     torch.use_deterministic_algorithms(True, warn_only=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     amp = config.get("amp", True) and device.type == "cuda"
-    records, root = load_records(config["dataset"], "uniform_naip")
+    records, root = load_records(config["dataset"], config.get("variant", "uniform_naip"))
     tiers = config.get("train_tiers", ["tier_A", "tier_B"])
     jitter = config.get("jitter_px", 10)
     train_set = Phase3Dataset(select(records, {"train"}, tiers), root, config["task"],
@@ -145,6 +146,8 @@ def train(config, seed, output):
                if config.get("loss", "weighted_ce") in ("weighted_ce", "focal") else None)
     gamma = config.get("focal_gamma", 2.0) if config.get("loss") == "focal" else 0.0
     model = build_model(config, device)
+    if config.get("init_checkpoint"):  # fine-tuning starts from a frozen earlier run
+        model.load_state_dict(load_checkpoint(config["init_checkpoint"])["model"])
     optimizer = torch.optim.AdamW(model.parameters(), lr=config.get("learning_rate", 3e-4),
                                   weight_decay=config.get("weight_decay", 1e-4))
     epochs = config.get("epochs", 30)
@@ -198,10 +201,17 @@ def train(config, seed, output):
 
 def test_sets(config):
     tiers = {"tier_A", "tier_B"}  # evaluation eligibility is fixed across ablations
-    records, root = load_records(config["dataset"], "uniform_naip")
-    sets = {"spatial_test_naip": (select(records, {"test"}, tiers), root, "pre")}
+    variant = config.get("variant", "uniform_naip")
+    records, root = load_records(config["dataset"], variant)
+    prefix = config.get("test_prefix")  # e.g. "eaton_test" for an Eaton fine-tune
+    if prefix:
+        name, west_name = f"{prefix}_{variant}", f"{prefix}_maxar_pre"
+    else:
+        name = "spatial_test_naip" if variant == "uniform_naip" else f"spatial_test_{variant}"
+        west_name = "west_test_maxar_pre"
+    sets = {name: (select(records, {"test"}, tiers), root, "pre")}
     west, root_w = load_records(config["dataset"], "maxar_pre")
-    sets["west_test_maxar_pre"] = (select(west, {"test"}, tiers), root_w, "pre")
+    sets[west_name] = (select(west, {"test"}, tiers), root_w, "pre")
     for name, path in config.get("extra_test_sets", {}).items():
         extra, root_e = load_records(path, "uniform_naip")
         sets[name] = ([r for r in extra if r["tier"] in tiers], root_e, "pre")
@@ -214,7 +224,7 @@ def evaluate(config, seed, output):
     model = build_model(config | {"model": config["model"] | {"pretrained": False}}, device)
     state = load_checkpoint(output / "best.pt")
     model.load_state_dict(state["model"])
-    records, root = load_records(config["dataset"], "uniform_naip")
+    records, root = load_records(config["dataset"], config.get("variant", "uniform_naip"))
     tiers = config.get("train_tiers", ["tier_A", "tier_B"])
     val = Phase3Dataset(select(records, {"val"}, tiers), root, config["task"])
     val_logits, val_labels, _ = predict(model, loader(val, config, False, seed), device, amp)
@@ -240,6 +250,49 @@ def evaluate(config, seed, output):
     return temperature, results
 
 
+def evaluate_external(run_dir, dataset, variants, results_path):
+    """Score a FROZEN run on another event with its own (validation-fitted) temperature.
+
+    Nothing is refitted: weights, temperature and threshold come from the original run.
+    Eaton (or any external event) therefore cannot select or calibrate anything.
+    """
+    run = json.loads((run_dir / "run.json").read_text())
+    config, seed = run["config"], run["seed"]
+    temperature = json.loads((run_dir / "evaluation.json").read_text())["temperature"]
+    summary = json.loads((run_dir / "train.json").read_text())
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    amp = config.get("amp", True) and device.type == "cuda"
+    model = build_model(config | {"model": config["model"] | {"pretrained": False}}, device)
+    model.load_state_dict(load_checkpoint(run_dir / "best.pt")["model"])
+    destroyed = len(TASKS[config["task"]][1]) - 1
+    event = Path(dataset).name.split("-")[1]
+    results = {}
+    for variant in variants:
+        records, root = load_records(dataset, variant)
+        rows = [r for r in records if r["tier"] in ("tier_A", "tier_B")]
+        name = f"{event}_{variant}"
+        if (run_dir / f"predictions_{name}.npz").exists():
+            print("skip evaluated", run_dir.name, name)
+            continue
+        set_ = Phase3Dataset(rows, root, config["task"])
+        logits, labels, ids = predict(model, loader(set_, config, False, seed), device, amp)
+        probabilities = (logits / temperature).softmax(1).numpy()
+        metrics = classification_metrics(labels, probabilities, severe_classes=[destroyed])
+        units = [unit_of(r) for r in rows]
+        results[name] = {"metrics": metrics, "scores": fast_scores(labels, probabilities,
+                                                                    destroyed),
+                         "ci": cell_bootstrap(labels, probabilities, units, destroyed),
+                         "records": len(rows), "cells": len(set(units))}
+        np.savez_compressed(run_dir / f"predictions_{name}.npz", logits=logits.numpy(),
+                            labels=labels, ids=np.array(ids), temperature=temperature)
+    if results:
+        params = sum(p.numel() for p in model.parameters())
+        append_results(results_path, result_rows(run["run"], config, seed, summary,
+                                                 temperature, results, params))
+        print(run["run"], {k: round(v["scores"]["macro_f1"], 4) for k, v in results.items()},
+              flush=True)
+
+
 def result_rows(run, config, seed, summary, temperature, results, params):
     rows = []
     for name, result in results.items():
@@ -247,6 +300,8 @@ def result_rows(run, config, seed, summary, temperature, results, params):
         destroyed = metrics["per_class"][-1]
         rows.append({
             "run": run, "task": config["task"], "model": config["name"],
+            "variant": config.get("variant", "uniform_naip"),
+            "domain_bn": config["model"].get("domain_bn", False),
             "mode": config["model"]["mode"], "backbone": config["model"]["backbone"],
             "mask_channel": config["model"].get("mask_channel", False),
             "train_tiers": "+".join(config.get("train_tiers", ["tier_A", "tier_B"])),
@@ -317,13 +372,21 @@ def baselines(config, results_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--seeds", type=int, nargs="+")
     parser.add_argument("--results", type=Path,
                         default=Path("reports/experiments/phase3_results.csv"))
     parser.add_argument("--baselines", action="store_true")
     parser.add_argument("--baseline-kinds", nargs="+", choices=["majority", "stratified"])
+    parser.add_argument("--external", type=Path, help="score frozen runs on this version dir")
+    parser.add_argument("--external-variants", nargs="+", default=["uniform_naip", "maxar_pre"])
+    parser.add_argument("--runs", nargs="+", type=Path, help="run directories for --external")
     args = parser.parse_args()
+    if args.external:
+        for run_dir in args.runs:
+            evaluate_external(run_dir, args.external, args.external_variants, args.results)
+            torch.cuda.empty_cache()
+        return
     config = read_config(args.config)
     if args.baselines:
         options = {"seeds": args.seeds} if args.seeds else {}

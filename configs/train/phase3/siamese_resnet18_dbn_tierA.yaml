@@ -1,0 +1,3 @@
+extends: siamese_resnet18_dbn.yaml
+name: siamese_resnet18_dbn_tierA
+train_tiers: [tier_A]   # training and validation selection on tier_A; test stays tier_A+B
