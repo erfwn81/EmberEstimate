@@ -1,0 +1,21 @@
+# Phase 3 shared settings (user brief, 2026-11-04). Train on uniform_naip tier_A + tier_B.
+dataset: data/phase3/emberestimate-palisades-v0.3  # D024 tiers and block splits
+output_root: outputs/training/phase3
+task: binary
+seeds: [17, 23, 42]
+train_tiers: [tier_A, tier_B]
+loss: weighted_ce          # inverse-sqrt-frequency class weights from training labels
+focal_gamma: 2.0           # used only when loss: focal
+jitter_px: 10              # random pre-vs-post translation, ~3 m, train only
+learning_rate: 0.0003
+weight_decay: 0.0001
+epochs: 30
+patience: 5                # early stop on validation macro-F1
+batch_size: 64
+workers: 4
+amp: true
+model:
+  backbone: resnet18
+  mode: post
+  mask_channel: true
+  pretrained: true         # torchvision ImageNet weights (noncommercial research use)

@@ -17,12 +17,16 @@ class DamageClassifier(nn.Module):
         use_mask=False,
         context_dim=0,
         structure_classes=0,
+        mask_channel=False,
     ):
         super().__init__()
         if mode not in {"post", "pre", "difference", "paired"}:
             raise ValueError("Unknown input mode")
-        self.encoder, features = encoder(backbone, pretrained)
+        if use_mask and mask_channel:
+            raise ValueError("Choose mask multiplication or a mask channel, not both")
+        self.encoder, features = encoder(backbone, pretrained, mask_channel)
         self.mode, self.use_mask, self.context_dim = mode, use_mask, context_dim
+        self.mask_channel = mask_channel
         self.structure = nn.Embedding(structure_classes, 4) if structure_classes else None
         dimension = features * (3 if mode == "paired" else 1)
         dimension += context_dim + 1 if context_dim else 0
@@ -33,12 +37,17 @@ class DamageClassifier(nn.Module):
         pre, post = batch["pre"], batch["post"]
         if self.use_mask:
             pre, post = pre * batch["mask"], post * batch["mask"]
+        def encode(image):
+            if self.mask_channel:
+                image = torch.cat([image, batch["mask"]], dim=1)
+            return self.encoder(image)
+
         if self.mode == "paired":
-            a, b = self.encoder(pre), self.encoder(post)
+            a, b = encode(pre), encode(post)
             features = torch.cat([a, b, (b - a).abs()], dim=1)
         else:
             image = {"pre": pre, "post": post, "difference": (post - pre).abs()}[self.mode]
-            features = self.encoder(image)
+            features = encode(image)
         extra = [features]
         if self.context_dim:
             extra.extend([batch["context"], batch["context_present"].float().reshape(-1, 1)])

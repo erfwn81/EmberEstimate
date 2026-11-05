@@ -1,0 +1,5 @@
+extends: base.yaml
+name: siamese_efficientnet_b0
+model:
+  backbone: efficientnet_b0
+  mode: paired
