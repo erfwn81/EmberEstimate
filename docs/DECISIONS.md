@@ -222,3 +222,92 @@ candidate count. Splits: 500 m cells, all cells overlapping the Maxar A17B5900 f
 to test, remaining cells 70/15/15 by cell with the destroyed ratio within ±5 points (seed
 20250107); buildings within 50 m of a higher-priority split (test > val > train) go to an
 unused buffer group. Eaton is untouched and remains the cross-event test.
+
+## D023: Coarse alignment gates eligibility; fine registration becomes a diagnostic
+
+Decided 2026-11-04 by the user after the fine-registration diagnostic on the first 28–37
+(western, wildland) blocks, **before any tier counts by label, contact sheets or training**.
+That diagnostic found the existing stable-reference estimator unmeasurable on nearly every
+wildland block pair, including same-sensor Maxar→Maxar: May NAIP, December low-sun terrain
+shadow and burned chaparral leave too few consistent ties. The task is building-level damage
+classification on 224 px (68.4 m) crops, where a 1–3 m offset does not change whether a
+house is destroyed, so precise alignment must not decide training eligibility. The estimator
+is not tuned further. D022's tier thresholds are replaced for eligibility; its crop geometry,
+labels, histogram matching and split rules stand.
+
+1. Fine registration (regional per block and 40 m local) is still measured and recorded per
+   record (`regional_registration`, `local_rms_m`, status) as a diagnostic only.
+2. Coarse alignment per block and (pre, post) source pair: phase correlation of
+   gradient-magnitude images at 1/4 resolution over the D022 label-independent stable mask,
+   with a Hann window. Recorded: `coarse_dx_m`, `coarse_dy_m` (east/north, post minus pre),
+   `coarse_shift_m`, peak response. **Confidence passes** iff the peak response ≥ 0.05 and at
+   least 3 of 4 block quadrants, measured independently, agree with the block estimate
+   within 1.5 m. When it passes, the coarse shift is applied to pre crops; otherwise the
+   coarse result is `unmeasurable` and crops fall back to georeference (no shift).
+3. Tiers (eligibility):
+   - **tier_A**: `clean_match` or `single_nearby_10m`; coarse confidence passes;
+     |coarse shift| ≤ 5 m; nodata ≤ 5%.
+   - **tier_B**: any footprint except `missing_footprint`; nodata ≤ 20%; |coarse shift| ≤ 10 m
+     or coarse unmeasurable (georeference fallback).
+   - **review**: `missing_footprint`, nodata > 20%, confident |coarse shift| > 10 m, or the
+     crop clearly off-building (automated proxy: rasterized footprint mask covers < 50% of the
+     footprint area). Off-building pairs found by visual contact-sheet review are reported,
+     not silently re-tiered.
+4. Fine-registration results are reported separately for urban and wildland blocks. A block
+   is "urban" iff it holds ≥ 100 DINS records (≈ 114 per km² of block core), fixed here before
+   results. If urban blocks register well this is reported; tiers do not change because of it.
+
+## D023a: Tier on coarse-shift consistency, not magnitude; GE01-post ablation variant
+
+User correction, 2026-11-04, made before any tiers were assigned or labels inspected
+(label-free coarse statistics only: NAIP→WV03 `A0B73800` blocks shift ~4–7 m, NAIP→GE01
+~0.6 m). D023's ≤ 5 m tier_A and ≤ 10 m tier_B magnitude rules wrongly used the raw coarse
+shift. That shift is applied to pre crops, so a large but consistent offset is corrected and
+harmless; what matters is whether one translation describes the whole block.
+
+- **tier_A**: `clean_match` or `single_nearby_10m`; nodata ≤ 5%; coarse confidence passes
+  (D023 definition); **and block shift consistency**: every quadrant sub-window with enough
+  stable pixels gives a shift within 2 m of the block shift (`quadrant_spread_m` ≤ 2.0, the
+  largest quadrant-to-block distance). Shift magnitude is not a criterion.
+- **tier_B**: any footprint except `missing_footprint`; nodata ≤ 20%; coarse confident, or
+  georeference fallback when unmeasurable. No magnitude cap.
+- **review**: unchanged otherwise (`missing_footprint`, nodata > 20%, mask < 50% of footprint).
+- Confident shifts > 15 m are flagged `large_shift` and shown for contact-sheet review; the
+  flag does not change the tier.
+- Logged per record: `coarse_dx_m`, `coarse_dy_m`, `shift_confidence` (peak response and
+  agreeing quadrants), `quadrant_spread_m`, `post_source`.
+
+A third crop variant, `ge01_post`, uses NAIP pre and GE01 `105001004042BF00` post wherever its
+crop is fully valid (99.2% point coverage; falls back to WV03 otherwise, flagged), with the
+same records, cells and splits as `uniform_naip` (WV03-first post, the main set). Phase C
+compares the two on validation only, never on test. This requires GE01 blocks for every
+block it covers, not only the 22 gap-filling blocks; the added transfer is printed before
+download and stays far below the 10 GB cap.
+
+## D024: Exclude unverifiable small structures; split by imagery block; redefine G3
+
+User decision, 2026-11-05, made **after the Phase B gate check (G2 and G3 failed) and before
+any model training**. Neither change uses labels to choose a threshold: the structure types and
+the 60 m² area come from the visual failure pattern (small accessory/vehicle footprints that
+are not visible at 0.3 m), and the split unit is the existing imagery block.
+
+1. **Tier exclusion (G2 fix).** Any record whose DINS structure type is `Utility Misc
+   Structure`, `Motor Home`, `Mobile Home Single Wide`, `Mobile Home Double Wide` or `Mobile
+   Home Triple Wide`, or whose footprint area is < 60 m², is tier `review` in every variant,
+   regardless of D023a. No DINS label is changed; the motor home recorded `No Damage` whose lot
+   is empty post-fire (`palisades-d0429accf4e57d95`) stays as-is and is noted as a
+   label/visibility mismatch.
+2. **Block-level splits (G3 fix).** The split unit is the 937.5 m imagery block, not the 500 m
+   cell, so no block spans two splits. Every block whose core overlaps the Maxar A17B5900
+   footprint goes to test. Remaining blocks are split 70/15/15 by buildings with the destroyed
+   ratio balanced (target ±5 points, fixed seed 20250107); if blocks cannot reach ±5 points,
+   the closest assignment is used and its gap reported. The 50 m cross-split buffer (test >
+   val > train) is kept. Phase C bootstrap CIs resample blocks.
+3. **G3 redefined.** (a) A logistic model on model-visible acquisition metadata
+   (pre_source, post_source, coarse-shift confidence) → y_binary has out-of-fold AUC ≤ 0.65;
+   and (b) a block-id-only model fitted on train blocks scores AUC ≤ 0.60 on test blocks.
+   block_id, assoc_status and the old combined AUC are still reported as context.
+
+The frozen v0.2 is kept unchanged. The D024 rebuild is a new version,
+`emberestimate-palisades-v0.3`, reusing v0.2's crop files by hard link (identical bytes and
+hashes, no extra disk) with new tiers, splits, records and manifests.

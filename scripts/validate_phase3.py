@@ -53,11 +53,11 @@ def validate_variant(directory: Path):
     buildings = [(r["inspection_source_id"], *r["inspection_xy_utm"], r["y_binary"])
                  for r in records]
     split = {r["inspection_source_id"]: r["dataset_split"] for r in records}
-    cell = {r["inspection_source_id"]: r["cell"] for r in records}
+    cell = {r["inspection_source_id"]: r.get("split_unit_id", r["cell"]) for r in records}
     assert_no_leakage(buildings, split, cell, LEAK_DISTANCE_M)
     return {"records": len(records), "checksum": checksum, "assets_verified": len(records),
             "crops_over_20pct_nodata": int(over_20), "schema_structural_errors": 0,
-            "split_leakage": "none (cells disjoint, no cross-split pair within 50 m)"}
+            "split_leakage": "none (split units disjoint, no cross-split pair within 50 m)"}
 
 
 def main():

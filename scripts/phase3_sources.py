@@ -384,7 +384,10 @@ def step_plan():
         block["buildings"].append(row["attributes"]["OBJECTID"])
         in_post = post.contains(crop)
         block["post"] |= post.intersects(crop)
-        block["fill"] |= not in_post and fill.intersects(crop)
+        # D023a: GE01 blocks wherever GE01 covers a crop (ge01_post ablation), not only gaps.
+        block["fill"] |= fill.intersects(crop)
+        block["fill_needed_for_main"] = block.get("fill_needed_for_main", False) or (
+            not in_post and fill.intersects(crop))
         block["pre"] |= pre.intersects(crop)
         assignment[row["attributes"]["OBJECTID"]] = {
             "block": f"{key[0]}_{key[1]}", "maxar_pre_full": pre.contains(crop),
@@ -459,6 +462,36 @@ def read_maxar_block(proxy, cache, members, bounds):
     return data, valid, from_origin(bounds[0], bounds[3], POSTING, POSTING)
 
 
+def naip_block(name, naip_ids):
+    """Export one block of locked 2024 NAIP at native ~0.6 m (USDA ImageServer)."""
+    path = ROOT / "blocks" / "naip_pre" / f"{name}.tif"
+    if path.exists():
+        return
+    bounds = block_bounds(*map(int, name.split("_")))
+    size = round((bounds[2] - bounds[0]) / 0.6)
+    parameters = {
+        "bbox": ",".join(map(str, bounds)), "bboxSR": "32611", "imageSR": "32611",
+        "size": f"{size},{size}", "format": "tiff", "bandIds": "0,1,2",
+        "interpolation": "RSP_BilinearInterpolation", "compression": "LZW",
+        "mosaicRule": json.dumps({"mosaicMethod": "esriMosaicLockRaster",
+                                  "lockRasterIds": naip_ids}), "f": "image"}
+    download_small(f"{NAIP}/exportImage?" + urlencode(parameters), path)
+
+
+def step_naip_blocks(threads=3):
+    """NAIP exports are server-bound (~250 kbit/s per connection), so fetch several at once.
+    Runs newest-first so it meets the sequential imagery step from the other end."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    plan = json.loads((ROOT / "block_plan.json").read_text())
+    naip_ids = step_naip()
+    names = sorted(plan["blocks"], reverse=True)
+    with ThreadPoolExecutor(threads) as pool:
+        for done, _ in enumerate(pool.map(lambda n: naip_block(n, naip_ids), names), 1):
+            if done % 10 == 0:
+                print(f"NAIP blocks checked {done}/{len(names)}", flush=True)
+
+
 def step_imagery(limit=None):
     import rasterio
 
@@ -475,7 +508,9 @@ def step_imagery(limit=None):
     with cache.server() as proxy, rasterio.Env(
             GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif",
             GDAL_HTTP_MULTIRANGE="SERIAL", GDAL_HTTP_TIMEOUT="60", GDAL_HTTP_MAX_RETRY="4",
-            GDAL_CACHEMAX=1024):
+            GDAL_CACHEMAX=1024,
+            # Fewer, larger range requests: the proxy serializes reads, so latency dominates.
+            CPL_VSIL_CURL_CHUNK_SIZE=4_194_304, CPL_VSIL_CURL_CACHE_SIZE=268_435_456):
         for done, (name, block) in enumerate(blocks, 1):
             column, row = map(int, name.split("_"))
             bounds = block_bounds(column, row)
@@ -485,16 +520,7 @@ def step_imagery(limit=None):
                     continue
                 data, valid, transform = read_maxar_block(proxy, cache, members[source], bounds)
                 write_rgb(path, data, valid, transform)
-            path = ROOT / "blocks" / "naip_pre" / f"{name}.tif"
-            if not path.exists():
-                size = round((bounds[2] - bounds[0]) / 0.6)
-                parameters = {
-                    "bbox": ",".join(map(str, bounds)), "bboxSR": "32611", "imageSR": "32611",
-                    "size": f"{size},{size}", "format": "tiff", "bandIds": "0,1,2",
-                    "interpolation": "RSP_BilinearInterpolation", "compression": "LZW",
-                    "mosaicRule": json.dumps({"mosaicMethod": "esriMosaicLockRaster",
-                                              "lockRasterIds": naip_ids}), "f": "image"}
-                download_small(f"{NAIP}/exportImage?" + urlencode(parameters), path)
+            naip_block(name, naip_ids)
             # The proxy runs in a forked process, so the shared ledger is the live meter.
             metered = transferred_bytes()["maxar_range_bytes"]
             print(f"block {done}/{len(blocks)} {name}; Maxar range bytes {metered:,}",
@@ -559,7 +585,8 @@ def step_summary():
 
 STEPS = {"dins": step_dins, "footprints": step_footprints, "stac": step_stac, "naip": step_naip,
          "associate": step_associate, "msfootprints": step_msfootprints,
-         "fallback": step_fallback, "roads": step_roads, "plan": step_plan, "imagery": step_imagery,
+         "fallback": step_fallback, "roads": step_roads,
+         "naip_blocks": step_naip_blocks, "plan": step_plan, "imagery": step_imagery,
          "summary": step_summary}
 
 
