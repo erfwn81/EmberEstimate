@@ -190,3 +190,35 @@ capped at 10 GB; the Phase 2 1 GB cache is unchanged. NAIP blocks are exported a
 ~0.6 m and upsampled locally at crop time. Footprints: ORNL/FEMA USA Structures with
 point-in-polygon then single-footprint-within-10 m; Microsoft ML footprints (2026-02-03
 release, per-feature vintage unknown) only for ORNL-unmatched points, always flagged.
+
+## D022: Automated Phase 3 QC tiers replace per-record manual acceptance
+
+Manual acceptance does not scale to 12,081 records, so v0.2 assigns tiers automatically from
+measured quantities only (never from imagery-derived damage). Constants live in
+`src/emberestimate/phase3.py`; all records are kept.
+
+- **tier_A**: assoc_status `clean_match` or `single_nearby_10m`; local held-out registration
+  RMS ≤ 1.0 m in a 40 m (132 px) window; crop nodata ≤ 5% (worse of pre and post).
+- **tier_B**: regional block alignment accepted; any footprint except `missing_footprint`;
+  nodata ≤ 20%.
+- **review**: everything else; retained, never trained on.
+
+"Regional accepted" is pre-committed here, before inspecting tier counts: the existing
+stable-reference estimator (SIFT / mutual NCC / forward-backward LK, translation, every third
+tie held out) measured per block and per (pre source, post source) pair, with held-out RMS
+≤ 1.2 m (two native NAIP pixels) and ≥ 9 ties. The stable mask is label-independent: valid
+pre∩post pixels minus every ORNL/Microsoft footprint (3 m buffer) and every DINS point (10 m),
+regardless of damage. The Phase 2 `alignment_status` thresholds (≤ 0.5 m accept) are still
+reported but do not gate tiers.
+
+Crops are 224 × 224 px at the native Maxar posting 0.30517578125 m (68.4 m), centered on the
+footprint centroid in post-image coordinates; pre is shifted onto post using the local shift
+when local registration is measurable, else the regional shift, else none. NAIP is bilinearly
+upsampled from its ~0.6 m export. Pre crops are histogram-matched to post per block and per
+source pair on stable pixels (never per crop, which would copy a building's post-fire
+appearance into its pre image); unmatched pre is stored alongside as `pre_raw`. Missing
+footprints use a fixed 15 m square; `multi_nearby` uses the nearest candidate and records the
+candidate count. Splits: 500 m cells, all cells overlapping the Maxar A17B5900 footprint forced
+to test, remaining cells 70/15/15 by cell with the destroyed ratio within ±5 points (seed
+20250107); buildings within 50 m of a higher-priority split (test > val > train) go to an
+unused buffer group. Eaton is untouched and remains the cross-event test.

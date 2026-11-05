@@ -33,6 +33,7 @@ NAIP = "https://apps.geo.fpac.usda.gov/geo-imagery/rest/services/naip/conus_naip
 MS_BUILDINGS = ("https://minedbuildings.z5.web.core.windows.net/global-buildings/2026-02-03/"
                 "global-buildings.geojsonl/RegionName=UnitedStates/quadkey=023012311/"
                 "part-00015-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz")
+TIGER = "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Transportation/MapServer"
 STAC = "https://maxar-opendata.s3.amazonaws.com/events/WildFires-LosAngeles-Jan-2025/collection.json"
 EVENT_START = "2025-01-07"
 DINS_FIELDS = ["OBJECTID", "DAMAGE", "STRUCTURETYPE"]
@@ -332,6 +333,30 @@ def step_fallback():
     print(f"Fallback recovered {recovered} of {len(missing)} unmatched points")
 
 
+def step_roads():
+    """Census TIGER road centerlines: label-independent registration reference corridors."""
+    path = ROOT / "roads_tiger.json"
+    if path.exists():
+        return
+    bounds = dins_bounds(dins_labels(), pad=100)
+    envelope = dict(zip(["xmin", "ymin", "xmax", "ymax"], bounds, strict=True))
+    params = {"geometryType": "esriGeometryEnvelope",
+              "geometry": json.dumps(envelope | {"spatialReference": {"wkid": 32611}}),
+              "inSR": "32611", "spatialRel": "esriSpatialRelIntersects", "outSR": "32611"}
+    features, counts = [], {}
+    for layer in (6, 8):  # secondary roads (72k scale) and local roads; no primary roads here
+        # Street names are not needed and are dropped.
+        result = page_features(f"{TIGER}/{layer}", params, ["OBJECTID", "MTFCC"], 2000)
+        counts[layer] = result["count"]
+        for row in result["features"]:
+            row["attributes"]["layer"] = layer
+        features += result["features"]
+    path.write_text(json.dumps({"spatialReference": {"wkid": 32611}, "features": features}))
+    provenance(path, {"service": TIGER, "layers": counts, "query": params,
+                      "fields_kept": ["OBJECTID", "MTFCC"], "license": "public domain (US Census)"})
+    print("TIGER road segments:", counts)
+
+
 def block_bounds(column, row):
     left, bottom = column * BLOCK, row * BLOCK
     return (left - MARGIN, bottom - MARGIN, left + BLOCK + MARGIN, bottom + BLOCK + MARGIN)
@@ -534,7 +559,7 @@ def step_summary():
 
 STEPS = {"dins": step_dins, "footprints": step_footprints, "stac": step_stac, "naip": step_naip,
          "associate": step_associate, "msfootprints": step_msfootprints,
-         "fallback": step_fallback, "plan": step_plan, "imagery": step_imagery,
+         "fallback": step_fallback, "roads": step_roads, "plan": step_plan, "imagery": step_imagery,
          "summary": step_summary}
 
 
