@@ -24,6 +24,8 @@ CONFIGS = {
     "siamese_efficientnet_b0_dbn": "siamese_efficientnet_b0",
     "post_only_mobilenet_v3_small": "post_only_mobilenet_v3_small",
     "siamese_mobilenet_v3_small_dbn": "siamese_mobilenet_v3_small",
+    "post_only_resnet18_nomask": "post_only_resnet18_nomask",
+    "siamese_resnet18_dbn_nomask": "siamese_resnet18_dbn_nomask",
 }
 
 
@@ -55,11 +57,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path,
                         default=Path("reports/experiments/phase3_efficiency.json"))
+    parser.add_argument("--only", nargs="+", help="benchmark these and merge into --out")
     args = parser.parse_args()
     torch.backends.cudnn.benchmark = True
     gpu = torch.device("cuda")
-    results = {}
+    results = json.loads(args.out.read_text()) if args.only and args.out.exists() else {}
     for name, config_name in CONFIGS.items():
+        if args.only and name not in args.only:
+            continue
         config = read_config(Path("configs/train/phase3") / f"{config_name}.yaml")
         config = config | {"model": config["model"] | {"pretrained": False}}
         model = build_model(config, gpu).eval()
@@ -87,6 +92,9 @@ def main():
                      for k, v in results[name].items()}, flush=True)
         del model, cpu_model
         torch.cuda.empty_cache()
+    if args.only:
+        args.out.write_text(json.dumps(results, indent=2) + "\n")
+        return
     records, root = load_records("data/phase3/emberestimate-palisades-v0.3")
     dataset = Phase3Dataset(select(records, {"test"}, {"tier_A", "tier_B"})[:300], root, "binary")
     loads = []

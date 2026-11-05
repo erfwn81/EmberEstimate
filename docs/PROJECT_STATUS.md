@@ -220,3 +220,12 @@ Zero-shot with Palisades weights and temperatures, 3 seeds: post-only ResNet-18 
 post image after a leakage check (32 km separation, no shared crops). 3-class 0.73–0.77.
 Fine-tuning on Eaton train blocks: +0.010 on only 5 test blocks (secondary, not established).
 Next: R4 label audit and final model release.
+
+## Phase 3 stage R4 — label audit and final model (2026-11-05)
+
+Audit: 33 unique buildings where all six post-only/Siamese runs confidently contradict DINS
+(19 DINS point on a neighbouring structure, 11 label likely wrong, 2 footprint offset, 1 model
+error); 0.1–0.5% of each evaluated set; no labels changed; removing them moves macro-F1 by
++0.001–0.003 (circular upper bound). D025 (validation only): binary `post_only_resnet18_nomask`
+seed 42, 3-class `post_only_resnet18` seed 17; frozen with SHA-256 manifests and ONNX exports
+(max |Δlogit| ≤ 4.3 × 10⁻⁶ on 200 crops). Next: R5 inference tool, app and loss estimate.

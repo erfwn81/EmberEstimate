@@ -329,3 +329,27 @@ inspected, and mirroring the Palisades main setup (D021): NAIP 2024 pre for ever
 - Same D022–D024 rules, 937.5 m blocks and 50 m buffer. Eaton never selects a model, a
   threshold or a temperature. The 40 `Inaccessible` records have no damage label: they are kept,
   tiered `review` and excluded from every metric.
+
+## D025: Final model selection (validation only)
+
+Made 2026-11-05 after rounds R2–R3, from **Palisades validation macro-F1 only** (mean over seeds
+17/23/42); no test, western-edge or Eaton number was used. Rule (protocol revision 2, user
+brief): best mean validation macro-F1; among configurations within 0.005 of it, the lowest
+median GPU batch-1 latency (RTX 4070, fp16); latencies within 5% are treated as a tie (timing
+noise), broken by fewer parameters and then higher validation macro-F1; the seed with the best
+validation macro-F1 is released. Candidates share the main validation rows (uniform_naip,
+tier_A + tier_B): the tier_A-only ablation (different validation rows) and the GE01 variant
+(different images) are excluded. Loss/augmentation ablations share their base architecture's
+latency.
+
+- **Binary: `post_only_resnet18_nomask`, seed 42.** Best mean validation was the Siamese
+  ResNet-18 (0.9840); ten configurations are within 0.005. The two post-only ResNet-18s are
+  fastest and tied (0.82 vs 0.85 ms); the no-mask one has 3,136 fewer parameters. Validation
+  0.9834 ± 0.0028 (seed 42: 0.9873). The released model ignores the footprint mask; footprints
+  still define the crop centre and every review flag.
+- **3-class: `post_only_resnet18`, seed 17.** Validation 0.7909 ± 0.0147; the Siamese (0.7846)
+  is outside the tolerance.
+
+The choice is consistent with, but not driven by, the test finding that paired inputs give no
+measurable gain. Releases: `outputs/release/final_model/` and `final_model_3class/` (local,
+SHA-256 manifests, ONNX parity check < 1e-4 on 200 test crops).

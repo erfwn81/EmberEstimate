@@ -375,3 +375,69 @@ lr 1e-4 on 7,869 Eaton train-block buildings, three data-order seeds; Eaton vali
 the epoch and temperature) adds about +0.010 macro-F1 on the Eaton test blocks. The Eaton test
 split has only 5 blocks (4 with Maxar pre), so its intervals are wide and the gain is not
 established; zero-shot remains the primary cross-event result.
+
+# Round 4: label-noise audit and final model (2026-11-05)
+
+## Label-noise audit (no relabelling)
+
+Flag rule: every one of the 6 runs (post-only and Siamese ResNet-18, seeds 17/23/42) predicts
+the other class with p > 0.9 (p(destroyed) < 0.1 for a destroyed label). Applied to Palisades
+validation (1,130), spatial test (2,668), western-edge test (1,460), and Eaton with NAIP pre
+(11,798) and Maxar pre (8,025): 43 flagged views of **33 unique buildings**, each inspected
+(pre, post, mask). Per-record findings are local only (`outputs/phase3/label_audit/`).
+
+| category | unique buildings | description |
+|---|---|---|
+| DINS point on neighbour | 19 | point-to-footprint association reached an adjacent structure (mostly `single_nearby_10m`, `multi_nearby`, flagged/fallback footprints); the imaged building contradicts the label, its neighbour matches it |
+| label likely wrong | 11 | clean match, but the post image contradicts the DINS class (e.g. intact roof labelled Destroyed, rubble labelled Affected/Minor/No Damage); some may be damage invisible from above |
+| footprint offset | 2 | narrow or strip footprint not on the main structure |
+| genuine model error | 1 | partly standing structure with debris that the models call not destroyed |
+| occlusion | 0 | |
+
+Flagged rate: 6 of 1,130 Palisades validation, 5 of 2,668 spatial test, 3 of 1,460
+western-edge, 21 of 11,798 and 8 of 8,025 Eaton views (0.1–0.5%). Labels split 24 destroyed
+/ 19 not destroyed.
+
+**Sensitivity analysis (clearly secondary).** Primary results use the full test sets. Removing
+the "label likely wrong" and "point on neighbour" records changes macro-F1 by only +0.001 to
++0.003:
+
+| model | test set | macro-F1, full (primary) | audited records removed (sensitivity) | removed |
+|---|---|---|---|---|
+| post_only_resnet18 | Palisades spatial | 0.9823 | 0.9844 | 5 |
+| post_only_resnet18 | Palisades western edge | 0.9766 | 0.9797 | 3 |
+| post_only_resnet18 | Eaton NAIP pre | 0.9765 | 0.9780 | 19 |
+| siamese_resnet18_dbn | Palisades spatial | 0.9821 | 0.9841 | 5 |
+| siamese_resnet18_dbn | Eaton NAIP pre | 0.9807 | 0.9823 | 19 |
+| post_only_resnet18_nomask | Palisades spatial | 0.9841 | 0.9861 | 5 |
+| post_only_resnet18_nomask | Eaton NAIP pre | 0.9806 | 0.9822 | 19 |
+| post_only_resnet18_nomask | Eaton Maxar pre | 0.9880 | 0.9889 | 8 |
+
+This is circular by construction (records were selected because these models confidently
+disagree), so it is an upper bound on label-noise effects, not a corrected score. The audit
+only finds confident disagreements; it says nothing about labels the models agree with.
+
+## Final models (D025, validation only)
+
+| task | model | seed | validation macro-F1 (mean ± sd / released seed) | temperature | GPU batch-1 latency |
+|---|---|---|---|---|---|
+| binary | `post_only_resnet18_nomask` | 42 | 0.9834 ± 0.0028 / 0.9873 | 1.384 | 0.82 ms |
+| 3-class | `post_only_resnet18` | 17 | 0.7909 ± 0.0147 / (seed 17) | 0.936 | 0.85 ms |
+
+Frozen in `outputs/release/final_model/` and `final_model_3class/` (local, git-ignored) with the
+checkpoint, config, temperature, run/train/evaluation records, the dataset manifest checksum
+(uniform_naip manifest SHA-256 `33c2075517ce0b83…`), the code commit at freeze time
+(`04143d7`; the freeze script itself is committed in the R4 commit) and a SHA-256 manifest.
+Binary `model.pt` SHA-256 `bf9b0eea72257878…`, `model.onnx` `61897da6c35339d5…`; 3-class
+`model.pt` `b29b16134bd5ed41…`, `model.onnx` `d396f96945eb0217…`. ONNX (opset 17, temperature
+folded in) vs PyTorch on 200 Palisades test crops: max |Δlogit| 2.4 × 10⁻⁶ (binary) and
+4.3 × 10⁻⁶ (3-class), below the 10⁻⁴ tolerance.
+
+Released checkpoints on each test set (one seed each, evaluated once; 95% block CIs):
+
+| released model | Palisades spatial | Palisades western edge (Maxar pre) | Eaton, NAIP pre (zero-shot) | Eaton, Maxar pre (zero-shot) |
+|---|---|---|---|---|
+| binary, macro-F1 | 0.984 [0.971, 0.988] | 0.979 [0.963, 0.989] | 0.983 [0.979, 0.986] | 0.987 [0.983, 0.990] |
+| binary, destroyed recall | 0.977 | 0.949 | 0.978 | 0.980 |
+| 3-class, macro-F1 | 0.743 [0.708, 0.769] | 0.738 [0.681, 0.768] | 0.759 [0.740, 0.777] | 0.775 [0.749, 0.799] |
+| 3-class, destroyed recall | 0.978 | 0.949 | 0.986 | 0.989 |
