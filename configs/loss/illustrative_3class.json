@@ -1,0 +1,11 @@
+{
+  "classes": ["no_damage", "damaged", "destroyed"],
+  "ratio_lower": [0.0, 0.0, 0.5],
+  "ratio_central": [0.0, 0.2, 0.95],
+  "ratio_upper": [0.1, 0.85, 1.0],
+  "cost_scenario_usd": [300000, 500000, 800000],
+  "probability_radius": 0.1,
+  "source": "hypothetical scenario: the documented five-class illustrative table collapsed to three classes (damaged spans Affected 0.00-0.20, Minor 0.05-0.50, Major 0.20-0.85; central 0.20 is an analyst choice); one fixed per-building cost interval",
+  "vintage": "not_applicable",
+  "status": "illustrative only; no empirical calibration; not insurance, appraisal or actual losses"
+}

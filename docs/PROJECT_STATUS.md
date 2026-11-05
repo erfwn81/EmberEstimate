@@ -229,3 +229,12 @@ error); 0.1–0.5% of each evaluated set; no labels changed; removing them moves
 +0.001–0.003 (circular upper bound). D025 (validation only): binary `post_only_resnet18_nomask`
 seed 42, 3-class `post_only_resnet18` seed 17; frozen with SHA-256 manifests and ONNX exports
 (max |Δlogit| ≤ 4.3 × 10⁻⁶ on 200 crops). Next: R5 inference tool, app and loss estimate.
+
+## Phase 3 stage R5 — inference tool, app, illustrative loss (2026-11-05)
+
+`emberestimate predict` (PyTorch/ONNX; GeoJSON with calibrated probabilities and review flags,
+no input addresses) reproduces the frozen-crop predictions exactly and runs 266 buildings/s
+end to end on the RTX 4070 (195/s ONNX CPU). Final models scored on all 30,286 records; Eaton
+predicted destroyed 5,839 vs DINS 5,899. App real-model mode (opt-in, loopback-only, tested)
+with map, inspector, galleries and metrics; all 12 pages browser-checked. Illustrative loss
+envelopes (hypothetical costs): Palisades $0.69–5.64 B, Eaton $0.79–6.77 B. Next: R6 write-up.

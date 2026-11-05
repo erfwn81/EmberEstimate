@@ -14,3 +14,5 @@ Times are UTC. Heavy jobs run one at a time under `systemd-run --user --scope -p
 | 2026-11-05 14:41 | R3 | Eaton crops: 58 blocks (9 initially failed on missing post coverage; fixed by listing 223 uncovered buildings), finalized eaton-v0.1 (18,205 / 18,205 / 12,241 records); G2 and G4 pass. |
 | 2026-11-05 15:12 | R3 | Zero-shot: 21 frozen runs scored on Eaton; leakage check for >0.99 (EffNet Siamese, Maxar pre): no overlap, explained by near-nadir WV03 post. Fine-tune (3 seeds) +0.010 on 5 Eaton test blocks. |
 | 2026-11-05 15:13 | R3 | Committed 04143d7 and pushed. R4 started. |
+| 2026-11-05 15:16 | R4 | Committed e2f5aa8 and pushed. R5 started. |
+| 2026-11-05 15:30 | R5 | predict tool + tests, all-record predictions, illustrative loss, end-to-end benchmark (266 bldg/s GPU), real-model app pages browser-checked (2 map bugs fixed). |

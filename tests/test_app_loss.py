@@ -80,6 +80,27 @@ class ApplicationTests(unittest.TestCase):
             app.multiselect[0].set_value([]).run()
             self.assertFalse(app.exception)
 
+    def test_real_model_pages_are_opt_in_and_refuse_without_loopback(self):
+        from streamlit import config
+
+        with patch.dict(os.environ, {"EMBER_LOCAL_QC": "0", "EMBER_REAL_MODEL": "1"}):
+            app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=20).run()
+            pages = list(app.sidebar.radio[0].options)
+            self.assertEqual(len(pages), 12)
+            real = [p for p in pages if p.startswith("Real model")]
+            for page in real:  # project config binds 127.0.0.1: pages render (or say no data)
+                app.sidebar.radio[0].set_value(page).run()
+                self.assertFalse(app.exception, page)
+            previous = config.get_option("server.address")
+            try:
+                config.set_option("server.address", "0.0.0.0")
+                for page in real:
+                    app.sidebar.radio[0].set_value(page).run()
+                    self.assertFalse(app.exception, page)
+                    self.assertTrue(any("loopback" in item.value for item in app.error), page)
+            finally:
+                config.set_option("server.address", previous)
+
     @unittest.skipUnless(
         (ROOT / "data/processed/emberestimate-pilot-v0.1").exists(),
         "Local-only frozen dataset not distributed in Git",

@@ -27,6 +27,11 @@ st.title("EmberEstimate")
 st.caption("Wildfire building damage · research and review workspace")
 st.warning(WARNING)
 local = os.getenv("EMBER_LOCAL_QC") == "1"
+real = os.getenv("EMBER_REAL_MODEL") == "1"  # opt-in, loopback-only real-model pages
+if real:
+    from app_real import REAL_PAGES, render_real
+
+    PAGES = PAGES + REAL_PAGES
 page = st.sidebar.radio("Workspace", PAGES)
 st.sidebar.caption("Local workspace · no automatic insurance or engineering decisions")
 
@@ -72,10 +77,11 @@ if local:
     )
     records = local_records()
 else:
-    st.info(
-        "SYNTHETIC DEMONSTRATION — fictional buildings, probabilities, context and dollars. "
-        "These are not observations or model results for real properties."
-    )
+    if not (real and page in REAL_PAGES):
+        st.info(
+            "SYNTHETIC DEMONSTRATION — fictional buildings, probabilities, context and dollars. "
+            "These are not observations or model results for real properties."
+        )
     records = demo_records()
 
 
@@ -89,35 +95,27 @@ def choose_building():
 if page == "Project overview":
     st.subheader("Evidence first. Every uncertain building stays visible.")
     st.caption(
-        "Counts below describe the immutable Phase 2 QC snapshot, not the fictional map examples."
+        "Phase 3 aggregate results (measured; details in docs/PHASE3_RESULTS.md). The map and "
+        "building pages in this default mode still show fictional examples."
     )
     columns = st.columns(4)
     for column, label, value in zip(
         columns,
-        ["QC records", "Accepted QC", "Awaiting review", "Real training examples"],
-        [157, 11, 146, 0],
+        ["Palisades DINS records", "Eaton DINS records", "Palisades training buildings",
+         "Eaton zero-shot buildings"],
+        ["12,081", "18,428", "5,469", "11,798"],
         strict=True,
     ):
         column.metric(label, value)
     st.write(
-        "The verified pilot connects pre/post imagery, footprints, official inspection labels, "
-        "structure type and NASA fire context. All 11 accepted QC examples are Eaton "
-        "residences labeled destroyed. Palisades has no fully accepted examples."
+        "Phase 3 trained building-damage classifiers on DINS-labelled Palisades buildings "
+        "(NAIP 2024 pre, Maxar January 2025 post, 224 px crops) with 937.5 m block splits, "
+        "and tested them on held-out Palisades blocks and, zero-shot, on Eaton. Scores measure "
+        "agreement with DINS inspection labels, not verified ground truth."
     )
     st.write(
-        "Scientific model accuracy, calibrated confidence and actual structural loss "
-        "have not been established. Software training checks use generated shapes only."
-    )
-    st.dataframe(
-        pd.DataFrame(
-            {
-                "Event": ["Eaton", "Palisades"],
-                "Records": [50, 107],
-                "Accepted": [11, 0],
-                "Review": [39, 107],
-            }
-        ),
-        hide_index=True,
+        "Calibrated real-model outputs exist only locally (opt-in real-model mode). Actual "
+        "structural loss is not estimated: loss pages use hypothetical assumptions."
     )
 elif page == "Event map":
     st.subheader("Explore the review inventory")
@@ -311,18 +309,30 @@ elif page == "Building inspection":
             "synthetic-app-v1, no trained assessment model."
         )
 elif page == "Model performance":
-    st.subheader("Scientific results: not yet measured")
+    st.subheader("Measured agreement with DINS labels (Phase 3)")
     st.write(
-        "No eligible real classifier training or test set is available. No Eaton or "
-        "Palisades accuracy is reported. Tiny generated-data runs verify software only."
+        "Released models (D025, chosen on Palisades validation only), evaluated once per test "
+        "set; 95% intervals resample 937.5 m blocks. Two January 2025 fires only."
     )
     st.table(
         pd.DataFrame(
             {
-                "Measure": ["LA macro F1", "Severe-damage recall", "Calibration"],
-                "Status": ["Not yet measured"] * 3,
+                "Model / test set": [
+                    "Binary · Palisades spatial test", "Binary · Palisades western edge",
+                    "Binary · Eaton zero-shot (NAIP pre)", "3-class · Palisades spatial test",
+                ],
+                "Macro-F1 [95% CI]": [
+                    "0.984 [0.971, 0.988]", "0.979 [0.963, 0.989]", "0.983 [0.979, 0.986]",
+                    "0.743 [0.708, 0.769]",
+                ],
+                "Destroyed recall": ["0.977", "0.949", "0.978", "0.978"],
             }
         )
+    )
+    st.write(
+        "Paired pre/post models are not better than post-only (pooled difference -0.0003, "
+        "95% CI [-0.005, +0.003]). The damaged class (Affected/Minor/Major) is mostly "
+        "confused with no damage (recall about 0.3)."
     )
 elif page == "Efficiency results":
     st.subheader("Measured architecture cost")
@@ -330,6 +340,20 @@ elif page == "Efficiency results":
         "Random-weight architecture benchmarks on generated inputs measure speed and "
         "memory. They do not measure predictive quality."
     )
+    phase3 = ROOT / "reports/experiments/phase3_efficiency.json"
+    if phase3.exists():
+        rows = json.loads(phase3.read_text())
+        st.caption("Phase 3 trained architectures, RTX 4070, fp16, 224 px (latency only).")
+        st.dataframe(
+            pd.DataFrame(
+                [{"model": name, "params (M)": round(row["params"] / 1e6, 2),
+                  "GPU batch-1 ms": round(row["gpu_batch1_ms_median"], 2),
+                  "GPU img/s (batch 64)": round(row["gpu_throughput_b64"]),
+                  "CPU batch-1 ms": round(row["cpu_batch1_ms_median"], 1)}
+                 for name, row in rows.items() if not name.startswith("_")]
+            ),
+            hide_index=True,
+        )
     path = ROOT / "reports/efficiency/benchmark.csv"
     if path.exists():
         table = pd.read_csv(path)
@@ -348,7 +372,7 @@ elif page == "Efficiency results":
             ],
             hide_index=True,
         )
-    else:
+    elif not phase3.exists():
         st.info("Engineering benchmark has not been run in this checkout.")
 elif page == "Loss-estimation assumptions":
     st.subheader("Illustrative structural-loss sensitivity")
@@ -398,13 +422,18 @@ elif page == "Data sources and licenses":
     st.table(
         pd.DataFrame(
             {
-                "Source": ["Maxar", "DINS", "NOAA / NAIP", "NASA radar", "xBD"],
+                "Source": ["Maxar Open Data", "DINS (CAL FIRE)", "NOAA / NAIP",
+                           "ORNL/FEMA footprints", "Microsoft ML footprints",
+                           "ImageNet weights (torchvision)", "NASA radar", "xBD"],
                 "Current status": [
-                    "Noncommercial; weights unresolved",
-                    "Unresolved",
-                    "Permissive source imagery; joins separate",
+                    "CC BY-NC 4.0: noncommercial research; trained weights NC-encumbered",
+                    "Reuse/derivative/training terms unconfirmed; local research only",
+                    "Public domain source imagery; joins separate",
+                    "CC BY 4.0 with attribution",
+                    "ODbL; fallback footprints only, none redistributed",
+                    "ImageNet terms: noncommercial research",
                     "Downstream unresolved",
-                    "Registration; CC BY-NC-SA; weights unresolved",
+                    "Registration; CC BY-NC-SA; not used",
                 ],
             }
         )
@@ -418,7 +447,7 @@ elif page == "Data sources and licenses":
         "The public demonstration uses only generated shapes. No DINS photos, owner "
         "names, addresses or restricted crops are bundled with the application."
     )
-else:
+elif page == "Responsible use":
     st.subheader("Human review is required")
     st.write(WARNING)
     st.write(
@@ -430,3 +459,5 @@ else:
         "Overhead images can miss interior damage. Timing, shadows, trees, registration, "
         "footprint identity and unequal class/structure coverage can change conclusions."
     )
+else:
+    render_real(page)

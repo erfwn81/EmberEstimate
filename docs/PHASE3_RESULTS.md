@@ -441,3 +441,46 @@ Released checkpoints on each test set (one seed each, evaluated once; 95% block 
 | binary, destroyed recall | 0.977 | 0.949 | 0.978 | 0.980 |
 | 3-class, macro-F1 | 0.743 [0.708, 0.769] | 0.738 [0.681, 0.768] | 0.759 [0.740, 0.777] | 0.775 [0.749, 0.799] |
 | 3-class, destroyed recall | 0.978 | 0.949 | 0.986 | 0.989 |
+
+# Round 5: inference tool, application and illustrative loss (2026-11-05)
+
+**`emberestimate predict`** (`src/ember_estimate/inference.py`) runs the Phase 3 crop pipeline
+on arbitrary inputs: footprints from a GeoJSON or a lon/lat bbox (ORNL/FEMA query), pre/post
+rasters from paths or HTTPS URLs, 937.5 m tiles at 0.305 m, label-free stable mask, block
+coarse alignment applied to pre, block histogram matching, 224 px crops, and the frozen model
+with its validation temperature (PyTorch or ONNX Runtime). Output is EPSG:4326 GeoJSON with
+P(destroyed) or class probabilities, class, calibrated confidence and flags (low confidence
+< 0.8, missing/fallback footprint, accessory/small structure, georeference fallback, large
+shift > 15 m, nodata > 20%). Only an identifier, structure type and footprint source are copied
+from the input. Covered by `tests/test_inference.py` (synthetic rasters and a tiny model;
+input address/owner fields are dropped; ONNX and PyTorch agree to < 1e-5).
+
+**Equivalence and throughput.** On the densest Palisades block (1,301 buildings, NAIP pre and
+Maxar post GeoTIFFs), `predict` on the raw rasters reproduces the frozen-crop predictions
+exactly (100% class agreement, median |Δp| 0.0000). End to end, including raster windowing,
+resampling, alignment and cropping: **266 buildings/s on the RTX 4070** (model 0.9 s of 4.9 s),
+117 buildings/s on CPU with PyTorch and 195 buildings/s on CPU with ONNX Runtime (4 threads).
+
+**All records.** The final binary and 3-class models were run over every Palisades (12,081) and
+Eaton (18,205) record (local GeoJSON + block summaries under `outputs/phase3/predictions/`).
+Over tier_A + tier_B buildings, predicted destroyed vs DINS destroyed: Eaton (out of sample)
+5,839 vs 5,899 (−1.0%; expected count from probabilities 5,838); Palisades 5,182 vs 5,210 (this
+includes training buildings and is not an out-of-sample estimate).
+
+**Application.** Real-model pages are opt-in (`EMBER_REAL_MODEL=1`), refuse to render unless
+Streamlit is bound to a loopback address (tested), and provide a predictions map, building
+inspector (pre/post/mask, probability, DINS label, flags), error and audit galleries, and the
+measured tables. The default remains the synthetic demonstration; its overview, performance,
+efficiency and sources pages now state the measured Phase 3 aggregates. All 12 pages were
+checked in a browser (screenshots local, `outputs/screenshots/phase3/`). Two bugs found in the
+check were fixed: the map dropped MultiPolygon centroids and pydeck failed on dict-valued
+columns.
+
+**Illustrative loss (not actual losses).** 3-class probabilities × the documented hypothetical
+ratio table collapsed to three classes (`configs/loss/illustrative_3class.json`), one
+hypothetical cost interval ($300k / $500k / $800k) for every building, probability radius 0.1.
+Palisades tier_A + tier_B (9,567 buildings): central $2.60 B, scenario envelope $0.69–5.64 B;
+Eaton (11,798): central $3.02 B, envelope $0.79–6.77 B; block-level envelopes are in
+`outputs/phase3/loss/illustrative_loss.json`. These are scenario envelopes for method
+demonstration only: no building value, floor area, construction type or real ratio is observed,
+and they are not insurance, appraisal or actual loss figures.
