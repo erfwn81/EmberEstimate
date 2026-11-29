@@ -1,0 +1,477 @@
+[
+  {
+    "number": 1,
+    "stem": "01_Cohen_2000_Home_Ignitability",
+    "title": "Preventing disaster: Home ignitability in the wildland-urban interface",
+    "authors": "Cohen",
+    "year": 2000,
+    "source_url": "https://research.fs.usda.gov/treesearch/4688",
+    "version": "published article",
+    "requested_on": "2026-11-29",
+    "filename": "01_Cohen_2000_Home_Ignitability.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://research.fs.usda.gov/download/treesearch/4688.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://research.fs.usda.gov/download/treesearch/4688.pdf",
+    "final_url": "https://research.fs.usda.gov/download/treesearch/4688.pdf",
+    "bytes": 565769,
+    "sha256": "5a8f10147c8026b37906d9716359542afd6cd590c6069ab4984a487cdedca462",
+    "pages": 7,
+    "text_extracted": true,
+    "priority": "Start here",
+    "stage": "Before / physical foundations",
+    "summary_anchor": "paper-01"
+  },
+  {
+    "number": 2,
+    "stem": "02_Young_2025_Neighborhoods_as_Fuel",
+    "title": "Modeling Neighborhoods as Fuel for Wildfire: A Review",
+    "authors": "Young et al.",
+    "year": 2025,
+    "source_url": "https://doi.org/10.1007/s10694-025-01773-3",
+    "version": "published review",
+    "requested_on": "2026-11-29",
+    "filename": "02_Young_2025_Neighborhoods_as_Fuel.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://link.springer.com/content/pdf/10.1007/s10694-025-01773-3.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://link.springer.com/content/pdf/10.1007/s10694-025-01773-3.pdf",
+    "final_url": "https://link.springer.com/content/pdf/10.1007/s10694-025-01773-3.pdf",
+    "bytes": 1426582,
+    "sha256": "b1973ff5e35de7d2e3876fa91a67d01ab38fa58d9f0c19538c4c6f253d33ef91",
+    "pages": 23,
+    "text_extracted": true,
+    "redirect_note": "Transient publisher cookie-error query removed; file contents passed PDF validation.",
+    "priority": "Read first",
+    "stage": "Before / connection to spread models",
+    "summary_anchor": "paper-02"
+  },
+  {
+    "number": 3,
+    "stem": "03_Wang_2026_WUI_CAST",
+    "title": "WUI-CAST: Real-Time Forecast Updating for Partially Observed Wildland-Urban Interface Fires",
+    "authors": "Wang, Wang and Zhou",
+    "year": 2026,
+    "source_url": "https://arxiv.org/abs/2610.24553",
+    "version": "arXiv preprint v1",
+    "requested_on": "2026-11-29",
+    "filename": "03_Wang_2026_WUI_CAST.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://arxiv.org/pdf/2610.24553v1",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2610.24553v1",
+    "final_url": "https://arxiv.org/pdf/2610.24553v1",
+    "bytes": 19894980,
+    "sha256": "ccdbf422731898cd719de5df876151ba525d07dd4d28a8d8a91ef55d197e3b76",
+    "pages": 22,
+    "text_extracted": true,
+    "priority": "Highest relevance to the professor's objective",
+    "stage": "During / closest forecasting work",
+    "summary_anchor": "paper-03"
+  },
+  {
+    "number": 4,
+    "stem": "04_Zamanialaei_2025_California_Structure_Risk",
+    "title": "Fire risk to structures in California’s Wildland-Urban Interface",
+    "authors": "Zamanialaei et al.",
+    "year": 2025,
+    "source_url": "https://doi.org/10.1038/s41467-025-63386-2",
+    "version": "published article",
+    "requested_on": "2026-11-29",
+    "filename": "04_Zamanialaei_2025_California_Structure_Risk.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://www.nature.com/articles/s41467-025-63386-2.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://www.nature.com/articles/s41467-025-63386-2.pdf",
+    "final_url": "https://www.nature.com/articles/s41467-025-63386-2.pdf",
+    "bytes": 2444059,
+    "sha256": "88d75c62c92b0091d6d1a815c49d3084764f57d23c735c6fb52265e4244ecbc3",
+    "pages": 13,
+    "text_extracted": true,
+    "redirect_note": "Transient publisher cookie-error query removed; file contents passed PDF validation.",
+    "priority": "Read first; useful baseline",
+    "stage": "Before / exposure and vulnerability",
+    "summary_anchor": "paper-04"
+  },
+  {
+    "number": 5,
+    "stem": "05_Farajpoor_2026_Palisades_GeoAI",
+    "title": "Explainable GeoAI for urban wildfire structure loss: vegetation and built environment in the 2025 Palisades Fire",
+    "authors": "Farajpoor and Narimani",
+    "year": 2026,
+    "source_url": "https://doi.org/10.3389/frsus.2026.1975724",
+    "version": "published article; arXiv fallback explicitly identified if used",
+    "requested_on": "2026-11-29",
+    "filename": "05_Farajpoor_2026_Palisades_GeoAI.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://www.frontiersin.org/journals/sustainability/articles/10.3389/frsus.2026.1975724/pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://www.frontiersin.org/journals/sustainability/articles/10.3389/frsus.2026.1975724/pdf",
+    "final_url": "https://www.frontiersin.org/journals/sustainability/articles/10.3389/frsus.2026.1975724/pdf",
+    "bytes": 7052554,
+    "sha256": "d83892426bd08fde650ed2c8212488ef2b049793f77f9ad402f911d85eae56a0",
+    "pages": 21,
+    "text_extracted": true,
+    "priority": "Read first; easiest replication candidate",
+    "stage": "Before / practical Palisades baseline",
+    "summary_anchor": "paper-05"
+  },
+  {
+    "number": 6,
+    "stem": "06_Maranghides_2021_Camp_Fire_Timeline",
+    "title": "A Case Study of the Camp Fire - Fire Progression Timeline",
+    "authors": "Maranghides et al.",
+    "year": 2021,
+    "source_url": "https://doi.org/10.6028/NIST.TN.2135",
+    "version": "NIST Technical Note 2135",
+    "requested_on": "2026-11-29",
+    "filename": "06_Maranghides_2021_Camp_Fire_Timeline.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+    "final_url": "https://nvlpubs.nist.gov/nistpubs/TechnicalNotes/NIST.TN.2135.pdf",
+    "bytes": 75094536,
+    "sha256": "c9d692047c570a47a5fba7100ca5e2cfd6b5ce3af6caa81d660e45dc8de9dae1",
+    "pages": 421,
+    "text_extracted": true,
+    "priority": "Read selected sections first",
+    "stage": "During / historical timing evidence",
+    "summary_anchor": "paper-06"
+  },
+  {
+    "number": 7,
+    "stem": "07_Roberts_2017_Spatial_Temporal_Validation",
+    "title": "Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure",
+    "authors": "Roberts et al.",
+    "year": 2017,
+    "source_url": "https://doi.org/10.1111/ecog.02881",
+    "version": "author-hosted full text",
+    "requested_on": "2026-11-29",
+    "filename": "07_Roberts_2017_Spatial_Temporal_Validation.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://www.biom.uni-freiburg.de/mitarbeiter/dormann/roberts-et-al-2017-ecography.pdf/at_download/file",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://www.biom.uni-freiburg.de/mitarbeiter/dormann/roberts-et-al-2017-ecography.pdf/at_download/file",
+    "final_url": "https://www.biom.uni-freiburg.de/mitarbeiter/dormann/roberts-et-al-2017-ecography.pdf/at_download/file",
+    "bytes": 811805,
+    "sha256": "77f836a01a52fbca9ab5a6b8b4292121d8d896b04eb66fbf351358fec208c1f4",
+    "pages": 17,
+    "text_extracted": true,
+    "priority": "Read before experiments",
+    "stage": "All stages / trustworthy evaluation",
+    "summary_anchor": "paper-07"
+  },
+  {
+    "number": 8,
+    "stem": "08_Syphard_Keeley_2019_Structure_Loss_Factors",
+    "title": "Factors Associated with Structure Loss in the 2013-2018 California Wildfires",
+    "authors": "Syphard and Keeley",
+    "year": 2019,
+    "source_url": "https://doi.org/10.3390/fire2030049",
+    "version": "published article",
+    "requested_on": "2026-11-29",
+    "filename": "08_Syphard_Keeley_2019_Structure_Loss_Factors.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://www.mdpi.com/2571-6255/2/3/49/pdf",
+        "status": "failed",
+        "reason": "HTTP Error 403: Forbidden"
+      },
+      {
+        "url": "https://mdpi-res.com/d_attachment/fire/fire-02-00049/article_deploy/fire-02-00049.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://mdpi-res.com/d_attachment/fire/fire-02-00049/article_deploy/fire-02-00049.pdf",
+    "final_url": "https://mdpi-res.com/d_attachment/fire/fire-02-00049/article_deploy/fire-02-00049.pdf",
+    "bytes": 1176779,
+    "sha256": "ff24d0fd920ae3257a4d8594ab38f57a6df782069e75c1953436b1ab51c84821",
+    "pages": 15,
+    "text_extracted": true,
+    "priority": "Read first",
+    "stage": "Before / house characteristics and inspection bias",
+    "summary_anchor": "paper-08"
+  },
+  {
+    "number": 9,
+    "stem": "09_Syphard_2012_Housing_Arrangement",
+    "title": "Housing Arrangement and Location Determine the Likelihood of Housing Loss Due to Wildfire",
+    "authors": "Syphard et al.",
+    "year": 2012,
+    "source_url": "https://doi.org/10.1371/journal.pone.0033954",
+    "version": "published article",
+    "requested_on": "2026-11-29",
+    "filename": "09_Syphard_2012_Housing_Arrangement.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0033954&type=printable",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0033954&type=printable",
+    "final_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0033954&type=printable",
+    "bytes": 814392,
+    "sha256": "02a6d1200d40280b015333a0ba88b8ab3191e5b173a44ceafbb2b60d9ecfa151",
+    "pages": 13,
+    "text_extracted": true,
+    "priority": "Second pass",
+    "stage": "Before / neighborhood and location features",
+    "summary_anchor": "paper-09"
+  },
+  {
+    "number": 10,
+    "stem": "10_Finney_1998_2004_FARSITE",
+    "title": "FARSITE: Fire Area Simulator-model development and evaluation",
+    "authors": "Finney",
+    "year": 1998,
+    "source_url": "https://doi.org/10.2737/RMRS-RP-4",
+    "version": "USDA research paper, revised 2004",
+    "requested_on": "2026-11-29",
+    "filename": "10_Finney_1998_2004_FARSITE.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://research.fs.usda.gov/download/treesearch/4617.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://research.fs.usda.gov/download/treesearch/4617.pdf",
+    "final_url": "https://research.fs.usda.gov/download/treesearch/4617.pdf",
+    "bytes": 1620293,
+    "sha256": "7b367c4348b0c6c5773af440d415872ebf7a24e6ef4a79c25317c6dc54e8a935",
+    "pages": 52,
+    "text_extracted": true,
+    "priority": "Second pass; optional implementation later",
+    "stage": "During / spread-model foundations",
+    "summary_anchor": "paper-10"
+  },
+  {
+    "number": 11,
+    "stem": "11_Mandel_2011_WRF_SFIRE",
+    "title": "Coupled atmosphere-wildland fire modeling with WRF 3.3 and SFIRE 2011",
+    "authors": "Mandel, Beezley and Kochanski",
+    "year": 2011,
+    "source_url": "https://doi.org/10.5194/gmd-4-591-2011",
+    "version": "published article",
+    "requested_on": "2026-11-29",
+    "filename": "11_Mandel_2011_WRF_SFIRE.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://gmd.copernicus.org/articles/4/591/2011/gmd-4-591-2011.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://gmd.copernicus.org/articles/4/591/2011/gmd-4-591-2011.pdf",
+    "final_url": "https://gmd.copernicus.org/articles/4/591/2011/gmd-4-591-2011.pdf",
+    "bytes": 2203622,
+    "sha256": "b563aee207650d3d4326405b06704797cdb0206ef81c4839139d8962cffd1e01",
+    "pages": 20,
+    "text_extracted": true,
+    "priority": "Second pass; physical-model background",
+    "stage": "During / coupled atmosphere and fire",
+    "summary_anchor": "paper-11"
+  },
+  {
+    "number": 12,
+    "stem": "12_Shi_2025_Fire_EnSF_Preprint",
+    "title": "Fire-EnSF: Wildfire Spread Data Assimilation using Ensemble Score Filter",
+    "authors": "Shi, Wang and Liu",
+    "year": 2025,
+    "source_url": "https://arxiv.org/abs/2510.15954",
+    "version": "arXiv preprint v1; journal version has a different title",
+    "requested_on": "2026-11-29",
+    "filename": "12_Shi_2025_Fire_EnSF_Preprint.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://arxiv.org/pdf/2510.15954v1",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2510.15954v1",
+    "final_url": "https://arxiv.org/pdf/2510.15954v1",
+    "bytes": 19496512,
+    "sha256": "92c5d39aa0574662d4db2992e97e73b7949caace6797e6244355c4fba7a68e1c",
+    "pages": 28,
+    "text_extracted": true,
+    "priority": "Second pass; optional update method",
+    "stage": "During / updating spread forecasts",
+    "summary_anchor": "paper-12"
+  },
+  {
+    "number": 13,
+    "stem": "13_Gupta_2019_xBD_Dataset",
+    "title": "xBD: A Dataset for Assessing Building Damage from Satellite Imagery",
+    "authors": "Gupta et al.",
+    "year": 2019,
+    "source_url": "https://arxiv.org/abs/1911.09296",
+    "version": "arXiv preprint v1, 21 November 2019",
+    "requested_on": "2026-11-29",
+    "filename": "13_Gupta_2019_xBD_Dataset.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://arxiv.org/pdf/1911.09296",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1911.09296",
+    "final_url": "https://arxiv.org/pdf/1911.09296",
+    "bytes": 8080104,
+    "sha256": "b55bf1a19309dc23b3f0b3aa5ccd57a5e32faabc3988bef8d47f62016d70da32",
+    "pages": 9,
+    "text_extracted": true,
+    "priority": "Second pass; supports the assessment branch",
+    "stage": "After / imagery dataset and labels",
+    "summary_anchor": "paper-13"
+  },
+  {
+    "number": 14,
+    "stem": "14_Galanis_2021_DamageMap",
+    "title": "DamageMap: A post-wildfire damaged buildings classifier",
+    "authors": "Galanis et al.",
+    "year": 2021,
+    "source_url": "https://doi.org/10.1016/j.ijdrr.2021.102540",
+    "version": "published article citation; no local full-text copy",
+    "requested_on": "2026-11-29",
+    "filename": "14_Galanis_2021_DamageMap.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://www.sciencedirect.com/science/article/pii/S221242092100501X/pdfft?isDTMRedir=true&download=true",
+        "status": "failed",
+        "reason": "HTTP Error 403: Forbidden"
+      },
+      {
+        "url": "https://www.preventionweb.net/media/73761",
+        "status": "failed",
+        "reason": "HTTP Error 403: Forbidden while checking the download page"
+      },
+      {
+        "url": "https://www.preventionweb.net/media/73761/download",
+        "status": "failed",
+        "reason": "Not PDF content (text/html; charset=utf-8, 5955 bytes)"
+      },
+      {
+        "url": "https://www.researchgate.net/profile/Geoffrey-Fricker-2/publication/354201178_DamageMap_A_post-wildfire_damaged_buildings_classifier/links/61386682637a811d6d5877a7/DamageMap-A-post-wildfire-damaged-buildings-classifier.pdf",
+        "status": "failed",
+        "reason": "HTTP Error 403: Forbidden"
+      },
+      {
+        "url": "https://www.researchgate.net/profile/Geoffrey-Fricker-2/publication/354201178_DamageMap_A_post-wildfire_damaged_buildings_classifier/links/61386620cf1e892b691a6e5a/DamageMap-A-post-wildfire-damaged-buildings-classifier.pdf",
+        "status": "failed",
+        "reason": "HTTP Error 403: Forbidden"
+      },
+      {
+        "url": "https://api.elsevier.com/content/article/pii/S221242092100501X?httpAccept=application/pdf",
+        "status": "failed",
+        "reason": "HTTP Error 406: Not Acceptable"
+      }
+    ],
+    "status": "not_downloaded",
+    "priority": "Second pass; supports the assessment branch",
+    "stage": "After / observed damage classification",
+    "summary_anchor": "paper-14"
+  },
+  {
+    "number": 15,
+    "stem": "15_Guo_2017_Probability_Calibration",
+    "title": "On Calibration of Modern Neural Networks",
+    "authors": "Guo et al.",
+    "year": 2017,
+    "source_url": "https://proceedings.mlr.press/v70/guo17a.html",
+    "version": "published conference paper",
+    "requested_on": "2026-11-29",
+    "filename": "15_Guo_2017_Probability_Calibration.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://proceedings.mlr.press/v70/guo17a/guo17a.pdf",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://proceedings.mlr.press/v70/guo17a/guo17a.pdf",
+    "final_url": "https://proceedings.mlr.press/v70/guo17a/guo17a.pdf",
+    "bytes": 828420,
+    "sha256": "df7c93f97204f8a3c2b10f6d5bf5265baac25f00c1ae3b473a3e1dbc102dacb2",
+    "pages": 10,
+    "text_extracted": true,
+    "priority": "Read before reporting risk percentages",
+    "stage": "All stages / reliable probability estimates",
+    "summary_anchor": "paper-15"
+  },
+  {
+    "number": 16,
+    "stem": "16_Jain_2020_Wildfire_Machine_Learning_Review",
+    "title": "A review of machine learning applications in wildfire science and management",
+    "authors": "Jain et al.",
+    "year": 2020,
+    "source_url": "https://doi.org/10.1139/er-2020-0019",
+    "version": "author preprint v2, 19 August 2020, of the published review",
+    "requested_on": "2026-11-29",
+    "filename": "16_Jain_2020_Wildfire_Machine_Learning_Review.pdf",
+    "summary_file": "READING_GUIDE.md",
+    "attempts": [
+      {
+        "url": "https://arxiv.org/pdf/2003.00646",
+        "status": "downloaded"
+      }
+    ],
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2003.00646",
+    "final_url": "https://arxiv.org/pdf/2003.00646",
+    "bytes": 2720708,
+    "sha256": "3c5e15f2fb538772b7a751af0203ed9384f3d3374fc03ca3657ddb4814c67d65",
+    "pages": 83,
+    "text_extracted": true,
+    "priority": "Skim early; return for references",
+    "stage": "Before, during and after / broad orientation",
+    "summary_anchor": "paper-16"
+  }
+]

@@ -66,6 +66,9 @@ reads. Data, private information, rasters and checkpoints must stay out of Git.
 
 ## Documentation
 
+- [Wildfire forecasting research roadmap](docs/RESEARCH_ROADMAP_2026-11-29.md)
+- [Paper index and reading guide](<papers to read/README.md>)
+
 - [Project status and exact continuation steps](docs/PROJECT_STATUS.md)
 - [Source inventory](docs/DATA_SOURCE_INVENTORY.md) and [license register](docs/DATA_LICENSES.md)
 - [Feasibility report](docs/FEASIBILITY_REPORT.md) and [label crosswalk](docs/LABEL_CROSSWALK.md)
