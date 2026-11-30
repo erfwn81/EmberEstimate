@@ -4,17 +4,20 @@ Prepared 29 November 2026. This guide covers all 16 readings in the research roa
 There are 15 verified local PDFs (144.2 MB total). Paper 14 has an online link
 and summary, but its PDF download was blocked by the source sites.
 
-**Reading on GitHub:** use each entry's Original source link. The PDFs are local
-reading copies; Open local PDF links work only in the local project folder.
+**Reading on GitHub:** use each entry's Original source link for the articles. Source-paper
+PDFs are local reading copies; Open local PDF links work only in the local project folder.
+The [combined PDF study guide](../output/pdf/EmberEstimate_Five_Paper_Study_Guide.pdf) is
+included in the repository.
 
 Each entry explains the idea, its relevance to EmberEstimate, what to focus on, and a
 limitation to keep in mind. These are brief orientation notes, not reproductions or
 independent validations of the papers. For downloaded papers, titles, abstracts and
 relevant methods/figures were inspected; not every page of every paper was read.
 
-Start with **01, 02, 03, 04 and 05**, then read **06 and 07** before designing experiments.
-Read **15** before reporting risk percentages. For the long NIST report, use the selected
-sections below instead of starting at page one and reading to the end.
+**Current shortlist:** read **05 → 04 → 03** closely and use **02 and 07** for selected
+sections. See [the focused five-paper guide](<Focus - 5 papers/README.md>) for the selection
+rationale and comparison of all 15 downloaded readings. The remaining papers are references
+for later, with their detailed notes retained below.
 
 Keep three questions separate: pre-fire susceptibility, forecasts made during the incident,
 and assessment after the fire. Our proposed core is the second. Read each paper asking:
@@ -28,7 +31,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](01_Cohen_2000_Home_Ignitability.pdf) | [Original source](https://research.fs.usda.gov/treesearch/4688)
 
-**Reading priority:** Start here. **Version:** published article.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** published article.
 
 **Simple summary:** A home can survive a nearby wildfire depending on how easily the building and its immediate surroundings ignite. The paper uses physical reasoning, experiments and fire observations to explain why large flames nearby do not alone determine the outcome.
 
@@ -50,7 +53,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](02_Young_2025_Neighborhoods_as_Fuel.pdf) | [Original source](https://doi.org/10.1007/s10694-025-01773-3)
 
-**Reading priority:** Read first. **Version:** published review.
+**Reading priority:** Supporting paper - selected sections only. **Version:** published review.
 
 **Simple summary:** This review compares features associated with home loss, home-vulnerability assessments and models that simulate fire moving through neighborhoods. It finds that these approaches do not consistently represent the same building characteristics, and that important data remain difficult to measure at scale.
 
@@ -72,7 +75,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](03_Wang_2026_WUI_CAST.pdf) | [Original source](https://arxiv.org/abs/2610.24553)
 
-**Reading priority:** Highest relevance to the professor's objective. **Version:** arXiv preprint v1.
+**Reading priority:** Core paper - read closely. **Version:** arXiv preprint v1.
 
 **Simple summary:** WUI-CAST represents buildings in changing fire states and updates their probabilities as sparse reports arrive. A retrospective Camp Fire demonstration compares forecasts with and without these updates. Its affected-building probability includes ignition and burning states, so it is different from a probability of eventual destruction.
 
@@ -94,7 +97,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](04_Zamanialaei_2025_California_Structure_Risk.pdf) | [Original source](https://doi.org/10.1038/s41467-025-63386-2)
 
-**Reading priority:** Read first; useful baseline. **Version:** published article.
+**Reading priority:** Core paper - read closely. **Version:** published article.
 
 **Simple summary:** The authors combine structure characteristics, spacing and reconstructed fire exposure across five California fires to model structure survival. The study illustrates why building vulnerability and the intensity of flame or ember exposure should be considered together.
 
@@ -116,7 +119,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](05_Farajpoor_2026_Palisades_GeoAI.pdf) | [Original source](https://doi.org/10.3389/frsus.2026.1975724)
 
-**Reading priority:** Read first; easiest replication candidate. **Version:** published article; arXiv fallback explicitly identified if used.
+**Reading priority:** Core paper - read closely. **Version:** published article; arXiv fallback explicitly identified if used.
 
 **Simple summary:** This Palisades study uses pre-fire environmental and built-environment features with logistic regression and XGBoost. Its comparison of random and spatial validation is especially useful: reported XGBoost ROC-AUC drops from about 0.92 to 0.75 when using spatial blocks.
 
@@ -138,7 +141,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](06_Maranghides_2021_Camp_Fire_Timeline.pdf) | [Original source](https://doi.org/10.6028/NIST.TN.2135)
 
-**Reading priority:** Read selected sections first. **Version:** NIST Technical Note 2135.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** NIST Technical Note 2135.
 
 **Simple summary:** NIST reconstructs the Camp Fire's progression using interviews, imagery and other incident evidence. The report shows how spotting and multiple advancing fire pathways affected communities, and explains uncertainty in the underlying observations.
 
@@ -160,7 +163,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](07_Roberts_2017_Spatial_Temporal_Validation.pdf) | [Original source](https://doi.org/10.1111/ecog.02881)
 
-**Reading priority:** Read before experiments. **Version:** author-hosted full text.
+**Reading priority:** Supporting paper - selected sections only. **Version:** author-hosted full text.
 
 **Simple summary:** Ordinary random train/test splits can give misleading error estimates when observations share space, time or a group. The paper explains how validation should match the setting in which a model will later be used.
 
@@ -182,7 +185,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](08_Syphard_Keeley_2019_Structure_Loss_Factors.pdf) | [Original source](https://doi.org/10.3390/fire2030049)
 
-**Reading priority:** Read first. **Version:** published article.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** published article.
 
 **Simple summary:** This study examines California inspection records to compare survived and destroyed structures and their recorded characteristics. Features related to ember entry, such as eaves and vents, help explain why the condition of a building matters alongside its surroundings.
 
@@ -204,7 +207,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](09_Syphard_2012_Housing_Arrangement.pdf) | [Original source](https://doi.org/10.1371/journal.pone.0033954)
 
-**Reading priority:** Second pass. **Version:** published article.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** published article.
 
 **Simple summary:** The paper studies how the arrangement and location of housing relate to wildfire loss in two southern California regions. It considers housing patterns together with landscape and environmental conditions, showing why a house should not be modeled in isolation.
 
@@ -226,7 +229,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](10_Finney_1998_2004_FARSITE.pdf) | [Original source](https://doi.org/10.2737/RMRS-RP-4)
 
-**Reading priority:** Second pass; optional implementation later. **Version:** USDA research paper, revised 2004.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** USDA research paper, revised 2004.
 
 **Simple summary:** FARSITE simulates fire growth using fuels, terrain and weather, with representations of processes such as surface spread, crown fire and spotting. The report explains the model's components, assumptions and behavior in test conditions.
 
@@ -248,7 +251,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](11_Mandel_2011_WRF_SFIRE.pdf) | [Original source](https://doi.org/10.5194/gmd-4-591-2011)
 
-**Reading priority:** Second pass; physical-model background. **Version:** published article.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** published article.
 
 **Simple summary:** WRF-SFIRE couples a weather model and a fire-spread model: wind influences the fire, while heat and moisture released by the fire influence the atmosphere. The paper describes the physical representation, numerical approach and implementation.
 
@@ -270,7 +273,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](12_Shi_2025_Fire_EnSF_Preprint.pdf) | [Original source](https://arxiv.org/abs/2510.15954)
 
-**Reading priority:** Second pass; optional update method. **Version:** arXiv preprint v1; journal version has a different title.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** arXiv preprint v1; journal version has a different title.
 
 **Simple summary:** Fire-EnSF combines FARSITE predictions with fire-boundary observations using an ensemble filtering method. The aim is to correct evolving perimeter forecasts as observations arrive, rather than let an initial simulation run without correction.
 
@@ -292,7 +295,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 [Open local PDF](13_Gupta_2019_xBD_Dataset.pdf) | [Original source](https://arxiv.org/abs/1911.09296)
 
-**Reading priority:** Second pass; supports the assessment branch. **Version:** arXiv preprint v1, 21 November 2019.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** arXiv preprint v1, 21 November 2019.
 
 **Simple summary:** xBD provides paired disaster imagery, building polygons and a four-level damage scale across multiple disaster types. The paper describes collection, annotation, alignment issues, class imbalance and baseline damage-classification models.
 
@@ -314,7 +317,7 @@ and assessment after the fire. Our proposed core is the second. Read each paper 
 
 **PDF not downloaded** | [Original source](https://doi.org/10.1016/j.ijdrr.2021.102540)
 
-**Reading priority:** Second pass; supports the assessment branch. **Version:** author-uploaded journal pre-proof if ResearchGate is used; inspect front matter.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** author-uploaded journal pre-proof if ResearchGate is used; inspect front matter.
 
 **Simple summary:** DamageMap classifies a building as damaged or undamaged from post-fire imagery, separating the classification task from locating the building. It is intended to speed assessment after a wildfire rather than forecast which house will burn next.
 
@@ -338,7 +341,7 @@ Public reading routes: [author page](https://krishnakrao.github.io/publication/d
 
 [Open local PDF](15_Guo_2017_Probability_Calibration.pdf) | [Original source](https://proceedings.mlr.press/v70/guo17a.html)
 
-**Reading priority:** Read before reporting risk percentages. **Version:** published conference paper.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** published conference paper.
 
 **Simple summary:** A model can classify well while being too confident about its answers. This paper studies that gap and compares methods for adjusting neural-network confidence, including temperature scaling.
 
@@ -360,7 +363,7 @@ Public reading routes: [author page](https://krishnakrao.github.io/publication/d
 
 [Open local PDF](16_Jain_2020_Wildfire_Machine_Learning_Review.pdf) | [Original source](https://doi.org/10.1139/er-2020-0019)
 
-**Reading priority:** Skim early; return for references. **Version:** author preprint v2, 19 August 2020, of the published review.
+**Reading priority:** Reference for later - outside the current shortlist. **Version:** author preprint v2, 19 August 2020, of the published review.
 
 **Simple summary:** This review maps machine learning across wildfire detection, fuels, weather, occurrence, spread, effects and management. It discusses common methods and challenges involving data, interpretation and generalization.
 
@@ -383,7 +386,7 @@ Write four sentences in your research notebook:
 3. One idea we could test in EmberEstimate is ______.
 4. One limitation our evaluation must address is ______.
 
-After the first eight papers, bring a one-page proposal to Professor Homayoun: target,
+After the three core papers, bring a one-page proposal to Professor Homayoun: target,
 available timing evidence, development/test fires, simplest baseline and intended contribution.
 If ignition timing is unavailable, an eventual-destruction forecast is a more defensible
 starting point than claiming ignition within the next few hours.

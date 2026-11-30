@@ -1,7 +1,12 @@
 # Papers to read
 
-**Start with [READING_GUIDE.md](READING_GUIDE.md).** It contains a simple summary of every
-paper, how it relates to EmberEstimate, and specific points to focus on while reading.
+**Start with [the five-paper shortlist](<Focus - 5 papers/README.md>): three core papers
+and two focused readings.** The selected PDFs are together in `Focus - 5 papers/`.
+
+The [full reading guide](READING_GUIDE.md) remains the reference for the complete collection.
+
+For a single reading document, use the [20-page PDF study guide](../output/pdf/EmberEstimate_Five_Paper_Study_Guide.pdf)
+covering the five selected papers in detail.
 
 Downloaded on 29 November 2026: **15 of 16 full-text PDFs**, 144.2 MB total.
 Each PDF was checked with `pdfinfo`, text extraction and a first-page preview. The numbers
@@ -29,9 +34,8 @@ copies; local PDF links work in the project folder, not on GitHub.
 | 15 | Probability calibration (2017) | [Source](https://proceedings.mlr.press/v70/guo17a.html) | [PDF, 10 pages](15_Guo_2017_Probability_Calibration.pdf) | [Reading notes](READING_GUIDE.md#paper-15) |
 | 16 | Wildfire machine-learning review (2020) | [Source](https://doi.org/10.1139/er-2020-0019) | [PDF, 83 pages](16_Jain_2020_Wildfire_Machine_Learning_Review.pdf) | [Reading notes](READING_GUIDE.md#paper-16) |
 
-Recommended first pass: **01 → 02 → 03 → 04 → 05 → selected parts of 06 → 07 → 08**.
-Read 15 before interpreting model scores as risk percentages. Papers 10–12 are background
-for later physical-model work; 13–14 support post-fire assessment.
+Current reading order: **05 → 04 → 03** closely, then selected parts of **02 and 07**.
+The earlier broad reading order is superseded by the [shortlist](<Focus - 5 papers/README.md>).
 
 The NIST report is 421 PDF pages; the guide identifies useful sections. WUI-CAST and
 Fire-EnSF are downloaded preprints; versions are labeled. The xBD and Jain papers are

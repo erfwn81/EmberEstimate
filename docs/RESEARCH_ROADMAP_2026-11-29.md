@@ -4,6 +4,10 @@ Prepared 29 November 2026, America/Los_Angeles, following the discussion with Pr
 Homayoun. This is a proposed research direction and reading guide, not an adopted experiment
 protocol or evidence of a working forecasting model.
 
+Reading-priority update: the [five-paper shortlist](<../papers to read/Focus - 5 papers/README.md>)
+supersedes the broad reading order below. It recommends three core papers and two targeted
+supporting readings, with a reasoned comparison of all 15 downloaded full texts.
+
 ## 1. Recommended research question
 
 **During an ongoing wildfire, can information available at the time of a forecast improve

@@ -23,9 +23,10 @@
     "sha256": "5a8f10147c8026b37906d9716359542afd6cd590c6069ab4984a487cdedca462",
     "pages": 7,
     "text_extracted": true,
-    "priority": "Start here",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "Before / physical foundations",
-    "summary_anchor": "paper-01"
+    "summary_anchor": "paper-01",
+    "shortlist_read_order": null
   },
   {
     "number": 2,
@@ -52,9 +53,11 @@
     "pages": 23,
     "text_extracted": true,
     "redirect_note": "Transient publisher cookie-error query removed; file contents passed PDF validation.",
-    "priority": "Read first",
+    "priority": "Supporting paper - selected sections only",
     "stage": "Before / connection to spread models",
-    "summary_anchor": "paper-02"
+    "summary_anchor": "paper-02",
+    "shortlist_read_order": 4,
+    "shortlist_copy": "Focus - 5 papers/4_Neighborhoods_Review.pdf"
   },
   {
     "number": 3,
@@ -80,9 +83,11 @@
     "sha256": "ccdbf422731898cd719de5df876151ba525d07dd4d28a8d8a91ef55d197e3b76",
     "pages": 22,
     "text_extracted": true,
-    "priority": "Highest relevance to the professor's objective",
+    "priority": "Core paper - read closely",
     "stage": "During / closest forecasting work",
-    "summary_anchor": "paper-03"
+    "summary_anchor": "paper-03",
+    "shortlist_read_order": 3,
+    "shortlist_copy": "Focus - 5 papers/3_WUI_CAST.pdf"
   },
   {
     "number": 4,
@@ -109,9 +114,11 @@
     "pages": 13,
     "text_extracted": true,
     "redirect_note": "Transient publisher cookie-error query removed; file contents passed PDF validation.",
-    "priority": "Read first; useful baseline",
+    "priority": "Core paper - read closely",
     "stage": "Before / exposure and vulnerability",
-    "summary_anchor": "paper-04"
+    "summary_anchor": "paper-04",
+    "shortlist_read_order": 2,
+    "shortlist_copy": "Focus - 5 papers/2_California_Structure_Risk.pdf"
   },
   {
     "number": 5,
@@ -137,9 +144,11 @@
     "sha256": "d83892426bd08fde650ed2c8212488ef2b049793f77f9ad402f911d85eae56a0",
     "pages": 21,
     "text_extracted": true,
-    "priority": "Read first; easiest replication candidate",
+    "priority": "Core paper - read closely",
     "stage": "Before / practical Palisades baseline",
-    "summary_anchor": "paper-05"
+    "summary_anchor": "paper-05",
+    "shortlist_read_order": 1,
+    "shortlist_copy": "Focus - 5 papers/1_Palisades_GeoAI.pdf"
   },
   {
     "number": 6,
@@ -165,9 +174,10 @@
     "sha256": "c9d692047c570a47a5fba7100ca5e2cfd6b5ce3af6caa81d660e45dc8de9dae1",
     "pages": 421,
     "text_extracted": true,
-    "priority": "Read selected sections first",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "During / historical timing evidence",
-    "summary_anchor": "paper-06"
+    "summary_anchor": "paper-06",
+    "shortlist_read_order": null
   },
   {
     "number": 7,
@@ -193,9 +203,11 @@
     "sha256": "77f836a01a52fbca9ab5a6b8b4292121d8d896b04eb66fbf351358fec208c1f4",
     "pages": 17,
     "text_extracted": true,
-    "priority": "Read before experiments",
+    "priority": "Supporting paper - selected sections only",
     "stage": "All stages / trustworthy evaluation",
-    "summary_anchor": "paper-07"
+    "summary_anchor": "paper-07",
+    "shortlist_read_order": 5,
+    "shortlist_copy": "Focus - 5 papers/5_Validation_Guide.pdf"
   },
   {
     "number": 8,
@@ -226,9 +238,10 @@
     "sha256": "ff24d0fd920ae3257a4d8594ab38f57a6df782069e75c1953436b1ab51c84821",
     "pages": 15,
     "text_extracted": true,
-    "priority": "Read first",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "Before / house characteristics and inspection bias",
-    "summary_anchor": "paper-08"
+    "summary_anchor": "paper-08",
+    "shortlist_read_order": null
   },
   {
     "number": 9,
@@ -254,9 +267,10 @@
     "sha256": "02a6d1200d40280b015333a0ba88b8ab3191e5b173a44ceafbb2b60d9ecfa151",
     "pages": 13,
     "text_extracted": true,
-    "priority": "Second pass",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "Before / neighborhood and location features",
-    "summary_anchor": "paper-09"
+    "summary_anchor": "paper-09",
+    "shortlist_read_order": null
   },
   {
     "number": 10,
@@ -282,9 +296,10 @@
     "sha256": "7b367c4348b0c6c5773af440d415872ebf7a24e6ef4a79c25317c6dc54e8a935",
     "pages": 52,
     "text_extracted": true,
-    "priority": "Second pass; optional implementation later",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "During / spread-model foundations",
-    "summary_anchor": "paper-10"
+    "summary_anchor": "paper-10",
+    "shortlist_read_order": null
   },
   {
     "number": 11,
@@ -310,9 +325,10 @@
     "sha256": "b563aee207650d3d4326405b06704797cdb0206ef81c4839139d8962cffd1e01",
     "pages": 20,
     "text_extracted": true,
-    "priority": "Second pass; physical-model background",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "During / coupled atmosphere and fire",
-    "summary_anchor": "paper-11"
+    "summary_anchor": "paper-11",
+    "shortlist_read_order": null
   },
   {
     "number": 12,
@@ -338,9 +354,10 @@
     "sha256": "92c5d39aa0574662d4db2992e97e73b7949caace6797e6244355c4fba7a68e1c",
     "pages": 28,
     "text_extracted": true,
-    "priority": "Second pass; optional update method",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "During / updating spread forecasts",
-    "summary_anchor": "paper-12"
+    "summary_anchor": "paper-12",
+    "shortlist_read_order": null
   },
   {
     "number": 13,
@@ -366,9 +383,10 @@
     "sha256": "b55bf1a19309dc23b3f0b3aa5ccd57a5e32faabc3988bef8d47f62016d70da32",
     "pages": 9,
     "text_extracted": true,
-    "priority": "Second pass; supports the assessment branch",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "After / imagery dataset and labels",
-    "summary_anchor": "paper-13"
+    "summary_anchor": "paper-13",
+    "shortlist_read_order": null
   },
   {
     "number": 14,
@@ -414,9 +432,10 @@
       }
     ],
     "status": "not_downloaded",
-    "priority": "Second pass; supports the assessment branch",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "After / observed damage classification",
-    "summary_anchor": "paper-14"
+    "summary_anchor": "paper-14",
+    "shortlist_read_order": null
   },
   {
     "number": 15,
@@ -442,9 +461,10 @@
     "sha256": "df7c93f97204f8a3c2b10f6d5bf5265baac25f00c1ae3b473a3e1dbc102dacb2",
     "pages": 10,
     "text_extracted": true,
-    "priority": "Read before reporting risk percentages",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "All stages / reliable probability estimates",
-    "summary_anchor": "paper-15"
+    "summary_anchor": "paper-15",
+    "shortlist_read_order": null
   },
   {
     "number": 16,
@@ -470,8 +490,9 @@
     "sha256": "3c5e15f2fb538772b7a751af0203ed9384f3d3374fc03ca3657ddb4814c67d65",
     "pages": 83,
     "text_extracted": true,
-    "priority": "Skim early; return for references",
+    "priority": "Reference for later - outside the current shortlist",
     "stage": "Before, during and after / broad orientation",
-    "summary_anchor": "paper-16"
+    "summary_anchor": "paper-16",
+    "shortlist_read_order": null
   }
 ]
