@@ -79,7 +79,24 @@ def run_stages(arguments):
     print("\nReports: reports/active_fire/*.json   Write-up: docs/ACTIVE_FIRE_RESULTS.md")
 
 
+def free_port(port: int, tries: int = 20) -> int:
+    """First port from ``port`` upward that nothing is listening on (loopback)."""
+    import socket
+
+    for candidate in range(port, port + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            if probe.connect_ex(("127.0.0.1", candidate)) != 0:
+                return candidate
+    raise SystemExit(f"No free port in {port}-{port + tries - 1}")
+
+
 def serve(arguments):
+    if arguments.serve:
+        port = free_port(arguments.port)
+        if port != arguments.port:
+            print(f"\nPort {arguments.port} is busy (an app may already be running there: "
+                  f"http://127.0.0.1:{arguments.port}). Using {port} instead.", flush=True)
+        arguments.port = port
     app = [sys.executable, "-m", "streamlit", "run", "app.py", "--server.address", "127.0.0.1",
            "--server.port", str(arguments.port), "--browser.gatherUsageStats", "false"]
     if arguments.serve:
