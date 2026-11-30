@@ -353,3 +353,96 @@ latency.
 The choice is consistent with, but not driven by, the test finding that paired inputs give no
 measurable gain. Releases: `outputs/release/final_model/` and `final_model_3class/` (local,
 SHA-256 manifests, ONNX parity check < 1e-4 on 200 test crops).
+
+
+<!-- D027–D032 were recorded in the main checkout as D021–D026 during the reading work;
+renumbered on codex/active-fire-forecasting-app because Phase 3 already uses D021–D026. -->
+
+## D027: Record a proposed active-fire research roadmap without changing experiments
+
+On 2026-11-29 the user requested literature and a roadmap after an advisor discussion.
+RESEARCH_ROADMAP_2026-11-29.md recommends investigating whether time-available dynamic
+exposure improves eventual residential-destruction forecasts across unseen fires. It is a
+proposal: target, timing evidence and event roles still need to be settled before amending
+the preregistered protocol or running real-data experiments. Final inspections alone do
+not support a timed-ignition target. Palisades cannot be both tuned-on development data
+and an untouched final test. Public tabular resources require a separate provenance,
+quality and intended-use audit; they do not clear the frozen image pilot's blockers.
+No external code run, dataset archive acquisition, training, WRF-SFIRE change or push occurs
+in this documentation-only research task. Citation/access limitations are retained in the
+roadmap, including abstract-only verification of WUI-CAST.
+
+## D028: Assemble a local reading collection and distinguish unavailable full text
+
+The user requested papers in a project folder named `papers to read` and simple summaries.
+Download and validate the 15 accessible PDFs, retain sources/versions/SHA-256 hashes and
+failure evidence, and provide summaries/read-focus notes for all 16 roadmap entries.
+DamageMap's checked publisher, UNDRR and author-upload routes returned HTTP access errors;
+retain links and state that its PDF is missing rather than substituting another artifact.
+The WUI-CAST PDF is now accessible: selected methods distinguish newly reported buildings
+from newly ignited buildings and cumulative-report agreement from forecast evaluation.
+Keep reading copies local through folder-level ignore rules. No source dataset/model
+acquisition, real-data experiment, separate WRF-SFIRE modification or GitHub push occurs.
+
+## D029: Publish the requested reading documentation on a dedicated branch
+
+The user's follow-up explicitly authorizes pushing the reading collection to GitHub,
+superseding earlier no-push instructions for this scope. Local main was seven commits
+ahead of origin/main, so publish the requested documentation alone on
+`codex/research-reading-guide-2026-11-29`, based on remote main. Commit
+`3a1761e86563f6fec706bff9aa96299244ee6b16` contains the roadmap, reading guide/index,
+source manifest, local-PDF ignore rules and a root README link. Online source links make
+the index usable without local PDFs. Verified the remote branch hash and unchanged main.
+The downloaded reading copies and seven earlier implementation commits remain local.
+No PR merge or broader release was performed.
+
+## D030: Narrow the immediate reading task to three core and two supporting papers
+
+The user requested analysis of all 15 downloaded papers and a shortlist of five or fewer.
+Prioritize active-fire building-risk relevance, empirical/methodological support, practical
+reuse and distinct contribution to the reading set rather than citation count. Recommend
+close reading of original entries 05, 04 and 03, with selected sections of 02 and 07.
+The focus guide records a selection/defer decision for each of the 15 available full texts;
+DamageMap remains an explicitly unavailable-PDF/source-description case outside that count.
+Retain all originals and add five hash-matched, locally ignored copies in a focused folder.
+Synchronize reading priorities and preserve the distinction between a literature judgment,
+a novelty claim and an adopted experiment protocol. No new GitHub push is part of this task.
+
+## D031: Deliver a single detailed PDF companion for the five-paper shortlist
+
+Interpret the user's follow-up PDF request in the context of the just-selected five
+papers. Deliver a 20-page original study guide, not a concatenation of the source articles,
+with detailed summaries, plain-language methods, findings, limitations, critical reading
+questions and proposed applications. Mark fictional examples and project proposals, retain
+preprint/version distinctions and cite source PDF sections/pages and original DOI links.
+Reported Palisades validation values and WUI-CAST report-based denominators are checked
+against the local full texts. Render and inspect every page via contact sheets and detailed
+views, verify text bounds and navigation, and retain a Markdown companion for editing.
+No model training, scientific performance claim, original-PDF modification or push occurs.
+
+## D032: Publish the study guide and five-paper shortlist on the existing reading branch
+
+On 2026-11-30 the user explicitly requested pushing the PDF and shortlist. Update the
+existing `codex/research-reading-guide-2026-11-29` branch using an isolated clean checkout.
+Publish eight scoped files: root navigation, roadmap priority link, reading index/guide,
+selection manifest, focused shortlist and the PDF/Markdown study-guide pair. The original
+article PDFs remain local. Check the exact PDF hash, 20 pages/bookmarks, links, selection
+order, commit scope and whitespace. Commit `83539064c9c464d5fe07e95132dd2ff43050793b`
+was pushed and verified against the remote ref. Main and the separate Phase 3 worktree
+are untouched. No merge or broader implementation release is inferred from this request.
+
+## D033: Start the active-fire branch from Phase 3 with a staged, gated plan
+
+On 2026-11-30 the user asked to start the advisor-suggested active-fire work on a new branch.
+`codex/active-fire-forecasting-app` is based on `phase3-palisades-dataset` (`2afaeb9`); the
+eight documentation files of `codex/research-reading-guide-2026-11-29` are brought in by
+per-file checkout because that branch is based on the old `origin/main` and must never be
+merged. The reading decisions are renumbered D027–D032 (Phase 3 holds D021–D026). Target:
+eventual DINS destruction given information available at forecast time *t*, scored only on
+buildings outside the fire area known at *t*; building ignition time is not a target because
+no building-level timing exists for Palisades or Eaton. Work proceeds in gated stages (static
+baseline, timing-data audit, dynamic features, protocol revision 3 and a single held-out
+test, then the app); fire roles must be fixed before dynamic results are seen. Evidence and
+plan: ACTIVE_FIRE_REVIEW.md, ACTIVE_FIRE_START.md. This is a plan, not a protocol change: no
+experiment, download, external code run or push has occurred, and protocol revision 2 still
+governs Phase 3.

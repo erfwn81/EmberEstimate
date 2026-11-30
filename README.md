@@ -155,6 +155,12 @@ EMBER_REAL_MODEL=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --ser
 
 ## Documentation
 
+- Active-fire forecasting (planning): [starting state and staged plan](docs/ACTIVE_FIRE_START.md),
+  [paper and repository review](docs/ACTIVE_FIRE_REVIEW.md),
+  [research roadmap](docs/RESEARCH_ROADMAP_2026-11-29.md)
+- Reading: [paper index and reading guide](<papers to read/README.md>),
+  [five-paper shortlist](<papers to read/Focus - 5 papers/README.md>),
+  [20-page PDF study guide](output/pdf/EmberEstimate_Five_Paper_Study_Guide.pdf)
 - [Project status and exact continuation steps](docs/PROJECT_STATUS.md)
 - [Source inventory](docs/DATA_SOURCE_INVENTORY.md) and [license register](docs/DATA_LICENSES.md)
 - [Feasibility report](docs/FEASIBILITY_REPORT.md) and [label crosswalk](docs/LABEL_CROSSWALK.md)

@@ -1,0 +1,3 @@
+# Keep publisher/author reading copies local; retain the reading guides and source manifest.
+*.pdf
+*.html

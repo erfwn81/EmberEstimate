@@ -1,6 +1,20 @@
 # Project status
 
-Updated: 2026-10-26 (America/Los_Angeles).
+Updated: 2026-11-30 (America/Los_Angeles).
+
+## Active-fire forecasting — started (planning only)
+
+Branch `codex/active-fire-forecasting-app`, based on `phase3-palisades-dataset` (`2afaeb9`).
+Following the advisor's question (which houses are at risk while a fire is burning), the
+reading collection, roadmap and 20-page study guide from `codex/research-reading-guide-2026-11-29`
+were brought in file by file (that branch is based on old `origin/main`; never merge it).
+ACTIVE_FIRE_REVIEW.md records what the five core papers and six linked repositories offer
+and what must not be copied (random splits, post-fire features, reconstructed intensity).
+ACTIVE_FIRE_START.md records the verified starting state, the research question (eventual
+destruction given information known at *t*, scored on buildings not yet reached), fire-role
+options and a five-stage gated plan. Next step: Stage 1, the static Palisades baseline from the
+public Farajpoor feature table. Open decision for the user: which fire is the final test.
+No experiment, download or push has occurred. See D027–D033.
 
 ## Authorized scope
 
