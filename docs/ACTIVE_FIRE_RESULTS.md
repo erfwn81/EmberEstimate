@@ -158,6 +158,15 @@ downwind of the origin.
 
 ## Reproduce
 
+Every stage in one command (each heavy step under the memory cap; `--serve` opens the app at
+the end; drop `--skip-fetch` on a machine without the inputs):
+
+```bash
+.venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
+```
+
+The same steps one by one:
+
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/active_fire/fetch_inputs.py goes viirs hrrr footprints perimeter terrain landfire
 ```

@@ -148,6 +148,20 @@ the risk ranking of buildings not yet reached. It is opt-in and loopback-only, b
 shows DINS-derived outcomes. Pipeline and results are in
 [ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
 
+Run every stage, then open the app (fetch about 1 GB on the first run; drop `--skip-fetch`):
+
+```bash
+.venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
+```
+
+The Eaton test step runs only once and is skipped afterwards. App only, on existing outputs
+(`--app-only`), or directly:
+
+```bash
+.venv/bin/python scripts/active_fire/run_all.py --app-only
+```
+
+
 ```bash
 EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
 ```
