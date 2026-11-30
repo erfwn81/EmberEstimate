@@ -3,6 +3,10 @@
 Date: 2026-11-30. Intended for branch `codex/active-fire-forecasting-app`, created from
 `phase3-palisades-dataset` at `2afaeb9`. Paper and repository evidence is in ACTIVE_FIRE_REVIEW.md.
 
+**Status (2026-11-30, later the same day): Stages 1–5 are complete.** The user fixed the fire
+roles (Palisades development, Eaton test) and asked for every stage in one pass. Results:
+ACTIVE_FIRE_RESULTS.md. Protocol: revision 3 + amendment 1. Decisions: D034–D036.
+
 ## 1. Verified starting state
 
 | Item | State |

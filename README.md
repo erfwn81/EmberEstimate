@@ -140,6 +140,18 @@ loopback-only because they show restricted imagery and labels:
 EMBER_REAL_MODEL=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
+## Phase 4 active-fire forecasting replay
+
+Hour-by-hour replay of the research forecasts for Palisades (out-of-fold) and Eaton (single
+held-out test): the fire area known from satellite detections, buildings already reached and
+the risk ranking of buildings not yet reached. It is opt-in and loopback-only, because it
+shows DINS-derived outcomes. Pipeline and results are in
+[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
+
+```bash
+EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
+```
+
 ## Research stages
 
 0. Repository and hardware audit; minimal scaffold.
@@ -155,7 +167,8 @@ EMBER_REAL_MODEL=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --ser
 
 ## Documentation
 
-- Active-fire forecasting (planning): [starting state and staged plan](docs/ACTIVE_FIRE_START.md),
+- Active-fire forecasting: [results](docs/ACTIVE_FIRE_RESULTS.md),
+  [starting state and staged plan](docs/ACTIVE_FIRE_START.md),
   [paper and repository review](docs/ACTIVE_FIRE_REVIEW.md),
   [research roadmap](docs/RESEARCH_ROADMAP_2026-11-29.md)
 - Reading: [paper index and reading guide](<papers to read/README.md>),

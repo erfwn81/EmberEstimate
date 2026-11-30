@@ -446,3 +446,38 @@ test, then the app); fire roles must be fixed before dynamic results are seen. E
 plan: ACTIVE_FIRE_REVIEW.md, ACTIVE_FIRE_START.md. This is a plan, not a protocol change: no
 experiment, download, external code run or push has occurred, and protocol revision 2 still
 governs Phase 3.
+
+## D034: Phase 4 inputs, fire roles and protocol revision 3
+
+On 2026-11-30 the user fixed the fire roles (Palisades development, Eaton test), authorized
+the Farajpoor feature-table download and asked for all stages in one pass. The inputs are
+account-free and each carries its NOAA archive creation time: GOES-18 FDC, VIIRS I-band
+enterprise active fires and HRRR wind (about 1.0 GB total). WFIGS has no timed perimeters
+for these fires and the NIFC incident server returned 404, so fire position at time *t* comes
+only from satellite detections. Static features are restricted to sources computable
+identically for both fires (USA Structures, 3DEP, LANDFIRE). Assessor fields are excluded:
+in the Stage 1 replication they add nothing (0.754 vs 0.752). Protocol revision 3 (target,
+at-risk rule, fixed models without tuning, primary metric) was committed before any Phase 4
+model was fitted. Stage 1 replicated the published Palisades logistic model (fold AUC 0.754
+vs 0.756) with a 100% match rate.
+
+## D035: Amendment 1 — add a regional secondary population before the Eaton test
+
+Palisades development showed that inside the DINS-only population the unfitted distance
+ranking scores below chance (0.47), because DINS is conditioned on the eventual burn area.
+Before any Eaton score, a secondary population was registered: uninspected residential
+USA Structures footprints of at least 60 m², more than 15 m from any DINS point, in the fixed
+query box, labelled not destroyed. The primary analysis was not changed.
+
+## D036: Eaton scored once; the primary hypothesis is not supported
+
+Final models were refitted on all Palisades at-risk rows and Eaton was scored once (a lock
+prevents a rerun). Primary result, inspected buildings, SD − S logistic: +0.011 (95% block
+interval −0.033 to +0.033), with every model at mean AUC 0.50–0.58, so the hypothesis is
+**not supported**. In the regional population, fire information ranks buildings
+(boosted SD 0.718, distance 0.657) while static models reverse (0.27–0.33) because they learn
+fire-specific geography. In an exploratory comparison, boosted SD is not reliably better than
+distance (+0.06, interval −0.03 to +0.15). Probabilities do not transfer (calibration slope
+0.2–0.4), so the forecast replay shows rankings. All numbers are reported in
+ACTIVE_FIRE_RESULTS.md. Predictions, maps and app views stay local, because DINS terms
+remain unconfirmed.

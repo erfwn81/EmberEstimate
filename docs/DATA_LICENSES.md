@@ -145,3 +145,17 @@ publication rights, and none of these datasets, crops, predictions or weights ar
 | US Census TIGER/Line roads | Public domain | Acquired as an optional registration reference; not used by the final pipeline |
 | torchvision ImageNet-1K weights (resnet18, efficientnet_b0, mobilenet_v3_small) | torchvision code BSD-3; ImageNet terms restrict use to noncommercial research | Initialization only; hashes in TRAINING_ENVIRONMENT.md |
 | Phase 3 checkpoints, ONNX export, predictions, galleries | Inherit the most restrictive input terms (Maxar NC, DINS unresolved, ImageNet research) | Local only under outputs/; not published, not deployed |
+
+## Phase 4 active-fire inputs (checked 2026-11-30)
+
+| Source | Terms observed | Use here |
+|---|---|---|
+| GOES-18 ABI L2 FDC (NOAA Open Data on AWS) | NOAA open data, no account | Fire pixels with creation times; local only |
+| VIIRS enterprise active fires, S-NPP/NOAA-20/NOAA-21 (NOAA Open Data on AWS) | NOAA open data, no account | Fire pixels with creation times; local only |
+| HRRR (NOAA Open Data on AWS) | NOAA open data, no account | Forecast wind and gust, cropped; local only |
+| USGS 3DEP 1/3 arc-second | Public domain | Terrain features |
+| LANDFIRE LF2024 FBFM40 | Public | Wildland fuel features |
+| WFIGS Interagency Perimeters | Public | Discovery times and Eaton origin; perimeters context only |
+| Farajpoor & Narimani replication table | MIT code; columns derived from OSM (ODbL), DINS and assessor data | Stage 1 replication only; not redistributed |
+
+Derived predictions inherit the unresolved DINS terms and stay local.

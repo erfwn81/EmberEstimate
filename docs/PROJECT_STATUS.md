@@ -2,7 +2,17 @@
 
 Updated: 2026-11-30 (America/Los_Angeles).
 
-## Active-fire forecasting — started (planning only)
+## Active-fire forecasting — Stages 1–5 complete (2026-11-30)
+
+Palisades was used for development and Eaton was tested once, under protocol revision 3 and
+amendment 1. Primary result: among inspected buildings not yet reached, fire and wind
+information did not improve the ranking of eventual destruction on Eaton (SD − S +0.011,
+interval −0.033 to +0.033), so the hypothesis is not supported. Regional secondary result:
+fire information ranks buildings (boosted SD 0.718, distance 0.657) while static models
+reverse. Details: ACTIVE_FIRE_RESULTS.md and D034–D036. The local-only forecast replay page
+is enabled with `EMBER_FORECAST=1`. Data, predictions and models stay git-ignored.
+
+### Starting note (planning, earlier the same day)
 
 Branch `codex/active-fire-forecasting-app`, based on `phase3-palisades-dataset` (`2afaeb9`).
 Following the advisor's question (which houses are at risk while a fire is burning), the

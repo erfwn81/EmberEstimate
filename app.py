@@ -32,6 +32,12 @@ if real:
     from app_real import REAL_PAGES, render_real
 
     PAGES = PAGES + REAL_PAGES
+forecast = os.getenv("EMBER_FORECAST") == "1"  # opt-in, loopback-only forecast replay
+FORECAST_PAGES = []
+if forecast:
+    from app_forecast import FORECAST_PAGES, render_forecast
+
+    PAGES = PAGES + FORECAST_PAGES
 page = st.sidebar.radio("Workspace", PAGES)
 st.sidebar.caption("Local workspace · no automatic insurance or engineering decisions")
 
@@ -77,7 +83,7 @@ if local:
     )
     records = local_records()
 else:
-    if not (real and page in REAL_PAGES):
+    if not ((real and page in REAL_PAGES) or page in FORECAST_PAGES):
         st.info(
             "SYNTHETIC DEMONSTRATION — fictional buildings, probabilities, context and dollars. "
             "These are not observations or model results for real properties."
@@ -459,5 +465,7 @@ elif page == "Responsible use":
         "Overhead images can miss interior damage. Timing, shadows, trees, registration, "
         "footprint identity and unequal class/structure coverage can change conclusions."
     )
+elif page in FORECAST_PAGES:
+    render_forecast(page)
 else:
     render_real(page)
