@@ -140,6 +140,18 @@ loopback-only because they show restricted imagery and labels:
 EMBER_REAL_MODEL=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
+## EmberEstimate Explorer (plain-language app)
+
+The easiest way to look at the results. A satellite map of each fire coloured by what the
+model said, what inspectors found, or where the model was wrong. Each house has a
+drag-to-compare before/after photo, a neighbourhood view and a timeline of the fire. There is
+an hour-by-hour fire replay with a play button, a "beat the model" quiz and report cards in
+everyday words. It is local-only. Guide: [docs/EXPLORER.md](docs/EXPLORER.md).
+
+```bash
+.venv/bin/python scripts/run_explorer.py
+```
+
 ## Phase 4 active-fire forecasting replay
 
 Hour-by-hour replay of the research forecasts for Palisades (out-of-fold) and Eaton (single
@@ -181,6 +193,7 @@ EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --serve
 
 ## Documentation
 
+- [Explorer app guide (plain language)](docs/EXPLORER.md)
 - Active-fire forecasting: [results](docs/ACTIVE_FIRE_RESULTS.md),
   [starting state and staged plan](docs/ACTIVE_FIRE_START.md),
   [paper and repository review](docs/ACTIVE_FIRE_REVIEW.md),
