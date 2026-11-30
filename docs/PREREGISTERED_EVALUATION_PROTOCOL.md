@@ -167,3 +167,20 @@ Revisions 1–2 continue to govern the Phase 3 imagery classifiers.
 - **Test procedure.** Final models are refitted on all Palisades at-risk rows and applied to
   Eaton once; a lock file prevents a second scoring. Every number is reported, including a
   null or negative result.
+
+## Revision 3, amendment 1 (2026-11-30, after Palisades development, before any Eaton score)
+
+Palisades development showed that within the DINS-only population the unfitted distance
+ranking is below chance (mean AUC 0.47) and dynamic features add little (SD − S logistic
++0.006, 95% interval −0.010 to +0.022). DINS inspects buildings in and near the area that
+eventually burned, so distance cannot be protective inside that population. One **secondary**
+population is added; the primary analysis is unchanged.
+
+- **Regional population.** DINS residential records plus ORNL/FEMA USA Structures footprints
+  with OCC_CLS = Residential, area ≥ 60 m² (the D024 small-structure threshold), not associated
+  with any DINS record and more than 15 m from every DINS point, inside the fixed footprint
+  query box (DINS extent + 600 m). Uninspected buildings are labelled not destroyed, on the
+  assumption that DINS inspected every destroyed structure; this assumption is a limitation.
+- Same issue times, information rule, at-risk rule, features, fixed models, folds and
+  metrics. The regional analysis is reported next to the primary result for Palisades
+  (development, out-of-fold) and Eaton (test, scored once).
