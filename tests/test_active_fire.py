@@ -2,11 +2,16 @@
 
 from datetime import UTC, datetime, timedelta
 
-import numpy as np
-import pandas as pd
 import pytest
 
-from emberestimate.active_fire import FIRES, dataset, detections, modeling, sources
+# Skipped unless the active-fire extras are installed (see pyproject `active-fire`).
+for _module in ("numpy", "pandas", "scipy", "shapely", "sklearn", "rasterio"):
+    pytest.importorskip(_module)
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from emberestimate.active_fire import FIRES, dataset, detections, modeling, sources  # noqa: E402
 
 
 def test_file_times_goes_and_viirs():
