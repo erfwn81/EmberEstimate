@@ -114,3 +114,56 @@ revision was written; its settings are the ones registered here, unchanged.
   model comparisons use the same resampled blocks for both models.
 - **Claims.** Results describe DINS-label agreement on these two January 2025 fires at the
   stated imagery; they are not insurance, engineering or appraisal assessments.
+
+# Revision 3 — Phase 4 active-fire forecasting (registered 2026-11-30)
+
+Registered after the Stage 2 timing audit (which used Palisades outcomes only for the
+feasibility count) and **before** any Phase 4 model was fitted or any Eaton outcome was read.
+Revisions 1–2 continue to govern the Phase 3 imagery classifiers.
+
+- **Question.** At an issue time *t*, among residential buildings not yet inside the fire
+  area known at *t*, do forecast-time fire and wind features improve the ranking of eventual
+  DINS destruction over pre-fire building and terrain features alone?
+- **Fire roles (user decision 2026-11-30).** Palisades is development (all fitting, features,
+  hyperparameters and any amendment). Eaton is the test fire, scored **once**. Phase 3 already
+  read Eaton's DINS labels for the imagery classifier; Eaton is therefore "scored once for
+  forecasting", not "never seen".
+- **Population.** DINS records, structure types starting with Single Family Residence, Multi
+  Family Residence, Mixed Commercial/Residential or Mobile Home; Inaccessible excluded. Label:
+  Destroyed (>50%) = 1, every other DINS damage class = 0. DINS inspects buildings in and near
+  the burned area, so results are conditional on inspection (limitation).
+- **Issue times.** Hourly, from the first full hour after discovery (WFIGS) for 36 hours.
+- **Information rule.** At *t*, only detections whose NOAA archive creation time is ≤ *t*
+  (GOES-18 FDC CONUS, VIIRS I-band enterprise active fires from S-NPP, NOAA-20 and NOAA-21),
+  attributed to the fire by causal clustering from the seed, and the latest HRRR run
+  initialised ≤ *t* − 2 h (10 m wind and gust, leads 3/5/7 h). No perimeter, no post-fire
+  imagery, no DINS construction fields, no assessor data, no outcome of any other building.
+- **At-risk set (primary).** Buildings outside every known GOES fire-pixel footprint and more
+  than one pixel radius from every known VIIRS detection. Sensitivity: VIIRS-only rule.
+- **Features.** Static (portable, identical for both fires): footprint area, nearest-building
+  distance, building counts within 30/100/300 m (ORNL/FEMA USA Structures), elevation, slope,
+  100 m slope, 300 m TPI, northness, eastness (3DEP 10 m), distance to wildland fuel and
+  wildland fuel share in 0–30/30–100/100–300 m rings (LANDFIRE LF2024 FBFM40). Dynamic:
+  log distance to the known fire area, log distance to fire detected in the last 2 h, approach
+  rate over 3 h, downwind cosine from the nearest recent detection, a downwind-weighted
+  exposure sum (1.5 km scale), front wind speed, building gust, hours since discovery,
+  VIIRS-seen flag.
+- **Models (fixed in advance, no tuning).** Logistic regression (median imputation, log1p of
+  distances/counts/areas, standardisation, C = 1); histogram gradient boosting (depth 4,
+  learning rate 0.05, 300 iterations, L2 1.0). Feature sets: S (static), D (dynamic), SD (both).
+  Baselines: prevalence and the unfitted distance ranking (−distance to the known fire area).
+- **Development evaluation.** Five-fold GroupKFold over 937.5 m blocks (all issue times of a
+  building in the same fold); out-of-fold scores. Also a building-level static replication
+  against the published Farajpoor feature table (reference: spatial AUC 0.756 logistic,
+  0.753 XGBoost); gate: ≥ 95% of buildings matched and our replication within the published
+  standard deviation.
+- **Metrics.** Per eligible issue time (≥ 50 destroyed and ≥ 50 not destroyed in the at-risk
+  set): ROC-AUC, average precision, Recall@10% (share of later-destroyed at-risk buildings in
+  the top 10% of scores), Brier score, calibration slope. **Primary:** the mean ROC-AUC over
+  eligible issue times, SD-logistic minus S-logistic, on Eaton, with a 95% interval from 1,000
+  resamples of 937.5 m blocks (same resample for both models). Supported claim: interval
+  above 0. Secondary: the same for HGB, Recall@10%, Brier, comparison with the distance
+  ranking, results by hours until the building was first inside the detected fire area.
+- **Test procedure.** Final models are refitted on all Palisades at-risk rows and applied to
+  Eaton once; a lock file prevents a second scoring. Every number is reported, including a
+  null or negative result.
