@@ -193,6 +193,8 @@ EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --serve
 
 ## Documentation
 
+- [Work report and handoff PDF (2026-12-03)](output/pdf/EmberEstimate_Work_Report_2026-12-03.pdf)
+  and [session summary](docs/SESSION_SUMMARY_2026-11-30.md)
 - [Explorer app guide (plain language)](docs/EXPLORER.md)
 - Active-fire forecasting: [results](docs/ACTIVE_FIRE_RESULTS.md),
   [starting state and staged plan](docs/ACTIVE_FIRE_START.md),
