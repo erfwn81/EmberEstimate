@@ -48,4 +48,6 @@ cd web && npm run dev                                      # UI on :5173, proxie
 The app reads the git-ignored outputs in `data/active_fire` and `reports/active_fire` and
 never writes them. It answers loopback clients only (bind address plus middleware). It shows
 no addresses or owner names. Keep maps and screenshots private while the DINS reuse terms are
-unconfirmed. Only the CARTO/OpenStreetMap background tiles are fetched from the internet.
+unconfirmed. Only the background street map is fetched from the internet: OpenFreeMap's
+Positron style (free, no account or key; OpenStreetMap data). Offline, the map falls back to a
+plain background and the fire and homes still draw.

@@ -10,23 +10,21 @@ import { createPortal } from "react-dom";
 import { COLORS } from "../colors";
 import type { Replay } from "../types";
 
-const BASE_STYLE: StyleSpecification = {
+// Free, keyless vector basemap (OpenFreeMap "Positron"). If it cannot be reached (offline), the
+// map falls back to a plain background and the fire and homes still draw.
+const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const BLANK_STYLE: StyleSpecification = {
   version: 8,
-  sources: {
-    basemap: {
-      type: "raster",
-      tiles: ["a", "b", "c", "d"].map((s) => `https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png`),
-      tileSize: 256,
-      maxzoom: 19,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
-    },
-  },
-  layers: [
-    { id: "background", type: "background", paint: { "background-color": "#f5f5f4" } },
-    { id: "basemap", type: "raster", source: "basemap", paint: { "raster-saturation": -0.35 } },
-  ],
+  sources: {},
+  layers: [{ id: "background", type: "background", paint: { "background-color": "#f5f5f4" } }],
 };
+let baseStyle: Promise<StyleSpecification | string> | null = null;
+function loadBaseStyle() {
+  baseStyle ??= fetch(STYLE_URL, { signal: AbortSignal.timeout(8000) })
+    .then((response) => (response.ok ? STYLE_URL : BLANK_STYLE))
+    .catch(() => BLANK_STYLE);
+  return baseStyle;
+}
 
 const STATE: ExpressionSpecification = ["coalesce", ["feature-state", "s"], 0];
 const byState = (warned: number | string, reached: number | string,
@@ -75,7 +73,7 @@ interface Props {
 
 function fitPadding(width: number, height: number) {
   // Leave room for the floating stats card (left) and the timeline (bottom).
-  return width >= 900
+  return width >= 960
     ? { top: 48, right: 64, bottom: 150, left: 380 }
     : { top: Math.min(140, height * 0.2), right: 24, bottom: 170, left: 24 };
 }
@@ -91,49 +89,60 @@ export function MapView({ replay, hour, status, hindsight, active, selected, onS
   const popupNode = useMemo(() => document.createElement("div"), []);
 
   useEffect(() => {
-    const map = new maplibregl.Map({
-      container: container.current!,
-      style: BASE_STYLE,
-      bounds: replay.bounds,
-      fitBoundsOptions: { padding: fitPadding(container.current!.clientWidth, container.current!.clientHeight) },
-      dragRotate: false,
-      pitchWithRotate: false,
-      attributionControl: { compact: true },
-      maxZoom: 18,
-    });
-    map.touchZoomRotate.disableRotation();
-    if (container.current!.clientWidth >= 640) {
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    }
+    let cancelled = false;
+    let map: maplibregl.Map | null = null;
+    loadBaseStyle().then((style) => {
+      const element = container.current;
+      if (cancelled || !element) return;
+      const created = new maplibregl.Map({
+        container: element,
+        style,
+        bounds: replay.bounds,
+        fitBoundsOptions: { padding: fitPadding(element.clientWidth, element.clientHeight) },
+        dragRotate: false,
+        pitchWithRotate: false,
+        attributionControl: { compact: true },
+        maxZoom: 18,
+      });
+      map = created;
+      created.touchZoomRotate.disableRotation();
+      if (element.clientWidth >= 640) {
+        created.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      }
 
-    map.on("load", () => {
-      map.addSource("goes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("viirs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addSource("homes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "goes-fill", type: "fill", source: "goes",
-                     paint: { "fill-color": COLORS.goesFill, "fill-opacity": 0.18 } });
-      map.addLayer({ id: "goes-line", type: "line", source: "goes",
-                     paint: { "line-color": COLORS.goesLine, "line-width": 0.6, "line-opacity": 0.45 } });
-      map.addLayer({ id: "viirs", type: "circle", source: "viirs",
-                     paint: { "circle-color": COLORS.viirs, "circle-radius": 2.4, "circle-opacity": 0.8,
-                              "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.5 } });
-      map.addLayer({ id: "homes", type: "circle", source: "homes" });
-      setReady(true);
+      created.on("load", () => {
+        // Fire layers sit under the place and road names; homes go on top of everything.
+        const firstLabel = created.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
+        created.addSource("goes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        created.addSource("viirs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        created.addSource("homes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        created.addLayer({ id: "goes-fill", type: "fill", source: "goes",
+                           paint: { "fill-color": COLORS.goesFill, "fill-opacity": 0.18 } }, firstLabel);
+        created.addLayer({ id: "goes-line", type: "line", source: "goes",
+                           paint: { "line-color": COLORS.goesLine, "line-width": 0.6, "line-opacity": 0.45 } },
+                         firstLabel);
+        created.addLayer({ id: "viirs", type: "circle", source: "viirs",
+                           paint: { "circle-color": COLORS.viirs, "circle-stroke-color": "#ffffff" } }, firstLabel);
+        created.addLayer({ id: "homes", type: "circle", source: "homes" });
+        setReady(true);
+      });
+
+      created.on("click", (event: MapMouseEvent) => {
+        const box: [[number, number], [number, number]] = [
+          [event.point.x - 6, event.point.y - 6], [event.point.x + 6, event.point.y + 6]];
+        const hit = created.queryRenderedFeatures(box, { layers: ["homes"] })[0];
+        onSelectRef.current(hit ? Number(hit.id) : null);
+      });
+      created.on("mouseenter", "homes", () => (created.getCanvas().style.cursor = "pointer"));
+      created.on("mouseleave", "homes", () => (created.getCanvas().style.cursor = ""));
+      mapRef.current = created;
     });
 
-    map.on("click", (event: MapMouseEvent) => {
-      const box: [[number, number], [number, number]] = [
-        [event.point.x - 6, event.point.y - 6], [event.point.x + 6, event.point.y + 6]];
-      const hit = map.queryRenderedFeatures(box, { layers: ["homes"] })[0];
-      onSelectRef.current(hit ? Number(hit.id) : null);
-    });
-    map.on("mouseenter", "homes", () => (map.getCanvas().style.cursor = "pointer"));
-    map.on("mouseleave", "homes", () => (map.getCanvas().style.cursor = ""));
-
-    mapRef.current = map;
     return () => {
+      cancelled = true;
       popupRef.current?.remove();
-      map.remove();
+      popupRef.current = null;
+      map?.remove();
       mapRef.current = null;
       applied.current = null;
       setReady(false);
@@ -194,6 +203,10 @@ export function MapView({ replay, hour, status, hindsight, active, selected, onS
     map.setFilter("goes-line", known);
     map.setFilter("viirs", known);
     map.setPaintProperty("goes-fill", "fill-opacity", ["case", [">=", ["get", "t"], hour - 1], 0.42, 0.16]);
+    const recent: ExpressionSpecification = [">=", ["get", "t"], hour - 3];
+    map.setPaintProperty("viirs", "circle-opacity", ["case", recent, 0.85, 0.18]);
+    map.setPaintProperty("viirs", "circle-radius", ["case", recent, 2.4, 1.5]);
+    map.setPaintProperty("viirs", "circle-stroke-width", ["case", recent, 0.5, 0]);
   }, [ready, hour]);
 
   useEffect(() => {

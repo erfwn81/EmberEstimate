@@ -47,7 +47,7 @@ export function AboutView() {
             <div className="font-medium text-stone-900">Stays on this computer</div>
             The app only answers your own computer and never uploads data. It shows no addresses or owner names. The
             damage data's reuse terms are not confirmed yet, so please keep maps and screenshots private. Only the
-            background map tiles are fetched from CARTO and OpenStreetMap.
+            background street map is fetched, from OpenFreeMap (free, no account).
           </div>
         </Card>
 

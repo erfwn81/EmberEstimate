@@ -13,6 +13,11 @@ body {
   font-feature-settings: "tnum" 0;
 }
 
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d3d1 transparent;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
