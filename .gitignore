@@ -43,3 +43,7 @@ docs/paper/*.pdf
 docs/thesis/*.pdf
 reports/**/*.md
 reports/**/*.log
+
+# web front end
+node_modules/
+web/dist/

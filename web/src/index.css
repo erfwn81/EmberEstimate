@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-stone-50 text-stone-900 antialiased;
+  font-feature-settings: "tnum" 0;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Timeline slider: orange fill up to --fill, light track after it. */
+input[type="range"].timeline {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].timeline:focus-visible {
+  outline: none;
+}
+.timeline::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #ea580c var(--fill), #e7e5e4 var(--fill));
+}
+.timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid #ea580c;
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.3);
+}
+.timeline:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.25);
+}
+.timeline::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e7e5e4;
+}
+.timeline::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: #ea580c;
+}
+.timeline::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid #ea580c;
+}
+
+/* MapLibre chrome, toned down to match the cards. */
+.maplibregl-popup-content {
+  border-radius: 14px;
+  padding: 14px 16px 12px;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 10px 30px -8px rgba(28, 25, 23, 0.25);
+}
+.maplibregl-popup-close-button {
+  right: 6px;
+  top: 4px;
+  font-size: 18px;
+  color: #a8a29e;
+}
+.maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06), 0 8px 24px -6px rgba(28, 25, 23, 0.12) !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
