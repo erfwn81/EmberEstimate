@@ -38,7 +38,7 @@ export function Legend({ hindsight, regional }: { hindsight: boolean; regional: 
       <Row swatch={<span className="h-3 w-3 rounded-[3px] border" style={{ background: "#fdba74", borderColor: COLORS.goesLine }} />}>
         Fire seen from space (GOES, 2 km)
       </Row>
-      <Row swatch={<Dot color={COLORS.viirs} />}>Hot spot (VIIRS, 375 m)</Row>
+      <Row swatch={<Dot color={COLORS.viirs} />}>Hot spot (VIIRS, 375 m); older ones fade</Row>
     </ul>
   );
 }

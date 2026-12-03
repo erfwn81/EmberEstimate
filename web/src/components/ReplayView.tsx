@@ -141,7 +141,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
 
       {/* Summary card */}
       <div className="pointer-events-none absolute inset-x-3 top-3 sm:inset-x-auto sm:left-5 sm:top-5 sm:w-[340px]">
-        <Card className="pointer-events-auto max-h-[calc(100dvh-17rem)] overflow-y-auto">
+        <Card className="thin-scroll pointer-events-auto max-h-[calc(100dvh-17rem)] overflow-y-auto min-[960px]:max-h-[calc(100dvh-6rem)]">
           <div className="p-4 sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -243,7 +243,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
       </div>
 
       {/* Timeline */}
-      <div className="pointer-events-none absolute inset-x-3 bottom-10 flex justify-center sm:inset-x-5 sm:bottom-6">
+      <div className="pointer-events-none absolute inset-x-3 bottom-10 flex justify-center sm:inset-x-5 sm:bottom-6 min-[960px]:left-[380px]">
         <Card className="pointer-events-auto w-full max-w-3xl px-4 py-3 sm:px-5">
           <Timeline
             hours={ready.hours}
