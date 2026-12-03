@@ -125,3 +125,30 @@ def test_front_end_files_stay_inside_dist(client, tmp_path, monkeypatch):
 
     monkeypatch.setattr(webapp, "WEB_DIST", (tmp_path / "missing").resolve())
     assert client.get("/").status_code == 503
+
+
+def test_results_with_the_eaton_test_and_replication(tmp_path, monkeypatch):
+    import json
+
+    reports = tmp_path / "reports/active_fire"
+    reports.mkdir(parents=True)
+    model = {"macro_roc_auc": 0.55, "macro_recall_at_10pct": 0.2,
+             "per_issue": [{"issue": "2025-01-08T03:00:00", "roc_auc": 0.55}]}
+    population = {"buildings": 100, "eligible_issues": ["2025-01-08T03:00:00"],
+                  "models": {"SD_hgb": model, "S_hgb": model}}
+    (reports / "eaton_test.json").write_text(json.dumps({
+        "populations": {"dins": population},
+        "primary_result": {"difference": 0.011, "ci95": [-0.033, 0.033], "supported": False}}))
+    (reports / "stage1_static.json").write_text(json.dumps(
+        {"stage1_gate": {"replication": {"logistic": {"ours": 0.754, "published_mean": 0.756}}}}))
+    monkeypatch.setenv("EMBER_ROOT", str(tmp_path))
+
+    results = TestClient(webapp.app).get("/api/results").json()
+    assert results["palisades"] == {"dins": None, "regional": None}
+    assert results["eaton"]["primary"] == {"difference": 0.011, "ci95": [-0.033, 0.033],
+                                           "supported": False}
+    assert results["eaton"]["regional"] is None
+    assert results["eaton"]["dins"]["models"]["SD_hgb"]["per_hour"][0]["utc"] == \
+        "2025-01-08T03:00:00+00:00"
+    assert results["replication"] == {"ours": 0.754, "published": 0.756}
+    assert results["demo"] is False

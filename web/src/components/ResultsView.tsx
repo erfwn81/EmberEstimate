@@ -204,9 +204,10 @@ function PrimaryBanner({ primary }: { primary: NonNullable<NonNullable<Results["
   const ci = primary.ci95;
   return (
     <Card className="mb-4 p-5">
-      <div className="text-sm font-medium text-stone-900">Registered test: warning model against distance only</div>
+      <div className="text-sm font-medium text-stone-900">Registered test: does live fire data help?</div>
       <div className="mt-1 text-sm text-stone-600">
-        Difference in ranking score:{" "}
+        Logistic model with fire and wind data minus the same model with buildings only, inspected homes not yet
+        reached. Difference in ranking score:{" "}
         <b className="tabular font-semibold text-stone-900">{diff == null ? "–" : `${diff >= 0 ? "+" : ""}${diff.toFixed(3)}`}</b>
         {ci && <span className="tabular"> (95% interval {ci[0].toFixed(3)} to {ci[1].toFixed(3)})</span>}.{" "}
         {primary.supported == null ? null : primary.supported ? (
