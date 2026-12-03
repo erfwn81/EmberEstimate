@@ -178,6 +178,22 @@ The Eaton test step runs only once and is skipped afterwards. App only, on exist
 EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
+## EmberEstimate web app (forecast replay and results)
+
+A simpler front end for the Phase 4 outputs: a full-screen map with a play/pause timeline,
+a Results page in plain language and an About page, with no side menu. FastAPI backend
+(`src/emberestimate/webapp`) and React + MapLibre front end (`web/`); loopback-only.
+
+```bash
+uv pip install --python .venv/bin/python fastapi uvicorn
+cd web && npm install && npm run build && cd ..
+.venv/bin/python scripts/run_app.py          # opens http://127.0.0.1:8600
+.venv/bin/python scripts/run_app.py --demo   # made-up demo data, to try it without outputs
+```
+
+Node.js is needed only to build the front end (`brew install node` on a Mac). Details:
+[WEB_APP.md](docs/WEB_APP.md).
+
 ## Research stages
 
 0. Repository and hardware audit; minimal scaffold.
