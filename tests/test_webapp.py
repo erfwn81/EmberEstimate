@@ -2,15 +2,14 @@
 
 import base64
 
-import numpy as np
-import pandas as pd
 import pytest
 
-pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
-pytest.importorskip("rasterio")
-pytest.importorskip("sklearn")
+# Skipped unless the web-app and research extras are installed (lighter CI jobs lack them).
+for _module in ("numpy", "pandas", "fastapi", "httpx", "rasterio", "sklearn"):
+    pytest.importorskip(_module)
 
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from emberestimate.webapp import app as webapp  # noqa: E402
