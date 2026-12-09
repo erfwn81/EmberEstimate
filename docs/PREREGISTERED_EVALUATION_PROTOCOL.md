@@ -286,3 +286,37 @@ Revisions 3 and 4 are closed and are not re-opened.
 - **Stopping rule.** No model, feature, hyperparameter or threshold changes after any Park
   outcome is computed. The dataset build for Park records no outcome statistics; outcomes are
   first read inside `park_test.py`. Every number is reported, including nulls.
+
+## Revision 5, amendment 1 (2026-12-09, before any Park feature or outcome was computed)
+
+Found while fetching the Park labels and footprints, before any Park dataset, feature, model
+input or outcome statistic existed. Only footprint and label *locations and dates* were read.
+
+- **Finding.** In the Park query box, 4,690 of the 10,038 ORNL/FEMA USA Structures footprints
+  were traced from imagery dated 2024-08-08 to 2024-09-27, after the ignition. A building the
+  fire destroyed can be missing from such a footprint layer, so footprint-derived inputs could
+  carry the outcome. The footprints from post-fire imagery sit among the pre-fire ones across
+  the whole area (699 of the 1,097 residential DINS records have one within 300 m), so no
+  clean sub-area exists. The LA footprints are unaffected: all were traced before the LA
+  ignitions (latest image dates 2022-11-19 for Palisades, 2024-09-25 for Eaton).
+- **Change 1: pre-fire footprints only.** For Park, every footprint-derived input uses only
+  footprints whose `IMAGE_DATE` is before the discovery time: the label-to-footprint
+  association and `footprint_area_m2`, `nn_building_dist_m`, `bld_count_r30/r100/r300`, the
+  uninspected footprints of the regional population, and therefore the F2 neighbour features.
+  The dropped footprints are counted in the manifests and are never read.
+- **Change 2: no Microsoft fallback.** The Microsoft footprint host is not reachable from the
+  build environment (and its image dates are unknown, so it could not be shown to be
+  pre-fire). Park records with no pre-fire footprint get the median-imputed footprint area,
+  the same rule as for the LA records without a footprint. The shares are reported.
+- **Added secondary: footprint-free check.** Because the pre-fire layer may miss buildings
+  that existed at ignition, the two primary models are also refitted on the same pooled LA
+  rows without any footprint-derived input (`footprint_area_m2`, `nn_building_dist_m`,
+  `bld_count_r30/r100/r300` and the four F2 features). *R5-LGBM-noFP* reuses the R5-LGBM
+  hyperparameters (no second tuning run); *R5-SD-noFP* uses the revision-3 HGB settings. Their
+  difference on Park inspected homes is reported with the same bootstrap (seed 4), next to the
+  primary. It is a robustness check and does not replace the primary.
+- **Added guard.** The NAIP step reads every source tile's acquisition date from the image
+  service catalogue and stops if any tile under the Park homes was flown after the discovery
+  time (adaptation 3 of revision 5, now implemented for every fire).
+- **Unchanged.** The primary, the models, the metrics, the bootstrap, the single-score rule and
+  the stopping rule.
