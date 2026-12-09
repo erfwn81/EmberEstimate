@@ -58,7 +58,15 @@ def diff_cell(section: dict, column: str, key: str, metric: str) -> str:
             f"(P>0 {entry['share_above_zero']:.2f}){verdict}")
 
 
-def results_table(sections: dict, title: str) -> list[str]:
+def secondary_cell(entry: dict | None) -> str:
+    if not entry:
+        return "—"
+    verdict = " ✔" if entry["ci95"][0] > 0 else ""
+    return (f"{entry['difference']:+.3f} {signed_ci(entry['ci95'])} "
+            f"(P>0 {entry['share_above_zero']:.2f}){verdict}")
+
+
+def results_table(sections: dict, title: str, secondary: dict | None = None) -> list[str]:
     present = {p: s for p, s in sections.items() if s}
     if not present:
         return [f"### {title}", "", "_Not computed yet._", ""]
@@ -78,6 +86,12 @@ def results_table(sections: dict, title: str) -> list[str]:
             row += [diff_cell(section, column, "roc_auc_vs_SD_hgb", "macro_roc_auc"),
                     diff_cell(section, column, "recall_at_10pct_vs_SD_hgb",
                               "macro_recall_at_10pct")]
+        lines.append("| " + " | ".join(row) + " |")
+    if secondary and any(secondary.get(p) for p in present):
+        row = ["R4-LGBM − Distance"]
+        for p in present:
+            entry = (secondary or {}).get(p) or {}
+            row += [secondary_cell(entry.get("roc_auc")), secondary_cell(entry.get("recall_at_10pct"))]
         lines.append("| " + " | ".join(row) + " |")
     lines.append("")
     counts = "; ".join(f"{POPULATIONS[p]} {s['at_risk_rows']:,} rows "
@@ -146,10 +160,12 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--reports", type=Path, default=Path("reports/active_fire"))
     arguments = parser.parse_args()
-    reports = {}
+    reports, secondary = {}, {}
     for population in POPULATIONS:
         path = arguments.reports / f"r4_{population}.json"
         reports[population] = json.loads(path.read_text()) if path.exists() else {}
+        path = arguments.reports / f"r4_{population}_secondary.json"
+        secondary[population] = json.loads(path.read_text()) if path.exists() else {}
     for population, report in reports.items():
         settings = report.get("development", {})
         print(f"<!-- {population}: trials {settings.get('trials')}, reps {settings.get('reps')} "
@@ -158,13 +174,18 @@ def main():
     def pick(key):
         return {p: r.get(key) for p, r in reports.items()}
 
-    out = results_table(pick("development"), "Palisades development (out-of-fold)")
+    def pick_secondary(key):
+        return {p: r.get(key) for p, r in secondary.items()}
+
+    out = results_table(pick("development"), "Palisades development (out-of-fold)",
+                        pick_secondary("development"))
     if any(pick("development").values()):
         out += ablation_table(pick("development"))
         out += tuning_table(pick("development"))
         out += lead_table(pick("development"))
     out += results_table(pick("eaton_second_look"),
-                         "Eaton second look (exploratory: trained on all Palisades)")
+                         "Eaton second look (exploratory: trained on all Palisades)",
+                         pick_secondary("eaton_second_look"))
     out += results_table(pick("reverse_transfer"),
                          "Reverse transfer (exploratory: trained on Eaton, scored on Palisades)")
     print("\n".join(out))

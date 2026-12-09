@@ -322,7 +322,8 @@ def results() -> dict:
         logistic = stage1.get("stage1_gate", {}).get("replication", {}).get("logistic")
         if logistic:
             replication = {"ours": logistic["ours"], "published": logistic["published_mean"]}
-    r4 = {p: _r4_section(_read_json(reports / f"r4_{p}.json")) for p in POPULATIONS}
+    r4 = {p: _r4_section(_read_json(reports / f"r4_{p}.json"),
+                         _read_json(reports / f"r4_{p}_secondary.json")) for p in POPULATIONS}
     return {"palisades": palisades, "eaton": eaton, "replication": replication, "r4": r4,
             "demo": (data_dir() / "DEMO").exists()}
 
@@ -339,7 +340,17 @@ def _difference(section: dict, column: str, base: str = "SD_hgb") -> dict | None
             "supported": bool(low > 0)}
 
 
-def _r4_section(report: dict | None) -> dict | None:
+def _secondary(secondary: dict | None, section: str) -> dict | None:
+    """R4-LGBM minus the distance ranking (registered secondary; r4_secondary.py)."""
+    entry = (secondary or {}).get(section, {}).get("roc_auc")
+    if not entry:
+        return None
+    return {"difference": entry["difference"], "ci95": entry["ci95"],
+            "share_above_zero": entry.get("share_above_zero"),
+            "supported": bool(entry["ci95"][0] > 0)}
+
+
+def _r4_section(report: dict | None, secondary: dict | None = None) -> dict | None:
     """Protocol revision 4: development (Palisades out-of-fold) and the exploratory transfers."""
     if not report or "development" not in report:
         return None
@@ -360,7 +371,8 @@ def _r4_section(report: dict | None) -> dict | None:
     out = {"palisades": _model_summary(dev), "primary": _difference(dev, "R4_lgbm"),
            "same_learner": _difference(dev, "R4_hgb"), "ablation": ablation, "tuned": tuned,
            "evaluation": dev.get("evaluation"), "eaton": None, "eaton_primary": None,
-           "reverse": None}
+           "reverse": None, "vs_distance": _secondary(secondary, "development"),
+           "eaton_vs_distance": _secondary(secondary, "eaton_second_look")}
     if report.get("eaton_second_look"):
         out["eaton"] = _model_summary(report["eaton_second_look"])
         out["eaton_primary"] = _difference(report["eaton_second_look"], "R4_lgbm")
@@ -396,9 +408,10 @@ SOURCES = [
     {"name": "LANDFIRE FBFM40", "provider": "USGS / USFS", "what": "Wildland fuel types",
      "resolution": "30 m", "time": "2024 edition", "use": "Distance to wildland and fuel shares "
      "around each home", "license": "Public domain"},
-    {"name": "NAIP aerial photos", "provider": "USDA", "what": "Colour aerial photos",
-     "resolution": "60 cm", "time": "May 2024 (before the fire)", "use": "Before photo of each "
-     "home in the app", "license": "Public domain"},
+    {"name": "NAIP aerial photos", "provider": "USDA", "what": "Colour and near-infrared aerial "
+     "photos", "resolution": "60 cm (read at 2.5 m for vegetation)", "time": "May 2024 (before "
+     "the fire)", "use": "Greenery around each home (new model) and the before photo in the app",
+     "license": "Public domain"},
     {"name": "Emergency response imagery", "provider": "NOAA NGS", "what": "Colour aerial photos",
      "resolution": "about 7.5 cm", "time": "28 January 2025 (after the fire)", "use": "After "
      "photo of each home in the app", "license": "Public domain"},

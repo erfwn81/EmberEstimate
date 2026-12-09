@@ -108,8 +108,10 @@ def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
                    "distance_rank", "R4_lgbm", *R4_DEMO_FEATURES]
         part[r4_keep].to_parquet(data / f"oof_r4{suffix}_palisades.parquet")
         population = "dins" if suffix == "" else "regional"
-        (reports / f"r4_{population}.json").write_text(
-            json.dumps(_r4_report(part, roc_auc_score), indent=2))
+        r4 = _r4_report(part, roc_auc_score)
+        (reports / f"r4_{population}.json").write_text(json.dumps(r4, indent=2))
+        (reports / f"r4_{population}_secondary.json").write_text(
+            json.dumps(_r4_secondary(r4), indent=2))
 
     _detections(arrival, xy, rng).to_pickle(data / "detections_palisades.pkl")
     return root
@@ -164,6 +166,14 @@ def _r4_report(scores: pd.DataFrame, roc_auc_score) -> dict:
                     "reg_lambda": 2.0}} for k in range(1, 6)]
     report["evaluation"] = "DEMO DATA"
     return {"development": report}
+
+
+def _r4_secondary(report: dict) -> dict:
+    """The r4_secondary.py output for the demo: new model minus the distance ranking."""
+    models = report["development"]["models"]
+    gap = models["R4_lgbm"]["macro_roc_auc"] - models["distance_rank"]["macro_roc_auc"]
+    entry = {"difference": gap, "ci95": [gap - 0.05, gap + 0.05], "share_above_zero": 0.99}
+    return {"comparison": "DEMO DATA", "development": {"roc_auc": entry}}
 
 
 def _report(scores: pd.DataFrame, roc_auc_score,

@@ -136,6 +136,9 @@ export interface R4Result {
   eaton: PopulationResult | null;
   eaton_primary: Difference | null;
   reverse: PopulationResult | null;
+  /** New model minus the distance ranking (registered secondary). */
+  vs_distance?: Difference | null;
+  eaton_vs_distance?: Difference | null;
 }
 
 export interface Results {

@@ -152,37 +152,48 @@ everyday words. It is local-only. Guide: [docs/EXPLORER.md](docs/EXPLORER.md).
 .venv/bin/python scripts/run_explorer.py
 ```
 
-## Phase 4 active-fire forecasting replay
+## Phase 4 active-fire forecasting
 
-Hour-by-hour replay of the research forecasts for Palisades (out-of-fold) and Eaton (single
-held-out test): the fire area known from satellite detections, buildings already reached and
-the risk ranking of buildings not yet reached. It is opt-in and loopback-only, because it
-shows DINS-derived outcomes. Pipeline and results are in
-[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
+Which homes still ahead of a fire are most at risk, hour by hour, from public time-stamped
+data only (GOES-18 and VIIRS fire detections, HRRR wind forecasts, building footprints,
+terrain, fuels and, since revision 4, NAIP 2024 vegetation). Palisades is the development
+fire (out-of-fold scores); Eaton was scored once as the held-out test under revision 3.
+Revision 4 (registered 2026-12-09) adds vegetation, neighbourhood-spread and fire-geometry
+features and a tuned LightGBM model. Pipeline, every number (including nulls) and the
+registered verdicts are in [ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
 
-Run every stage, then open the app (fetch about 1 GB on the first run; drop `--skip-fetch`):
+Run every stage, then open the web app (fetch about 1 GB on the first run; drop
+`--skip-fetch`; `--skip-r4` leaves out the slower revision-4 training):
 
 ```bash
 .venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
 ```
 
-The Eaton test step runs only once and is skipped afterwards. App only, on existing outputs
-(`--app-only`), or directly:
+The Eaton test step runs only once and is skipped afterwards. App only, on existing outputs:
 
 ```bash
 .venv/bin/python scripts/active_fire/run_all.py --app-only
 ```
 
-
-```bash
-EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
-```
-
 ## EmberEstimate web app (forecast replay and results)
 
-A simpler front end for the Phase 4 outputs: a full-screen map with a play/pause timeline,
-a Results page in plain language and an About page, with no side menu. FastAPI backend
-(`src/emberestimate/webapp`) and React + MapLibre front end (`web/`); loopback-only.
+The front end for the Phase 4 outputs, with four pages and no side menu:
+
+- **Replay**: a full-screen map with a play/pause timeline. The fire area known from
+  satellites grows hour by hour; homes still ahead are coloured by the warning list (new
+  model, previous model or plain distance), and each home's damage appears only once the fire
+  reaches it. Map or aerial background, a per-home pop-up with pre- and post-fire aerial
+  photos, and a running track record of each warning list.
+- **Results**: the registered verdicts in plain language, each model's ranking score with a
+  95% interval, an hour-by-hour chart (or table), where the new model's gain comes from, and
+  the Eaton second look.
+- **Data**: the two fires, how the data are divided for training and testing (an interactive
+  map of the five block groups), damage labels, every model input with its source, the
+  forecast hours, example rows and sources. Every table downloads as CSV.
+- **About**: the question, the method in steps and the data rules.
+
+FastAPI backend (`src/emberestimate/webapp`) and React + MapLibre front end (`web/`);
+loopback-only, because it shows DINS-derived outcomes.
 
 ```bash
 uv pip install --python .venv/bin/python fastapi uvicorn

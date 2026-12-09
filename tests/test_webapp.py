@@ -134,6 +134,11 @@ def test_results_summarise_the_reports(client):
     assert [row["family"] for row in r4["ablation"]["rows"]] == ["F1", "F2", "F3"]
     assert len(r4["tuned"]) == 5 and {"num_leaves", "inner_score"} <= set(r4["tuned"][0])
     assert r4["eaton"] is None and r4["reverse"] is None
+    # Registered secondary: the new model against the distance ranking.
+    far = r4["palisades"]["models"]["distance_rank"]["auc"]
+    assert r4["vs_distance"]["difference"] == pytest.approx(new - far)
+    assert r4["vs_distance"]["supported"] == (r4["vs_distance"]["ci95"][0] > 0)
+    assert r4["eaton_vs_distance"] is None
 
 
 def test_data_page_tables(client):

@@ -58,6 +58,7 @@ export function ResultsView() {
               {r4?.primary && (
                 <Headline
                   diff={r4.primary}
+                  vsDistance={r4.vs_distance ?? null}
                   result={palisades}
                   title={registered ? "Registered test: does the new model rank homes better?" : "Secondary check: all homes in the area"}
                   note={
@@ -95,6 +96,16 @@ export function ResultsView() {
                       <b className="tabular font-semibold text-stone-900">{fmtDiff(r4.eaton_primary.difference)}</b>{" "}
                       <span className="tabular">
                         (95% interval {fmtDiff(r4.eaton_primary.ci95[0])} to {fmtDiff(r4.eaton_primary.ci95[1])})
+                      </span>
+                      .
+                    </>
+                  )}
+                  {r4.eaton_vs_distance && (
+                    <>
+                      {" "}New model minus distance:{" "}
+                      <b className="tabular font-semibold text-stone-900">{fmtDiff(r4.eaton_vs_distance.difference)}</b>{" "}
+                      <span className="tabular">
+                        (95% interval {fmtDiff(r4.eaton_vs_distance.ci95[0])} to {fmtDiff(r4.eaton_vs_distance.ci95[1])})
                       </span>
                       .
                     </>
@@ -183,7 +194,9 @@ function Section({ title, tag, subtitle, children }: { title: string; tag?: stri
 }
 
 /** The registered comparison as a headline: new vs previous model with the interval drawn. */
-function Headline({ diff, result, title, note }: { diff: Difference; result: PopulationResult; title: string; note: string }) {
+function Headline({ diff, vsDistance, result, title, note }: {
+  diff: Difference; vsDistance: Difference | null; result: PopulationResult; title: string; note: string;
+}) {
   const fresh = result.models.R4_lgbm?.auc ?? null;
   const previous = result.models.SD_hgb?.auc ?? null;
   // Interval strip from -0.1 to +0.1 (clamped), zero in the middle.
@@ -231,6 +244,21 @@ function Headline({ diff, result, title, note }: { diff: Difference; result: Pop
         )}{" "}
         <span className="text-stone-500">{note}</span>
       </p>
+      {vsDistance && (
+        <div className="mt-4 flex items-start gap-2.5 border-t border-stone-100 pt-4 text-[13px] leading-relaxed text-stone-600">
+          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: MODEL_COLORS.distance_rank }} />
+          <p>
+            Against plain distance to the fire (also registered): new model{" "}
+            <b className="tabular font-semibold text-stone-900">{fmtDiff(vsDistance.difference)}</b>{" "}
+            <span className="tabular">(95% interval {fmtDiff(vsDistance.ci95[0])} to {fmtDiff(vsDistance.ci95[1])})</span>.{" "}
+            {vsDistance.supported ? (
+              <b className="font-semibold text-emerald-700">Supported: it clearly beats warning the closest homes first.</b>
+            ) : (
+              <b className="font-semibold text-stone-900">Not supported: no clear gain over distance alone.</b>
+            )}
+          </p>
+        </div>
+      )}
     </Card>
   );
 }
