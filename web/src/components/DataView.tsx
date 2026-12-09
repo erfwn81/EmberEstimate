@@ -4,7 +4,7 @@ import { api } from "../api";
 import { MODEL_COLORS, SPLIT_COLORS } from "../colors";
 import { fmtAuc, fmtInt, fmtPct } from "../lib/format";
 import type { DataSummary, FeatureRow, FireData, GalleryItem, PopulationKey } from "../types";
-import { Card, Notice, Segmented, Spinner } from "./Controls";
+import { Card, CsvButton, Notice, Segmented, Spinner } from "./Controls";
 import { FoldMap } from "./FoldMap";
 
 const SECTIONS = [
@@ -64,7 +64,7 @@ export function DataView() {
           </div>
         </nav>
 
-        <Section id="fires" title="Two fires, two roles" intro="The model is built and tuned on Palisades only. Eaton is kept aside as the test fire and was scored once, with the models frozen.">
+        <Section id="fires" title="Two fires, two roles" intro="The models are built and tuned on Palisades only. Eaton is kept aside as the test fire: it was scored once for the registered test with the models frozen, and the new model's Eaton numbers are labelled as an exploratory second look.">
           <div className="grid gap-4 md:grid-cols-2">
             {Object.entries(summary.fires).map(([key, fire]) => (
               <FireCard key={key} fire={fire} />
@@ -76,6 +76,17 @@ export function DataView() {
           id="split"
           title="How the data are divided"
           intro="Nearby homes burn together, so a random split would let the model peek at a home's neighbours. Instead the Palisades area is cut into 937.5 m blocks; every block goes to one of five groups. In each round the model trains on four groups and predicts the fifth, so every home gets a prediction from a model that never saw its block."
+          actions={
+            summary.split && (
+              <CsvButton
+                filename="palisades_split_folds.csv"
+                table={() => ({
+                  header: ["group", "blocks", "homes", "destroyed", "share_destroyed"],
+                  rows: summary.split!.folds.map((f) => [`Palisades ${f.fold}`, f.blocks, f.homes, f.destroyed, (f.destroyed / Math.max(1, f.homes)).toFixed(4)]),
+                })}
+              />
+            )
+          }
         >
           {summary.split ? (
             <SplitPanel split={summary.split} eaton={summary.fires.eaton} hours={summary.fires.palisades?.populations.dins?.hours ?? 0} />
@@ -88,6 +99,19 @@ export function DataView() {
           id="labels"
           title="Damage labels"
           intro="CAL FIRE inspectors recorded a damage class for each structure after the fire. Destroyed (more than 50% damage) is the positive class; every other class counts as not destroyed. Only residential structures are used."
+          actions={
+            <CsvButton
+              filename="damage_labels.csv"
+              table={() => ({
+                header: ["fire", "damage_class", "label", "homes"],
+                rows: Object.values(summary.fires).flatMap((fire) =>
+                  Object.entries(fire.populations.dins?.damage ?? {}).map(([name, count]) => [
+                    fire.name, name, name.startsWith("Destroyed") ? 1 : 0, count,
+                  ]),
+                ),
+              })}
+            />
+          }
         >
           <div className="grid gap-4 md:grid-cols-2">
             {Object.entries(summary.fires).map(([key, fire]) => (
@@ -100,6 +124,15 @@ export function DataView() {
           id="features"
           title="What the model looks at"
           intro="Fifteen features describe each home before the fire; nine describe the fire and weather at the hour of the forecast. The new model adds twelve more, marked New: greenery from 2024 aerial photos, how much of the neighbourhood the fire has already reached, and the fire's shape relative to the wind. The bar shows how well each feature on its own separates destroyed from surviving homes on Palisades (0.5 = no better than chance)."
+          actions={
+            <CsvButton
+              filename="model_inputs.csv"
+              table={() => ({
+                header: ["feature", "group", "unit", "meaning", "new_in_revision_4", "median_destroyed", "median_survived", "single_feature_auc", "missing_share"],
+                rows: summary.features.map((f) => [f.name, f.group, f.unit, f.description, f.new ? 1 : 0, f.median_destroyed, f.median_survived, f.auc?.toFixed(4), f.missing.toFixed(4)]),
+              })}
+            />
+          }
         >
           <FeatureTable rows={summary.features} />
         </Section>
@@ -108,6 +141,15 @@ export function DataView() {
           id="hours"
           title="Forecast hours (Palisades)"
           intro="A new forecast is issued every hour for the homes the fire has not reached yet. An hour is scored only when at least 50 of those homes were later destroyed and at least 50 survived."
+          actions={
+            <CsvButton
+              filename="palisades_forecast_hours.csv"
+              table={() => ({
+                header: ["forecast_utc", "local_time", "homes_ahead", "later_destroyed", "scored", "auc_new_model", "auc_previous_model", "auc_distance"],
+                rows: summary.hours.map((h) => [h.hour.utc, `${h.hour.day} ${h.hour.time}`, h.ahead, h.destroyed, h.eligible ? 1 : 0, h.auc_new?.toFixed(4), h.auc_model?.toFixed(4), h.auc_distance?.toFixed(4)]),
+              })}
+            />
+          }
         >
           <HourTable rows={summary.hours} />
         </Section>
@@ -116,6 +158,17 @@ export function DataView() {
           id="rows"
           title="What one row looks like"
           intro="A random sample of the rows the model is trained on: one home at one forecast hour. Destroyed is the answer it must predict; it is never an input."
+          actions={
+            summary.sample.rows.length > 0 && (
+              <CsvButton
+                filename="example_rows.csv"
+                table={() => ({
+                  header: ["forecast_hour", ...summary.sample.columns, summary.sample.score_model === "R4_lgbm" ? "new_model_score" : "model_score", "destroyed"],
+                  rows: summary.sample.rows.map((r) => [r.hour, ...r.values, r.score, r.destroyed]),
+                })}
+              />
+            )
+          }
         >
           <SampleTable sample={summary.sample} />
         </Section>
@@ -128,7 +181,20 @@ export function DataView() {
           <Gallery items={summary.gallery} demo={summary.demo} />
         </Section>
 
-        <Section id="sources" title="Sources" intro="All inputs are public and need no account.">
+        <Section
+          id="sources"
+          title="Sources"
+          intro="All inputs are public and need no account."
+          actions={
+            <CsvButton
+              filename="sources.csv"
+              table={() => ({
+                header: ["source", "provider", "what", "resolution", "time", "use", "license"],
+                rows: summary.sources.map((r) => [r.name, r.provider, r.what, r.resolution, r.time, r.use, r.license]),
+              })}
+            />
+          }
+        >
           <SourcesTable rows={summary.sources} />
         </Section>
       </div>
@@ -136,11 +202,16 @@ export function DataView() {
   );
 }
 
-function Section({ id, title, intro, children }: { id: string; title: string; intro: string; children: React.ReactNode }) {
+function Section({ id, title, intro, actions, children }: { id: string; title: string; intro: string; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section id={`data-${id}`} className="scroll-mt-16 pt-10">
-      <h2 className="text-lg font-semibold tracking-tight text-stone-900">{title}</h2>
-      <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-stone-600">{intro}</p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-stone-900">{title}</h2>
+          <p className="mt-1.5 max-w-3xl text-[14px] leading-relaxed text-stone-600">{intro}</p>
+        </div>
+        {actions && <div className="mt-0.5 flex shrink-0 gap-2">{actions}</div>}
+      </div>
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -338,8 +409,9 @@ function SplitPanel({ split, eaton, hours }: { split: NonNullable<DataSummary["s
             change group between hours, so a home's own rows never sit on both sides of a split.
           </p>
           <p>
-            <b className="font-semibold text-stone-900">Eaton</b> is a different fire 40 km east. It was scored once, after the
-            protocol and models were frozen (commits 29738d6 and d5ac273).
+            <b className="font-semibold text-stone-900">Eaton</b> is a different fire 40 km east. Its registered test was scored once,
+            after the protocol and models were frozen (commits 29738d6 and d5ac273); the new model's Eaton scores are an exploratory
+            second look.
           </p>
         </div>
       </Card>

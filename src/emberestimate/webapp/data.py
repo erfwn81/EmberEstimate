@@ -138,14 +138,25 @@ def meta() -> dict:
     return {"fires": fires, "demo": demo, "photos": not demo, "rankings": RANKING_LABELS}
 
 
-@lru_cache(maxsize=4)
 def replay_bundle(fire: str, population: str) -> dict:
+    """The replay of one fire and population, rebuilt when any of its input files changes."""
     if (fire, population) not in SCORE_FILES:
         raise KeyError(f"unknown fire/population {fire}/{population}")
     paths = _paths(fire, population)
     missing = [name for name, path in paths.items() if not path.exists()]
     if missing:
         raise FileNotFoundError(f"missing {', '.join(missing)} for {fire}/{population}")
+    inputs = [*paths.values(), _r4_path(fire, population)]
+    stamp = tuple((str(p), p.stat().st_mtime_ns) for p in inputs if p.exists())
+    return _replay_bundle(fire, population, stamp)
+
+
+replay_bundle.cache_clear = lambda: _replay_bundle.cache_clear()  # used by the tests
+
+
+@lru_cache(maxsize=4)
+def _replay_bundle(fire: str, population: str, stamp: tuple) -> dict:
+    paths = _paths(fire, population)
 
     scores = pd.read_parquet(paths["scores"], columns=["record_id", "issue", "SD_hgb",
                                                         "distance_rank"])

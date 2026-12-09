@@ -90,3 +90,11 @@ export const ListIcon = (props: IconProps) => (
     <circle cx="4.5" cy="18" r="1" fill="currentColor" />
   </svg>
 );
+
+export const DownloadIcon = (props: IconProps) => (
+  <svg {...base(props)}>
+    <path d="M12 4v11" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M5 20h14" />
+  </svg>
+);

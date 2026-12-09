@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { type Cell, downloadCsv } from "../lib/csv";
+import { DownloadIcon } from "./Icons";
+
 export interface Option<T extends string> {
   value: T;
   label: ReactNode;
@@ -109,5 +112,23 @@ export function Notice({ icon, title, children }: { icon?: ReactNode; title: str
         <div className="mt-2 text-sm leading-relaxed text-stone-600">{children}</div>
       </Card>
     </div>
+  );
+}
+
+/** Small "CSV" button that saves a table (built on click, so it costs nothing until used). */
+export function CsvButton({ filename, table }: { filename: string; table: () => { header: string[]; rows: Cell[][] } }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const { header, rows } = table();
+        downloadCsv(filename, header, rows);
+      }}
+      title="Download this table as a CSV file"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-[12.5px] font-medium text-stone-600 hover:border-stone-300 hover:text-stone-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ember-500"
+    >
+      <DownloadIcon width={14} height={14} />
+      CSV
+    </button>
   );
 }

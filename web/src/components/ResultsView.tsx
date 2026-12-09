@@ -5,7 +5,7 @@ import { MODEL_COLORS, MODEL_DETAIL, MODEL_SHORT } from "../colors";
 import { fmtAuc, fmtDiff, fmtInt, fmtPct } from "../lib/format";
 import type { Difference, PopulationKey, PopulationResult, R4Result, Results } from "../types";
 import { AucChart } from "./AucChart";
-import { Card, Segmented, Spinner } from "./Controls";
+import { Card, CsvButton, Segmented, Spinner } from "./Controls";
 import { LockIcon } from "./Icons";
 
 const ORDER = ["R4_lgbm", "SD_hgb", "S_hgb", "distance_rank"];
@@ -67,7 +67,7 @@ export function ResultsView() {
                   }
                 />
               )}
-              <FireResult result={palisades} />
+              <FireResult result={palisades} name={`palisades_${population}`} />
               {r4 && <R4Details r4={r4} />}
             </div>
           ) : (
@@ -80,7 +80,7 @@ export function ResultsView() {
             {eaton && (
               <>
                 {results.eaton?.primary && <PrimaryBanner primary={results.eaton.primary} />}
-                <FireResult result={eaton} />
+                <FireResult result={eaton} name={`eaton_${population}`} />
               </>
             )}
             {r4?.eaton && (
@@ -100,7 +100,7 @@ export function ResultsView() {
                     </>
                   )}
                 </Card>
-                <FireResult result={r4.eaton} />
+                <FireResult result={r4.eaton} name={`eaton_second_look_${population}`} />
               </>
             )}
             {!eaton && !r4?.eaton && (
@@ -259,9 +259,16 @@ function ModelCards({ result }: { result: PopulationResult }) {
   );
 }
 
-function FireResult({ result }: { result: PopulationResult }) {
+function FireResult({ result, name }: { result: PopulationResult; name: string }) {
   const [table, setTable] = useState(false);
   const keys = ORDER.filter((k) => result.models[k]);
+  const csv = () => ({
+    header: ["forecast_utc", ...keys.map((k) => `auc_${k}`)],
+    rows: (result.models[keys[0]]?.per_hour ?? []).map((row, i) => [
+      row.utc,
+      ...keys.map((k) => result.models[k].per_hour[i]?.auc?.toFixed(4)),
+    ]),
+  });
   return (
     <div className="space-y-4">
       <ModelCards result={result} />
@@ -271,10 +278,13 @@ function FireResult({ result }: { result: PopulationResult }) {
             <div className="text-sm font-medium text-stone-900">Hour by hour</div>
             <div className="text-[13px] text-stone-500">Ranking score (AUC) at each forecast hour, Los Angeles time</div>
           </div>
-          <button type="button" onClick={() => setTable((t) => !t)}
-                  className="rounded-full px-3 py-1 text-[13px] font-medium text-stone-600 hover:bg-stone-100">
-            {table ? "Show chart" : "Show table"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setTable((t) => !t)}
+                    className="rounded-full px-3 py-1 text-[13px] font-medium text-stone-600 hover:bg-stone-100">
+              {table ? "Show chart" : "Show table"}
+            </button>
+            <CsvButton filename={`${name}_auc_by_hour.csv`} table={csv} />
+          </div>
         </div>
         {table ? <HourTable result={result} keys={keys} /> : <AucChart models={result.models} order={keys} />}
       </Card>
