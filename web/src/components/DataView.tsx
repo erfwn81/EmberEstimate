@@ -176,7 +176,7 @@ export function DataView() {
         <Section
           id="photos"
           title="Before and after photos"
-          intro="Public aerial photos of a few inspected homes: USDA NAIP from May 2024 and NOAA emergency-response imagery from 28 January 2025. Click any home on the Replay map to see its own pair. Photos are not used by the model."
+          intro="Public aerial photos of a few inspected homes: USDA NAIP from May 2024 and NOAA emergency-response imagery from 28 January 2025. Click any home on the Replay map to see its own pair. The new model reads only the greenery around each home from the same 2024 flight (its near-infrared band, at 2.5 m); the after photos show the outcome, so no model ever sees them."
         >
           <Gallery items={summary.gallery} demo={summary.demo} />
         </Section>

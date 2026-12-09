@@ -206,7 +206,7 @@ function Headline({ diff, vsDistance, result, title, note }: {
     <Card className="p-5 sm:p-6">
       <div className="text-sm font-medium text-stone-900">{title}</div>
       <div className="mt-4 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
-        <div className="flex items-end gap-6">
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3 sm:gap-6">
           <Stat label="New model" value={fmtAuc(fresh)} color={MODEL_COLORS.R4_lgbm} />
           <Stat label="Previous model" value={fmtAuc(previous)} color={MODEL_COLORS.SD_hgb} />
           <div>
@@ -266,8 +266,8 @@ function Headline({ diff, vsDistance, result, title, note }: {
 function Stat({ label, value, color }: { label: string; value: string; color: string }) {
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-[12px] text-stone-500">
-        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+      <div className="flex items-center gap-1.5 whitespace-nowrap text-[12px] text-stone-500">
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
         {label}
       </div>
       <div className="tabular text-3xl font-semibold tracking-tight text-stone-900">{value}</div>

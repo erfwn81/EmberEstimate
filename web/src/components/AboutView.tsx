@@ -55,7 +55,7 @@ export function AboutView() {
         <h2 className="mt-10 text-lg font-semibold text-stone-900">Where the data comes from</h2>
         <ul className="mt-3 space-y-2 text-[15px] leading-relaxed text-stone-600">
           <Source name="GOES-18 fire detections">NOAA geostationary satellite, every 5 minutes, 2 km pixels.</Source>
-          <Source name="VIIRS active fire">NASA FIRMS hot spots from polar satellites, 375 m, a few passes a day.</Source>
+          <Source name="VIIRS active fire">NOAA I-band hot spots from the S-NPP, NOAA-20 and NOAA-21 polar satellites, 375 m, a few passes a day.</Source>
           <Source name="CAL FIRE damage inspections (DINS)">The damage outcome for each inspected home.</Source>
           <Source name="Building footprints">ORNL/FEMA USA Structures, including homes that were not inspected.</Source>
           <Source name="Wind and terrain">NOAA HRRR forecast wind and gusts, USGS elevation, LANDFIRE fuels.</Source>
