@@ -184,3 +184,54 @@ population is added; the primary analysis is unchanged.
 - Same issue times, information rule, at-risk rule, features, fixed models, folds and
   metrics. The regional analysis is reported next to the primary result for Palisades
   (development, out-of-fold) and Eaton (test, scored once).
+
+# Revision 4 — stronger forecasting models (registered 2026-12-09)
+
+Registered **before** any revision-4 feature was computed and before any revision-4 model was
+fitted. Revision 3 is closed: Eaton was scored once on 2026-11-30 and its primary hypothesis was
+not supported. Revision 4 is a new development study; it does not re-open revision 3.
+
+- **Question.** Do (F1) higher-resolution pre-fire vegetation, (F2) neighbourhood fire-spread
+  features and (F3) fire-geometry features, with (L) a tuned gradient-boosting learner, improve
+  the hourly ranking of later-destroyed homes over the revision-3 SD-HGB model?
+- **Fires.** Palisades is development: out-of-fold scores from the same five GroupKFold splits
+  over 937.5 m blocks. **Eaton is exploratory only** ("second look"): it was already used once
+  for forecasting, so no Eaton number under revision 4 is a confirmatory test.
+- **Rebuild.** All inputs were re-downloaded on 2026-12-09. The Microsoft footprint fallback was
+  not reachable from the rebuild machine, so DINS records without an ORNL/FEMA footprint (about
+  12%) have no footprint area (median-imputed). The revision-3 models are recomputed on this
+  rebuild and serve as the baseline, so both arms see identical data.
+- **Unchanged.** Populations (inspected primary, regional secondary), labels, issue times,
+  information rule, at-risk rule, eligibility (≥ 50 destroyed and ≥ 50 not destroyed at risk),
+  metrics and the block bootstrap.
+- **F1 vegetation (USDA NAIP 2024, four bands, read at 2.5 m; flown May 2024, pre-fire).**
+  Mean NDVI and share of pixels with NDVI > 0.3 in a 0–30 m disc and a 30–100 m ring around the
+  building point: `ndvi_r0_30`, `ndvi_r30_100`, `veg_r0_30`, `veg_r30_100`.
+- **F2 neighbourhood fire** (from the reached flags of the regional building set, which depend
+  only on detections available at *t*): `reached_r100` (other buildings within 100 m inside the
+  known fire area), `reached_share_r300` (share within 300 m), `log_d_reached` (log1p distance
+  to the nearest reached building; 20 km if none), `newly_reached_r500` (buildings within 500 m
+  reached at *t* but not at *t* − 2 h).
+- **F3 fire geometry** (detections available at *t*; HRRR wind at the building from the same
+  run as revision 3): `log_fire_points` (log1p of distinct GOES footprints plus VIIRS points),
+  `upwind_points_3km` (detection points — VIIRS points and GOES pixel centres — within 3 km and
+  within ±45° of the upwind direction at the building), `along_wind_m` and `cross_wind_m` (the
+  offset from the nearest detection point to the building, projected on the building's
+  downwind direction and on its perpendicular).
+- **Models.** *R4-HGB*: revision-3 HGB hyperparameters on SD + F1 + F2 + F3 (isolates the data
+  effect). *R4-LGBM* (primary candidate): LightGBM on the same features, tuned by nested
+  cross-validation — inside each outer training split, an inner GroupKFold(3) over blocks and
+  25 Optuna TPE trials (seed 0) maximising the mean per-issue AUC over inner-validation issues
+  with ≥ 20 destroyed and ≥ 20 not destroyed. Search space: num_leaves 8–64, learning_rate
+  0.01–0.1 (log), n_estimators 100–800, min_child_samples 20–400 (log), subsample 0.6–1.0
+  (bagging every iteration), colsample_bytree 0.5–1.0, reg_lambda 0–10.
+  Ablations (reported, never used for selection): R4-HGB without F1, without F2, without F3.
+- **Primary.** Palisades, inspected population, out-of-fold: mean per-issue ROC-AUC of R4-LGBM
+  minus revision-3 SD-HGB, 95% interval from 1,000 block resamples (same resample for both).
+  Supported if the interval is above 0. **Secondary:** R4-HGB − SD-HGB, R4-LGBM − distance
+  ranking, Recall@10%, the regional population.
+- **Exploratory.** Final hyperparameters come from running the same tuner once on all Palisades
+  blocks; the final model is refitted on all Palisades at-risk rows and scored on Eaton
+  (labelled "second look"). Reverse transfer (train on Eaton, score Palisades) is also reported.
+- **Stopping rule.** No feature family or learner beyond those listed is added under revision 4;
+  anything else is post hoc and labelled so. Every number is reported, including nulls.
