@@ -235,3 +235,54 @@ not supported. Revision 4 is a new development study; it does not re-open revisi
   (labelled "second look"). Reverse transfer (train on Eaton, score Palisades) is also reported.
 - **Stopping rule.** No feature family or learner beyond those listed is added under revision 4;
   anything else is post hoc and labelled so. Every number is reported, including nulls.
+
+# Revision 5 — a third fire as a clean test (registered 2026-12-09)
+
+Registered **before** any Park Fire input was downloaded or processed, before any Park feature
+existed and before any model saw Park data. Known beforehand: only the public DINS damage-class
+counts of the whole incident (713 destroyed, 1,322 no damage, all structure types), the WFIGS
+discovery time and origin, and the NAIP and LANDFIRE catalogue metadata listed below.
+Revisions 3 and 4 are closed and are not re-opened.
+
+- **Question.** Trained on both January 2025 Los Angeles fires, does the revision-4 tuned model
+  rank the later-destroyed homes of a new, never-used fire better than the revision-3 SD-HGB
+  model trained on the same rows?
+- **Test fire.** Park Fire (`2024-CABTU-013761`, Butte and Tehama counties), discovered
+  2024-07-24 21:52:43 UTC (WFIGS `attr_FireDiscoveryDateTime`); seed for the causal detection
+  clustering at the WFIGS initial location (39.818579, −121.802601). Labels from the public
+  layer `DINS_2024_Park_Public_View`; residential types, the destroyed definition and the
+  inaccessible exclusion are those of revision 3. Park is scored **once**, by
+  `scripts/active_fire/park_test.py`, which refuses to run again once its report exists. Every
+  later Park number is exploratory.
+- **Training rows.** All at-risk rows of Palisades and Eaton (inspected population for the
+  primary, regional population for the secondary). Per-issue metrics and inner-validation
+  eligibility use the issue key (fire, issue time), so the two LA fires' overlapping hours are
+  never pooled into one issue.
+- **Models.** *R5-LGBM*: LightGBM on SD + F1 + F2 + F3, hyperparameters from the revision-4
+  tuner run once on the pooled LA rows (inner GroupKFold(3) over 937.5 m blocks, 25 Optuna TPE
+  trials, seed 0, same search space and objective), refitted on all pooled rows. *R5-SD*:
+  revision-3 HGB settings on SD, same rows. *R5-S*: revision-3 HGB on the static set (context).
+  *Distance*: the unfitted distance ranking. All are frozen before the Park score.
+- **Primary.** Park, inspected population: mean per-issue ROC-AUC of R5-LGBM minus R5-SD over
+  eligible issue times (≥ 50 destroyed and ≥ 50 not destroyed at risk), 95% interval from 1,000
+  resamples of 937.5 m blocks (same resample for both, seed 4). Supported if the interval is
+  above 0. If fewer than 2 issue times are eligible, the primary is reported as not evaluable.
+- **Secondary.** R5-LGBM − distance ranking; Recall@10%; the regional population (uninspected
+  footprints counted as not destroyed, as in amendment 1); metrics by hours to arrival.
+- **Adaptations for the new area, fixed now.** (1) Coordinates stay in UTM 11N: at 121.8° W the
+  scale error is below 0.2% and grid north differs from true north by about 3°, which is
+  accepted rather than re-projecting a second CRS through the pipeline. (2) Fuels from LANDFIRE
+  **LF2023** FBFM40: LF2024 includes 2024 disturbances and would show the Park burn scar. (3)
+  Vegetation from NAIP 2024, whose tiles over the area were flown 11–12 July 2024; the feature
+  step checks every source tile's acquisition date against the discovery time and stops if
+  any is later. (4) USGS 3DEP 1/3″ tiles covering the DINS extent + 1 km, mosaicked. (5) GOES-18
+  FDCC from 2024-07-24 20:00 to 2024-07-26 12:00 UTC (the 37 hourly issues from 22:00 on
+  24 July to 10:00 on 26 July need detections up to the last issue); VIIRS I-band granules over
+  the area on 24–26 July; HRRR runs needed by those issues. (6) Footprints, terrain, fuels and
+  the regional population use the DINS extent + 600 m, as for the LA fires.
+- **Unchanged.** Features and their definitions, the information rule (inputs available at *t*
+  only), the at-risk rule, metrics, the block bootstrap, and the HRRR rule (runs initialised
+  ≤ *t* − 2 h).
+- **Stopping rule.** No model, feature, hyperparameter or threshold changes after any Park
+  outcome is computed. The dataset build for Park records no outcome statistics; outcomes are
+  first read inside `park_test.py`. Every number is reported, including nulls.
