@@ -4,15 +4,21 @@
   2. build     forecast dataset, inspected (DINS) population + Stage 2 timing audit
   3. build     forecast dataset, regional population
   4. stage 1   static baseline and published-model replication (Palisades)
+     (skipped when the published feature table is not in data/active_fire/external)
   5. stage 3   forecast models, out-of-fold on Palisades (DINS and regional)
   6. stage 4   Eaton test - runs only once; skipped when its lock/report already exists
-  7. stage 5   local forecast replay app                              [--serve]
+  7. rev. 4    vegetation (NAIP 2024), neighbour and fire-shape features   [skip: --skip-r4]
+  8. rev. 4    tuned new model, out-of-fold on Palisades + exploratory Eaton second look
+  9. app       the local web app (FastAPI + React)                   [--serve]
 
 Each step runs in a subprocess under `systemd-run --user --scope -p MemoryMax=12G
 -p MemorySwapMax=4G` when systemd-run is available (the repository's memory-cap rule).
 
     .venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
     .venv/bin/python scripts/active_fire/run_all.py --app-only
+
+Revision-4 training checkpoints every fold (data/active_fire/r4_checkpoints), so rerunning after
+an interruption resumes where it stopped and gives the same scores.
 """
 
 import argparse
@@ -26,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts/active_fire"
 EATON_LOCK = ROOT / "reports/active_fire/eaton_test.json"
+PUBLISHED_TABLE = ROOT / "data/active_fire/external/farajpoor/structure_features.parquet"
 FETCH_STEPS = ["goes", "viirs", "hrrr", "footprints", "perimeter", "terrain", "landfire"]
 
 
@@ -50,7 +57,11 @@ def main():
                         help="start the loopback-only forecast replay app at the end")
     parser.add_argument("--app-only", action="store_true",
                         help="skip the stages and only start the app on existing outputs")
-    parser.add_argument("--port", type=int, default=8503)
+    parser.add_argument("--skip-r4", action="store_true",
+                        help="skip the revision-4 features and models (steps 7-8)")
+    parser.add_argument("--trials", type=int, default=25,
+                        help="tuning trials per fold for the new model (registered: 25)")
+    parser.add_argument("--port", type=int, default=8600)
     arguments = parser.parse_args()
     if arguments.app_only:
         arguments.serve = True
@@ -66,16 +77,27 @@ def run_stages(arguments):
     run("2/7 build dataset (inspected) + timing audit", [str(SCRIPTS / "build_dataset.py")])
     run("3/7 build dataset (regional)",
         [str(SCRIPTS / "build_dataset.py"), "--population", "regional"])
-    run("4/7 stage 1 static baseline", [str(SCRIPTS / "stage1_static.py")])
-    run("5/7 stage 3 Palisades (inspected)",
+    if PUBLISHED_TABLE.exists():
+        run("4/9 stage 1 static baseline", [str(SCRIPTS / "stage1_static.py")])
+    else:
+        print(f"\n=== 4/9 stage 1 skipped: {PUBLISHED_TABLE.relative_to(ROOT)} is missing "
+              "(the published replication is on record in docs/ACTIVE_FIRE_RESULTS.md)")
+    run("5/9 stage 3 Palisades (inspected)",
         [str(SCRIPTS / "stage3_dynamic.py"), "--population", "dins"])
-    run("5/7 stage 3 Palisades (regional)",
+    run("5/9 stage 3 Palisades (regional)",
         [str(SCRIPTS / "stage3_dynamic.py"), "--population", "regional"])
     if EATON_LOCK.exists():
-        print(f"\n=== 6/7 Eaton test skipped: already scored once ({EATON_LOCK.name} exists; "
+        print(f"\n=== 6/9 Eaton test skipped: already scored once ({EATON_LOCK.name} exists; "
               "protocol revision 3 allows a single scoring)")
     else:
-        run("6/7 Eaton test (single scoring)", [str(SCRIPTS / "eaton_test.py")])
+        run("6/9 Eaton test (single scoring)", [str(SCRIPTS / "eaton_test.py")])
+    if not arguments.skip_r4:
+        run("7/9 revision-4 features (NAIP vegetation, neighbours, fire shape)",
+            [str(SCRIPTS / "build_r4_features.py")])
+        for population in ("dins", "regional"):
+            run(f"8/9 revision-4 new model ({population})",
+                [str(SCRIPTS / "stage_r4.py"), "--population", population,
+                 "--trials", str(arguments.trials)])
     print("\nReports: reports/active_fire/*.json   Write-up: docs/ACTIVE_FIRE_RESULTS.md")
 
 
@@ -97,15 +119,13 @@ def serve(arguments):
             print(f"\nPort {arguments.port} is busy (an app may already be running there: "
                   f"http://127.0.0.1:{arguments.port}). Using {port} instead.", flush=True)
         arguments.port = port
-    app = [sys.executable, "-m", "streamlit", "run", "app.py", "--server.address", "127.0.0.1",
-           "--server.port", str(arguments.port), "--browser.gatherUsageStats", "false"]
+    app = [sys.executable, str(ROOT / "scripts/run_app.py"), "--port", str(arguments.port)]
     if arguments.serve:
-        print(f"\n=== 7/7 forecast replay app: http://127.0.0.1:{arguments.port} "
-              "(sidebar: 'Forecast replay · active fire'; Ctrl+C to stop)", flush=True)
-        environment = os.environ | {"PYTHONPATH": str(ROOT / "src"), "EMBER_FORECAST": "1"}
+        print(f"\n=== 9/9 web app: http://127.0.0.1:{arguments.port} (Ctrl+C to stop)", flush=True)
+        environment = os.environ | {"PYTHONPATH": str(ROOT / "src")}
         os.chdir(ROOT)
         os.execvpe(app[0], app, environment)
-    print("Start the app with:  EMBER_FORECAST=1 PYTHONPATH=src " + " ".join(app))
+    print("Start the app with:  PYTHONPATH=src " + " ".join(app))
 
 
 if __name__ == "__main__":
