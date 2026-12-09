@@ -27,44 +27,70 @@ function loadBaseStyle() {
 }
 
 const STATE: ExpressionSpecification = ["coalesce", ["feature-state", "s"], 0];
-const byState = (warned: number | string, reached: number | string,
-                 ahead: number | string): ExpressionSpecification =>
-  ["match", STATE, 1, warned, 2, reached, ahead] as ExpressionSpecification;
-const radius = (scale: [number, number, number]): ExpressionSpecification => [
-  "interpolate", ["linear"], ["zoom"],
-  10, byState(scale[0] * 1.5, scale[0] * 0.7, scale[0]),
-  14, byState(scale[1] * 1.5, scale[1] * 0.7, scale[1]),
-  17, byState(scale[2] * 1.4, scale[2] * 0.7, scale[2]),
-];
+/** Value per home status (see lib/hour STATUS): low 0, warned 1, reached 2, watch 3, lost 4, saved 5. */
+const byStatus = (values: { low: number | string; warned: number | string; reached: number | string;
+                            watch: number | string; lost: number | string; saved: number | string }): ExpressionSpecification =>
+  ["match", STATE, 1, values.warned, 2, values.reached, 3, values.watch, 4, values.lost, 5, values.saved,
+   values.low] as ExpressionSpecification;
+const zoomed = (z10: ExpressionSpecification, z14: ExpressionSpecification, z17: ExpressionSpecification) =>
+  ["interpolate", ["linear"], ["zoom"], 10, z10, 14, z14, 17, z17] as ExpressionSpecification;
+const sized = (base: number) =>
+  byStatus({ low: base, watch: base * 1.15, warned: base * 1.5, reached: base * 0.8, lost: base * 0.9, saved: base * 0.9 });
 
-/** Paint for the homes layer: "now" (warning list) or hindsight (what happened). */
-function homePaint(hindsight: boolean): Record<string, unknown> {
-  if (!hindsight) {
+export type ColorMode = "live" | "final";
+export type Basemap = "map" | "satellite";
+
+/** Paint for the homes layer. "live": risk ahead of the fire, outcomes revealed once the fire
+ *  reaches a home. "final": every home coloured by the damage found afterwards. */
+function homePaint(mode: ColorMode, satellite: boolean): Record<string, unknown> {
+  const stroke = "#ffffff";
+  if (mode === "live") {
     return {
-      "circle-color": byState(COLORS.warned, COLORS.reached, COLORS.ahead),
-      "circle-opacity": byState(0.95, 0.3, 0.55),
-      "circle-radius": radius([1.6, 3.2, 6]),
-      "circle-stroke-width": byState(0.8, 0, 0),
-      "circle-stroke-color": "#ffffff",
+      "circle-color": byStatus({ low: COLORS.ahead, watch: COLORS.watch, warned: COLORS.warned,
+                                 reached: COLORS.reached, lost: COLORS.destroyed, saved: COLORS.survived }),
+      "circle-opacity": byStatus({ low: satellite ? 0.8 : 0.55, watch: 0.9, warned: 0.97,
+                                   reached: 0.45, lost: 0.8, saved: 0.8 }),
+      "circle-radius": zoomed(sized(1.7), sized(3.3), sized(6.2)),
+      "circle-stroke-width": byStatus({ low: satellite ? 0.4 : 0, watch: 0.4, warned: 0.9,
+                                        reached: 0, lost: satellite ? 0.6 : 0, saved: satellite ? 0.6 : 0 }),
+      "circle-stroke-color": stroke,
     };
   }
   const inspected = ["==", ["get", "i"], 1];
+  // On aerial photos every home gets a thin white outline so dark dots stay visible.
+  const thin = satellite ? 0.7 : 0;
+  const ring = byStatus({ low: thin, watch: thin, warned: 1.7, reached: thin, lost: thin, saved: thin });
   return {
     "circle-color": ["case", ["!", inspected], COLORS.uninspected,
                      ["==", ["get", "d"], 1], COLORS.destroyed, COLORS.survived],
     "circle-opacity": ["case", inspected, 0.85, 0.7],
-    "circle-radius": ["interpolate", ["linear"], ["zoom"],
-                      10, byState(2.6, 1.8, 1.8), 14, byState(4.6, 3.4, 3.4), 17, byState(8, 6, 6)],
-    "circle-stroke-width": byState(1.6, 0, 0),
-    "circle-stroke-color": COLORS.warned,
+    "circle-radius": zoomed(byStatus({ low: 1.8, watch: 1.8, warned: 2.6, reached: 1.8, lost: 1.8, saved: 1.8 }),
+                            byStatus({ low: 3.4, watch: 3.4, warned: 4.6, reached: 3.4, lost: 3.4, saved: 3.4 }),
+                            byStatus({ low: 6, watch: 6, warned: 8, reached: 6, lost: 6, saved: 6 })),
+    "circle-stroke-width": ring,
+    "circle-stroke-color": byStatus({ low: stroke, watch: stroke, warned: COLORS.warned, reached: stroke,
+                                      lost: stroke, saved: stroke }),
   };
+}
+
+// Public-domain USGS orthoimagery, keyless (The National Map).
+const SATELLITE_TILES = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+
+export interface Focus {
+  lon: number;
+  lat: number;
+  zoom: number;
+  /** Changes on every request so repeated clicks on the same zone still fly there. */
+  nonce: number;
 }
 
 interface Props {
   replay: Replay;
   hour: number;
   status: Uint8Array;
-  hindsight: boolean;
+  mode: ColorMode;
+  basemap: Basemap;
+  focus: Focus | null;
   active: boolean;
   selected: number | null;
   onSelect: (index: number | null) => void;
@@ -78,7 +104,7 @@ function fitPadding(width: number, height: number) {
     : { top: Math.min(140, height * 0.2), right: 24, bottom: 170, left: 24 };
 }
 
-export function MapView({ replay, hour, status, hindsight, active, selected, onSelect, popup }: Props) {
+export function MapView({ replay, hour, status, mode, basemap, focus, active, selected, onSelect, popup }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -113,6 +139,12 @@ export function MapView({ replay, hour, status, hindsight, active, selected, onS
       created.on("load", () => {
         // Fire layers sit under the place and road names; homes go on top of everything.
         const firstLabel = created.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
+        created.addSource("satellite", {
+          type: "raster", tiles: [SATELLITE_TILES], tileSize: 256, maxzoom: 16,
+          attribution: "Imagery: USGS The National Map",
+        });
+        created.addLayer({ id: "satellite", type: "raster", source: "satellite",
+                           layout: { visibility: "none" }, paint: { "raster-opacity": 0.92 } }, firstLabel);
         created.addSource("goes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         created.addSource("viirs", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         created.addSource("homes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -212,10 +244,18 @@ export function MapView({ replay, hour, status, hindsight, active, selected, onS
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
-    for (const [property, value] of Object.entries(homePaint(hindsight))) {
+    const satellite = basemap === "satellite";
+    map.setLayoutProperty("satellite", "visibility", satellite ? "visible" : "none");
+    for (const [property, value] of Object.entries(homePaint(mode, satellite))) {
       map.setPaintProperty("homes", property, value);
     }
-  }, [ready, hindsight]);
+  }, [ready, mode, basemap]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !focus) return;
+    map.flyTo({ center: [focus.lon, focus.lat], zoom: focus.zoom, duration: 900, essential: true });
+  }, [ready, focus]);
 
   useEffect(() => {
     const map = mapRef.current;

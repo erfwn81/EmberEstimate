@@ -26,7 +26,9 @@ def demo_root(tmp_path_factory):
 def client(demo_root, monkeypatch):
     monkeypatch.setenv("EMBER_ROOT", str(demo_root))
     data.replay_bundle.cache_clear()
-    yield TestClient(webapp.app)
+    test_client = TestClient(webapp.app)
+    test_client.app_state_root = demo_root
+    yield test_client
     data.replay_bundle.cache_clear()
 
 
@@ -40,7 +42,8 @@ def test_meta_reports_what_is_built(client):
     fires = {f["key"]: f for f in meta["fires"]}
     assert meta["demo"] is True
     assert fires["palisades"]["available"] and not fires["eaton"]["available"]
-    assert set(meta["rankings"]) == {"model", "distance"}
+    assert set(meta["rankings"]) == {"model", "previous", "distance"}
+    assert meta["photos"] is False  # the demo has no real homes to photograph
 
 
 def test_replay_matches_the_forecast_rows(client, demo_root):
@@ -59,9 +62,16 @@ def test_replay_matches_the_forecast_rows(client, demo_root):
         expected = set(at_hour.loc[at_hour["reached"], "record_id"])
         assert set(ids[reached_at <= h]) == expected
 
+    # The newest model drives the warning list; the revision-3 model stays available.
+    assert bundle["ranking_models"] == {"model": "R4_lgbm", "previous": "SD_hgb",
+                                        "distance": "distance_rank"}
+    assert set(bundle["rankings"]) == set(bundle["ranking_labels"]) == {"model", "previous",
+                                                                         "distance"}
+
     # Every scored (not yet reached) home gets a percentile; about 10% are in the top decile.
     scores = pd.read_parquet(demo_root / "data/active_fire/oof_palisades.parquet")
     model = _matrix(bundle, "model")
+    assert (model > 0).sum() == (_matrix(bundle, "previous") > 0).sum()
     for h in (0, 12):
         scored = (pd.to_datetime(scores["issue"], utc=True) == issues[h]).sum()
         assert (model[h] > 0).sum() == scored
@@ -99,6 +109,65 @@ def test_results_summarise_the_reports(client):
     model = dins["models"]["SD_hgb"]
     assert 0.5 < model["auc"] <= 1 and len(model["per_hour"]) == dins["hours_scored"]
     assert model["per_hour"][0]["utc"].endswith("+00:00")
+
+    r4 = results["r4"]["dins"]
+    new, old = r4["palisades"]["models"]["R4_lgbm"]["auc"], r4["palisades"]["models"]["SD_hgb"]["auc"]
+    assert r4["primary"]["difference"] == pytest.approx(new - old)
+    assert r4["primary"]["supported"] == (r4["primary"]["ci95"][0] > 0)
+    assert [row["family"] for row in r4["ablation"]["rows"]] == ["F1", "F2", "F3"]
+    assert len(r4["tuned"]) == 5 and {"num_leaves", "inner_score"} <= set(r4["tuned"][0])
+    assert r4["eaton"] is None and r4["reverse"] is None
+
+
+def test_data_page_tables(client):
+    summary = client.get("/api/data").json()
+    palisades = summary["fires"]["palisades"]["populations"]
+    assert palisades["dins"]["homes"] == 600 and palisades["regional"]["homes"] == 1000
+    assert summary["fires"]["eaton"]["populations"] == {"dins": None, "regional": None}
+
+    # The spatial folds: five rounds, every home in exactly one held-out round.
+    split = summary["split"]
+    assert [f["fold"] for f in split["folds"]] == [1, 2, 3, 4, 5]
+    homes = pd.read_parquet(client.app_state_root / "data/active_fire/oof_palisades.parquet")
+    assert sum(f["homes"] for f in split["folds"]) == homes["record_id"].nunique()
+    assert sum(f["rows"] for f in split["folds"]) == len(homes)
+    assert {b["fold"] for b in split["blocks"]} == {1, 2, 3, 4, 5}
+    assert all(len(b["ring"]) == 5 for b in split["blocks"])
+
+    features = {f["name"]: f for f in summary["features"]}
+    assert len(features) == 36 and sum(f["new"] for f in features.values()) == 12
+    assert features["ndvi_r0_30"]["new"] and not features["log_d_known"]["new"]
+    assert all(f["auc"] is None or 0 <= f["auc"] <= 1 for f in features.values())
+
+    assert any(h["eligible"] for h in summary["hours"])
+    assert all(h["auc_new"] is not None for h in summary["hours"] if h["eligible"])
+    assert summary["sample"]["score_model"] == "R4_lgbm" and len(summary["sample"]["rows"]) == 12
+    assert len(summary["sources"]) >= 9 and summary["demo"] is True
+    assert {g["destroyed"] for g in summary["gallery"]} == {0, 1}
+
+
+def test_photo_endpoint(client, monkeypatch):
+    from emberestimate.webapp import photos
+
+    calls = []
+
+    def fake_photo(lon, lat, when, cache):
+        calls.append((lon, lat, when))
+        if when == "after":
+            raise photos.PhotoUnavailable("outside the imagery")
+        return b"\xff\xd8fake-jpeg"
+
+    monkeypatch.setattr(photos, "photo", fake_photo)
+    bundle = client.get("/api/replay/palisades").json()
+    ok = client.get("/api/photo/palisades/dins/3/before")
+    assert ok.status_code == 200 and ok.headers["content-type"] == "image/jpeg"
+    assert ok.content.startswith(b"\xff\xd8")
+    assert calls[0] == (bundle["buildings"]["lon"][3], bundle["buildings"]["lat"][3], "before")
+    assert client.get("/api/photo/palisades/dins/3/after").status_code == 404
+    assert client.get("/api/photo/palisades/dins/3/during").status_code == 404
+    assert client.get("/api/photo/palisades/dins/99999/before").status_code == 404
+    assert client.get("/api/photo/eaton/dins/0/before").status_code == 404
+    assert len(calls) == 2  # rejected requests never reach the network
 
 
 def test_only_loopback_clients_are_served(demo_root, monkeypatch):
@@ -151,3 +220,20 @@ def test_results_with_the_eaton_test_and_replication(tmp_path, monkeypatch):
         "2025-01-08T03:00:00+00:00"
     assert results["replication"] == {"ours": 0.754, "published": 0.756}
     assert results["demo"] is False
+
+
+def test_photo_cache_and_tile_names(tmp_path, monkeypatch):
+    from emberestimate.webapp import photos
+
+    # NOAA file names encode the north-west corner in degrees, minutes, seconds.
+    match = photos.ERI_NAME.search("2025_California_Fires/20250128a_RGB/C1180000w341030n.tif")
+    assert match and tuple(map(int, match.groups())) == (118, 0, 0, 34, 10, 30)
+
+    fetched = []
+    monkeypatch.setattr(photos, "before_photo",
+                        lambda lon, lat: fetched.append((lon, lat)) or b"\xff\xd8jpeg")
+    first = photos.photo(-118.5, 34.05, "before", tmp_path)
+    second = photos.photo(-118.5, 34.05, "before", tmp_path)
+    assert first == second == b"\xff\xd8jpeg" and len(fetched) == 1  # served from disk
+    with pytest.raises(ValueError):
+        photos.photo(-118.5, 34.05, "during", tmp_path)

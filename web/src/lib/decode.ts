@@ -1,8 +1,10 @@
-import type { Replay, ReplayPayload } from "../types";
+import type { RankingKey, Replay, ReplayPayload } from "../types";
 
 export const NOT_REACHED = 255;
 /** Percentiles are ceil(rank * 100), so the top 10% of homes are 91-100. */
 export const WARNING_PERCENTILE = 91;
+/** The next 20% (percentiles 71-90) are shown as a lighter "watch" tier. */
+export const WATCH_PERCENTILE = 71;
 
 export function base64ToBytes(b64: string): Uint8Array {
   const binary = atob(b64);
@@ -24,7 +26,17 @@ export function decodeReplay(payload: ReplayPayload): Replay {
     ...rest,
     n,
     reachedAt,
-    rankings: { model: base64ToBytes(rankings.model), distance: base64ToBytes(rankings.distance) },
+    rankings: {
+      model: base64ToBytes(rankings.model),
+      distance: base64ToBytes(rankings.distance),
+      ...(rankings.previous ? { previous: base64ToBytes(rankings.previous) } : {}),
+    },
+    rankingKeys: (["model", "previous", "distance"] as RankingKey[]).filter((k) => rankings[k] != null),
     reachedByHour,
   };
+}
+
+/** Percentile matrix of a ranking; a ranking missing from the bundle falls back to the model. */
+export function ranks(replay: Replay, key: RankingKey): Uint8Array {
+  return replay.rankings[key] ?? replay.rankings.model;
 }

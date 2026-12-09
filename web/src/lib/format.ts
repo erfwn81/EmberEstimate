@@ -19,3 +19,9 @@ export function fmtElapsed(fromIso: string, toIso: string): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
+
+/** Signed difference, e.g. "+0.044". */
+export function fmtDiff(value: number | null | undefined, digits = 3): string {
+  if (value == null || Number.isNaN(value)) return "–";
+  return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}`;
+}

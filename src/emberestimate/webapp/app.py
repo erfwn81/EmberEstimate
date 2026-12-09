@@ -10,10 +10,10 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.middleware.gzip import GZipMiddleware
 
-from emberestimate.webapp import data
+from emberestimate.webapp import data, photos
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 # The built front end lives in the repository, even when EMBER_ROOT points at other data.
@@ -51,6 +51,31 @@ def get_replay(fire: str, population: str = "dins"):
 @app.get("/api/results")
 def get_results():
     return data.results()
+
+
+@app.get("/api/data")
+def get_data():
+    return data.data_summary()
+
+
+@app.get("/api/photo/{fire}/{population}/{index}/{when}")
+def get_photo(fire: str, population: str, index: int, when: str):
+    """Before (NAIP 2024) or after (NOAA, 28 Jan 2025) aerial photo centred on one home."""
+    if when not in ("before", "after"):
+        raise HTTPException(404, "when must be before or after")
+    try:
+        bundle = data.replay_bundle(fire, population)
+    except (KeyError, FileNotFoundError) as error:
+        raise HTTPException(404, str(error)) from error
+    lon, lat = bundle["buildings"]["lon"], bundle["buildings"]["lat"]
+    if not 0 <= index < len(lon):
+        raise HTTPException(404, "no such home")
+    try:
+        payload = photos.photo(lon[index], lat[index], when, data.data_dir() / "photos")
+    except photos.PhotoUnavailable as error:
+        raise HTTPException(404, str(error)) from error
+    return Response(payload, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/{path:path}", include_in_schema=False)

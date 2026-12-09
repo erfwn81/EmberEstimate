@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 
 import { api } from "../api";
 import { MODEL_COLORS, MODEL_DETAIL, MODEL_SHORT } from "../colors";
-import { fmtAuc, fmtInt, fmtPct } from "../lib/format";
-import type { PopulationKey, PopulationResult, Results } from "../types";
+import { fmtAuc, fmtDiff, fmtInt, fmtPct } from "../lib/format";
+import type { Difference, PopulationKey, PopulationResult, R4Result, Results } from "../types";
 import { AucChart } from "./AucChart";
 import { Card, Segmented, Spinner } from "./Controls";
 import { LockIcon } from "./Icons";
 
-const ORDER = ["SD_hgb", "S_hgb", "distance_rank"];
+const ORDER = ["R4_lgbm", "SD_hgb", "S_hgb", "distance_rank"];
 const POPULATIONS = [
   { value: "dins" as const, label: "Inspected homes" },
   { value: "regional" as const, label: "All homes in the area" },
@@ -26,8 +26,11 @@ export function ResultsView() {
   if (error) return <p className="p-8 text-center text-sm text-stone-600">Could not load results: {error}</p>;
   if (!results) return <Spinner label="Loading results…" />;
 
-  const palisades = results.palisades[population];
+  const r4 = results.r4?.[population] ?? null;
+  // The revision-4 report carries the revision-3 scores too, so it replaces them when present.
+  const palisades = r4?.palisades ?? results.palisades[population];
   const eaton = results.eaton?.[population] ?? null;
+  const registered = population === "dins";
 
   return (
     <div className="h-full overflow-y-auto">
@@ -50,28 +53,79 @@ export function ResultsView() {
         </div>
 
         <Section title="Palisades fire" tag="Development fire" subtitle={summaryLine(palisades)}>
-          {palisades ? <FireResult result={palisades} /> : <Missing what="Palisades results" />}
-        </Section>
-
-        <Section title="Eaton fire" tag="Held-out test fire" subtitle={eaton ? summaryLine(eaton) : undefined}>
-          {eaton ? (
-            <>
-              {results.eaton?.primary && <PrimaryBanner primary={results.eaton.primary} />}
-              <FireResult result={eaton} />
-            </>
+          {palisades ? (
+            <div className="space-y-4">
+              {r4?.primary && (
+                <Headline
+                  diff={r4.primary}
+                  result={palisades}
+                  title={registered ? "Registered test: does the new model rank homes better?" : "Secondary check: all homes in the area"}
+                  note={
+                    registered
+                      ? "Registered on 9 Dec 2026, before the new data or model existed: the new model counts as better only if the lower end of the 95% interval is above zero."
+                      : "The registered test uses inspected homes; this population is a secondary check."
+                  }
+                />
+              )}
+              <FireResult result={palisades} />
+              {r4 && <R4Details r4={r4} />}
+            </div>
           ) : (
-            <Card className="flex items-start gap-4 p-5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500">
-                <LockIcon width={18} height={18} />
-              </span>
-              <div className="text-sm leading-relaxed text-stone-600">
-                <div className="font-medium text-stone-900">Not scored on this computer</div>
-                Eaton is kept aside to test the method honestly. It is scored once, on the main research computer,
-                under the protocol registered before testing. Its results appear here after they are copied over.
-              </div>
-            </Card>
+            <Missing what="Palisades results" />
           )}
         </Section>
+
+        <Section title="Eaton fire" tag="Held-out test fire" subtitle={eaton ? summaryLine(eaton) : r4?.eaton ? summaryLine(r4.eaton) : undefined}>
+          <div className="space-y-4">
+            {eaton && (
+              <>
+                {results.eaton?.primary && <PrimaryBanner primary={results.eaton.primary} />}
+                <FireResult result={eaton} />
+              </>
+            )}
+            {r4?.eaton && (
+              <>
+                <Card className="border-amber-200 bg-amber-50/60 p-5 text-sm leading-relaxed text-stone-700">
+                  <div className="font-medium text-stone-900">Second look with the new model (exploratory)</div>
+                  The new model was tuned and trained on all of Palisades, then run once on Eaton. Eaton was already used
+                  for the registered revision-3 test, so this is a second look rather than a clean test.
+                  {r4.eaton_primary && (
+                    <>
+                      {" "}New model minus previous model:{" "}
+                      <b className="tabular font-semibold text-stone-900">{fmtDiff(r4.eaton_primary.difference)}</b>{" "}
+                      <span className="tabular">
+                        (95% interval {fmtDiff(r4.eaton_primary.ci95[0])} to {fmtDiff(r4.eaton_primary.ci95[1])})
+                      </span>
+                      .
+                    </>
+                  )}
+                </Card>
+                <FireResult result={r4.eaton} />
+              </>
+            )}
+            {!eaton && !r4?.eaton && (
+              <Card className="flex items-start gap-4 p-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+                  <LockIcon width={18} height={18} />
+                </span>
+                <div className="text-sm leading-relaxed text-stone-600">
+                  <div className="font-medium text-stone-900">Not scored on this computer</div>
+                  Eaton is kept aside to test the method honestly. Its results appear here after the scoring run.
+                </div>
+              </Card>
+            )}
+          </div>
+        </Section>
+
+        {r4?.reverse && (
+          <Section title="The other way round" tag="Exploratory" subtitle="Trained on Eaton, scored on Palisades">
+            <p className="mb-4 max-w-2xl text-sm leading-relaxed text-stone-600">
+              Swapping the fires checks whether what the model learns carries over between two very different places:
+              coastal canyons in the Palisades, foothill suburbs in Altadena.
+            </p>
+            <ModelCards result={r4.reverse} />
+          </Section>
+        )}
 
         <Section title="How to read these numbers">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -85,6 +139,16 @@ export function ResultsView() {
               <div className="font-medium text-stone-900">Caught by the top 10%</div>
               If crews could check only the riskiest 10% of homes on the list, this is the share of the homes later
               destroyed that they would have covered. Higher is better; a random list catches about 10%.
+            </Card>
+            <Card className="p-5 text-sm leading-relaxed text-stone-600">
+              <div className="font-medium text-stone-900">Out-of-fold</div>
+              Palisades scores are always made by a model that never saw that neighbourhood: the area is cut into
+              937.5 m blocks, and each block is scored by a model trained on the other blocks (see the Data page).
+            </Card>
+            <Card className="p-5 text-sm leading-relaxed text-stone-600">
+              <div className="font-medium text-stone-900">95% interval</div>
+              Neighbourhoods are resampled 1,000 times. If the whole interval of a difference sits above zero, the
+              improvement is unlikely to be luck.
             </Card>
           </div>
           {results.replication && (
@@ -118,16 +182,89 @@ function Section({ title, tag, subtitle, children }: { title: string; tag?: stri
   );
 }
 
+/** The registered comparison as a headline: new vs previous model with the interval drawn. */
+function Headline({ diff, result, title, note }: { diff: Difference; result: PopulationResult; title: string; note: string }) {
+  const fresh = result.models.R4_lgbm?.auc ?? null;
+  const previous = result.models.SD_hgb?.auc ?? null;
+  // Interval strip from -0.1 to +0.1 (clamped), zero in the middle.
+  const span = 0.1;
+  const pos = (v: number) => `${((Math.max(-span, Math.min(span, v)) + span) / (2 * span)) * 100}%`;
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="text-sm font-medium text-stone-900">{title}</div>
+      <div className="mt-4 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
+        <div className="flex items-end gap-6">
+          <Stat label="New model" value={fmtAuc(fresh)} color={MODEL_COLORS.R4_lgbm} />
+          <Stat label="Previous model" value={fmtAuc(previous)} color={MODEL_COLORS.SD_hgb} />
+          <div>
+            <div className="text-[12px] text-stone-500">Difference</div>
+            <div className="tabular text-3xl font-semibold tracking-tight text-stone-900">{fmtDiff(diff.difference)}</div>
+          </div>
+        </div>
+        <div>
+          <div className="relative h-10" aria-label={`95% interval ${fmtDiff(diff.ci95[0])} to ${fmtDiff(diff.ci95[1])}`} role="img">
+            <div className="absolute inset-x-0 top-1/2 h-px bg-stone-200" />
+            <div className="absolute top-1 bottom-1 w-px bg-stone-400" style={{ left: pos(0) }} />
+            <div
+              className="absolute top-1/2 h-2 -translate-y-1/2 rounded-full"
+              style={{ left: pos(diff.ci95[0]), width: `calc(${pos(diff.ci95[1])} - ${pos(diff.ci95[0])})`, background: MODEL_COLORS.R4_lgbm, opacity: 0.35 }}
+            />
+            <div
+              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
+              style={{ left: pos(diff.difference), background: MODEL_COLORS.R4_lgbm }}
+            />
+          </div>
+          <div className="flex justify-between text-[11px] text-stone-400">
+            <span>previous better</span>
+            <span>no difference</span>
+            <span>new better</span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-4 text-[13px] leading-relaxed text-stone-600">
+        95% interval <span className="tabular font-medium text-stone-800">{fmtDiff(diff.ci95[0])} to {fmtDiff(diff.ci95[1])}</span>
+        {diff.share_above_zero != null && <>; the new model came out ahead in {fmtPct(diff.share_above_zero)} of resamples</>}.{" "}
+        {diff.supported ? (
+          <b className="font-semibold text-emerald-700">Supported: the improvement is unlikely to be luck.</b>
+        ) : (
+          <b className="font-semibold text-stone-900">Not supported: the interval still includes zero.</b>
+        )}{" "}
+        <span className="text-stone-500">{note}</span>
+      </p>
+    </Card>
+  );
+}
+
+function Stat({ label, value, color }: { label: string; value: string; color: string }) {
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-[12px] text-stone-500">
+        <span className="h-2 w-2 rounded-full" style={{ background: color }} />
+        {label}
+      </div>
+      <div className="tabular text-3xl font-semibold tracking-tight text-stone-900">{value}</div>
+    </div>
+  );
+}
+
+function ModelCards({ result }: { result: PopulationResult }) {
+  const keys = ORDER.filter((k) => result.models[k]);
+  const best = keys.includes("R4_lgbm") ? "R4_lgbm" : "SD_hgb";
+  return (
+    <div className={`grid gap-4 sm:grid-cols-2 ${keys.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      {keys.map((k) => (
+        <ModelCard key={k} column={k} result={result} highlight={k === best} />
+      ))}
+    </div>
+  );
+}
+
 function FireResult({ result }: { result: PopulationResult }) {
   const [table, setTable] = useState(false);
   const keys = ORDER.filter((k) => result.models[k]);
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {keys.map((k) => (
-          <ModelCard key={k} column={k} result={result} highlight={k === "SD_hgb"} />
-        ))}
-      </div>
+      <ModelCards result={result} />
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <div>
@@ -155,8 +292,8 @@ function ModelCard({ column, result, highlight }: { column: string; result: Popu
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: MODEL_COLORS[column] }} />
         {MODEL_SHORT[column]}
       </div>
-      <div className="mt-0.5 text-[12px] text-stone-500">{MODEL_DETAIL[column] ?? model.label}</div>
-      <div className="mt-4 flex items-baseline gap-2">
+      <div className="mt-0.5 min-h-[32px] text-[12px] leading-snug text-stone-500">{MODEL_DETAIL[column] ?? model.label}</div>
+      <div className="mt-3 flex items-baseline gap-2">
         <span className="tabular text-4xl font-semibold tracking-tight text-stone-900">{fmtAuc(model.auc)}</span>
         <span className="text-[13px] text-stone-500">ranking score</span>
       </div>
@@ -199,17 +336,120 @@ function HourTable({ result, keys }: { result: PopulationResult; keys: string[] 
   );
 }
 
+/** Where the improvement came from (ablation) and how the new model was tuned. */
+function R4Details({ r4 }: { r4: R4Result }) {
+  const ablation = r4.ablation;
+  const fresh = r4.palisades?.models.R4_lgbm?.auc ?? null;
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {ablation && (
+        <Card className="p-5">
+          <div className="text-sm font-medium text-stone-900">Where the gain comes from</div>
+          <p className="mt-1 text-[13px] leading-snug text-stone-500">
+            Same learner and settings as the previous model, adding the new data first, then tuning.
+          </p>
+          <ol className="mt-4 space-y-3">
+            <Step label="Previous model" value={ablation.previous} base={ablation.previous} />
+            <Step label="+ all new data, same settings" value={ablation.all} base={ablation.previous} />
+            <Step label="+ tuned boosting (new model)" value={fresh} base={ablation.previous} strong />
+          </ol>
+          <table className="mt-5 w-full text-left text-[13px]">
+            <thead className="text-stone-500">
+              <tr>
+                <th className="pb-2 font-medium">New data group</th>
+                <th className="pb-2 text-right font-medium">Score without it</th>
+                <th className="pb-2 text-right font-medium">Its effect</th>
+              </tr>
+            </thead>
+            <tbody className="tabular text-stone-800">
+              {ablation.rows.map((row) => (
+                <tr key={row.family} className="border-t border-stone-100">
+                  <td className="py-1.5 pr-3 text-stone-700">{row.label}</td>
+                  <td className="py-1.5 text-right">{row.without == null ? "–" : row.without.toFixed(3)}</td>
+                  <td className="py-1.5 text-right">{fmtDiff(row.gain)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-[11.5px] leading-snug text-stone-400">
+            Effect = score with all new data minus the score without that group (positive = the group helps).
+          </p>
+        </Card>
+      )}
+      {r4.tuned.length > 0 && (
+        <Card className="p-5">
+          <div className="text-sm font-medium text-stone-900">How the new model was tuned</div>
+          <p className="mt-1 text-[13px] leading-snug text-stone-500">
+            For each of the 5 rounds, 25 settings were tried using only that round's training blocks (split again
+            3 ways), so the held-out blocks never influenced the choice.
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[440px] text-left text-[12.5px]">
+              <thead className="text-stone-500">
+                <tr>
+                  <th className="pb-2 font-medium">Round</th>
+                  <th className="pb-2 text-right font-medium" title="Mean per-hour AUC on the inner validation blocks">Inner score</th>
+                  <th className="pb-2 text-right font-medium">Leaves</th>
+                  <th className="pb-2 text-right font-medium">Rate</th>
+                  <th className="pb-2 text-right font-medium">Trees</th>
+                  <th className="pb-2 text-right font-medium" title="Minimum homes per leaf">Min leaf</th>
+                  <th className="pb-2 text-right font-medium" title="Row and column sampling">Sampling</th>
+                </tr>
+              </thead>
+              <tbody className="tabular text-stone-800">
+                {r4.tuned.map((row) => (
+                  <tr key={row.fold} className="border-t border-stone-100">
+                    <td className="py-1.5">{row.fold}</td>
+                    <td className="py-1.5 text-right">{row.inner_score.toFixed(3)}</td>
+                    <td className="py-1.5 text-right">{row.num_leaves}</td>
+                    <td className="py-1.5 text-right">{row.learning_rate.toFixed(3)}</td>
+                    <td className="py-1.5 text-right">{row.n_estimators}</td>
+                    <td className="py-1.5 text-right">{row.min_child_samples}</td>
+                    <td className="py-1.5 text-right">
+                      {fmtPct(row.subsample)} / {fmtPct(row.colsample_bytree)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function Step({ label, value, base, strong }: { label: string; value: number | null; base: number | null; strong?: boolean }) {
+  const share = value == null ? 0 : Math.max(0, Math.min(1, (value - 0.5) / 0.5));
+  return (
+    <li>
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className={strong ? "font-semibold text-stone-900" : "text-stone-600"}>{label}</span>
+        <span className="tabular">
+          <b className="font-semibold text-stone-900">{value == null ? "–" : value.toFixed(3)}</b>
+          {value != null && base != null && value !== base && (
+            <span className="ml-1.5 text-stone-500">{fmtDiff(value - base)}</span>
+          )}
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
+        <div className="h-full rounded-full" style={{ width: `${share * 100}%`, background: strong ? MODEL_COLORS.R4_lgbm : "#a8a29e" }} />
+      </div>
+    </li>
+  );
+}
+
 function PrimaryBanner({ primary }: { primary: NonNullable<NonNullable<Results["eaton"]>["primary"]> }) {
   const diff = primary.difference;
   const ci = primary.ci95;
   return (
-    <Card className="mb-4 p-5">
-      <div className="text-sm font-medium text-stone-900">Registered test: does live fire data help?</div>
+    <Card className="p-5">
+      <div className="text-sm font-medium text-stone-900">Registered test (revision 3): does live fire data help?</div>
       <div className="mt-1 text-sm text-stone-600">
         Logistic model with fire and wind data minus the same model with buildings only, inspected homes not yet
         reached. Difference in ranking score:{" "}
-        <b className="tabular font-semibold text-stone-900">{diff == null ? "–" : `${diff >= 0 ? "+" : ""}${diff.toFixed(3)}`}</b>
-        {ci && <span className="tabular"> (95% interval {ci[0].toFixed(3)} to {ci[1].toFixed(3)})</span>}.{" "}
+        <b className="tabular font-semibold text-stone-900">{fmtDiff(diff)}</b>
+        {ci && <span className="tabular"> (95% interval {fmtDiff(ci[0])} to {fmtDiff(ci[1])})</span>}.{" "}
         {primary.supported == null ? null : primary.supported ? (
           <span className="font-medium text-emerald-700">The registered hypothesis is supported.</span>
         ) : (

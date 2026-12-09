@@ -43,10 +43,21 @@ SCORE_FILES = {("palisades", "dins"): "oof_palisades",
                ("palisades", "regional"): "oof_regional_palisades",
                ("eaton", "dins"): "test_eaton",
                ("eaton", "regional"): "test_regional_eaton"}
-RANKINGS = {"model": "SD_hgb", "distance": "distance_rank"}
-RESULT_MODELS = {"SD_hgb": "Warning model (buildings + fire + wind)",
+# Revision-4 scores written by stage_r4.py: Palisades out-of-fold, Eaton from the exploratory
+# second look (tuned on all of Palisades). They also carry SD_hgb, S_hgb and distance_rank, so
+# they stand in for the revision-3 file where that one is missing.
+R4_FILES = {("palisades", "dins"): "oof_r4_palisades",
+            ("palisades", "regional"): "oof_r4_regional_palisades",
+            ("eaton", "dins"): "test_r4_eaton",
+            ("eaton", "regional"): "test_r4_regional_eaton"}
+RESULT_MODELS = {"R4_lgbm": "New model: tuned boosting with vegetation, neighbours and fire shape",
+                 "SD_hgb": "Previous model: buildings, live fire detections and wind",
                  "S_hgb": "Buildings and terrain only",
                  "distance_rank": "Distance to the fire only"}
+RANKING_LABELS = {"model": "New warning model", "previous": "Previous model",
+                  "distance": "Closest to the fire"}
+R4_FAMILIES = {"F1": "Vegetation from aerial photos", "F2": "Neighbouring homes already reached",
+               "F3": "Fire shape and wind direction"}
 
 
 def root() -> Path:
@@ -67,9 +78,22 @@ def _suffix(population: str) -> str:
     return "" if population == "dins" else f"_{population}"
 
 
+def _score_path(fire: str, population: str) -> Path:
+    """Revision-3 score file, or the revision-4 file (same baseline columns) if it is missing."""
+    data = data_dir()
+    for name in (SCORE_FILES[(fire, population)], R4_FILES[(fire, population)]):
+        if (data / f"{name}.parquet").exists():
+            return data / f"{name}.parquet"
+    return data / f"{SCORE_FILES[(fire, population)]}.parquet"
+
+
+def _r4_path(fire: str, population: str) -> Path:
+    return data_dir() / f"{R4_FILES[(fire, population)]}.parquet"
+
+
 def _paths(fire: str, population: str) -> dict[str, Path]:
     data, suffix = data_dir(), _suffix(population)
-    return {"scores": data / f"{SCORE_FILES[(fire, population)]}.parquet",
+    return {"scores": _score_path(fire, population),
             "rows": data / f"forecast_rows{suffix}_{fire}.parquet",
             "buildings": data / f"buildings{suffix}_{fire}.parquet",
             "detections": data / f"detections_{fire}.pkl"}
@@ -110,9 +134,8 @@ def meta() -> dict:
                        for p, label in POPULATIONS.items()]
         fires.append({"key": key, **info, "populations": populations,
                       "available": any(p["available"] for p in populations)})
-    return {"fires": fires, "demo": (data_dir() / "DEMO").exists(),
-            "rankings": {"model": RESULT_MODELS["SD_hgb"],
-                         "distance": RESULT_MODELS["distance_rank"]}}
+    demo = (data_dir() / "DEMO").exists()
+    return {"fires": fires, "demo": demo, "photos": not demo, "rankings": RANKING_LABELS}
 
 
 @lru_cache(maxsize=4)
@@ -124,7 +147,16 @@ def replay_bundle(fire: str, population: str) -> dict:
     if missing:
         raise FileNotFoundError(f"missing {', '.join(missing)} for {fire}/{population}")
 
-    scores = pd.read_parquet(paths["scores"], columns=["record_id", "issue", *RANKINGS.values()])
+    scores = pd.read_parquet(paths["scores"], columns=["record_id", "issue", "SD_hgb",
+                                                        "distance_rank"])
+    columns = {"model": "SD_hgb", "distance": "distance_rank"}
+    r4_path = _r4_path(fire, population)
+    if r4_path.exists():
+        r4 = pd.read_parquet(r4_path, columns=["record_id", "issue", "R4_lgbm"])
+        scores["issue"] = pd.to_datetime(scores["issue"], utc=True)
+        r4["issue"] = pd.to_datetime(r4["issue"], utc=True)
+        scores = scores.merge(r4, on=["record_id", "issue"], how="left", validate="one_to_one")
+        columns = {"model": "R4_lgbm", "previous": "SD_hgb", "distance": "distance_rank"}
     rows = pd.read_parquet(paths["rows"], columns=["record_id", "issue", "reached"])
     building_columns = ["record_id", "x", "y", "destroyed"]
     available = pd.read_parquet(paths["buildings"]).columns
@@ -154,10 +186,11 @@ def replay_bundle(fire: str, population: str) -> dict:
     hour = issues.searchsorted(pd.DatetimeIndex(scores["issue"]))
     column_of = position[scores["record_id"]].to_numpy()
     rankings = {}
-    for name, column in RANKINGS.items():
-        percentile = scores.groupby("issue")[column].rank(pct=True, method="average")
+    for name, column in columns.items():
+        percentile = scores.groupby("issue")[column].rank(pct=True, method="average").to_numpy()
+        ok = np.isfinite(percentile)  # a home without a score stays unranked (0)
         matrix = np.zeros((n_hours, n_buildings), dtype=np.uint8)
-        matrix[hour, column_of] = np.clip(np.ceil(percentile.to_numpy() * 100), 1, 100)
+        matrix[hour[ok], column_of[ok]] = np.clip(np.ceil(percentile[ok] * 100), 1, 100)
         rankings[name] = _b64(matrix)
 
     lon, lat = to_lonlat(buildings["x"], buildings["y"])
@@ -175,6 +208,8 @@ def replay_bundle(fire: str, population: str) -> dict:
                       "inspected": buildings["inspected"].astype(bool).astype(int).tolist()},
         "reached_at": _b64(reached_at),
         "rankings": rankings,
+        "ranking_labels": {name: RANKING_LABELS[name] for name in columns},
+        "ranking_models": columns,
         "detections": {"goes": goes, "viirs": viirs, "known": known_counts},
         "bounds": [float(lon.min()), float(lat.min()), float(lon.max()), float(lat.max())],
     }
@@ -261,5 +296,325 @@ def results() -> dict:
         logistic = stage1.get("stage1_gate", {}).get("replication", {}).get("logistic")
         if logistic:
             replication = {"ours": logistic["ours"], "published": logistic["published_mean"]}
-    return {"palisades": palisades, "eaton": eaton, "replication": replication,
+    r4 = {p: _r4_section(_read_json(reports / f"r4_{p}.json")) for p in POPULATIONS}
+    return {"palisades": palisades, "eaton": eaton, "replication": replication, "r4": r4,
             "demo": (data_dir() / "DEMO").exists()}
+
+
+def _difference(section: dict, column: str, base: str = "SD_hgb") -> dict | None:
+    """Macro AUC difference ``column - base`` with its block-bootstrap interval."""
+    models = section.get("models", {})
+    boot = section.get("bootstrap", {}).get(f"roc_auc_vs_{base}", {}).get(f"{column}_minus_{base}")
+    if column not in models or base not in models or not boot:
+        return None
+    low, high = boot["ci95"]
+    return {"difference": models[column]["macro_roc_auc"] - models[base]["macro_roc_auc"],
+            "ci95": [low, high], "share_above_zero": boot.get("share_above_zero"),
+            "supported": bool(low > 0)}
+
+
+def _r4_section(report: dict | None) -> dict | None:
+    """Protocol revision 4: development (Palisades out-of-fold) and the exploratory transfers."""
+    if not report or "development" not in report:
+        return None
+    dev = report["development"]
+    models = dev.get("models", {})
+    ablation = None
+    if "R4_hgb" in models:
+        full = models["R4_hgb"]["macro_roc_auc"]
+        rows = []
+        for family, label in R4_FAMILIES.items():
+            without = models.get(f"R4_hgb_no{family}", {}).get("macro_roc_auc")
+            rows.append({"family": family, "label": label, "without": without,
+                         "gain": None if without is None else full - without})
+        ablation = {"previous": models.get("SD_hgb", {}).get("macro_roc_auc"), "all": full,
+                    "rows": rows}
+    tuned = [{"fold": row["fold"], "inner_score": row["inner_score"], **row["params"]}
+             for row in dev.get("tuned_per_fold", [])]
+    out = {"palisades": _model_summary(dev), "primary": _difference(dev, "R4_lgbm"),
+           "same_learner": _difference(dev, "R4_hgb"), "ablation": ablation, "tuned": tuned,
+           "evaluation": dev.get("evaluation"), "eaton": None, "eaton_primary": None,
+           "reverse": None}
+    if report.get("eaton_second_look"):
+        out["eaton"] = _model_summary(report["eaton_second_look"])
+        out["eaton_primary"] = _difference(report["eaton_second_look"], "R4_lgbm")
+    if report.get("reverse_transfer"):
+        out["reverse"] = _model_summary(report["reverse_transfer"])
+    return out
+
+
+# --------------------------------------------------------------------------- data page
+SOURCES = [
+    {"name": "CAL FIRE damage inspections (DINS)", "provider": "CAL FIRE", "what": "Damage class "
+     "of every inspected structure", "resolution": "one point per structure", "time": "after the "
+     "fire (Jan-Feb 2025)", "use": "Outcome label only (destroyed = more than 50% damage)",
+     "license": "Public view; reuse terms unconfirmed, so derived results stay local"},
+    {"name": "USA Structures", "provider": "ORNL / FEMA", "what": "Building footprints",
+     "resolution": "footprint polygons", "time": "before the fire", "use": "Building size and "
+     "density; the regional (all homes) population", "license": "Public"},
+    {"name": "GOES-18 fire detections (FDCC)", "provider": "NOAA", "what": "Fire pixels from a "
+     "geostationary satellite", "resolution": "about 2 km, every 5 minutes", "time": "during the "
+     "fire, with delivery delay", "use": "Where the fire was known to be at each hour",
+     "license": "Public domain"},
+    {"name": "VIIRS active fires (I-band)", "provider": "NOAA / NASA", "what": "Hot spots from "
+     "polar-orbiting satellites (S-NPP, NOAA-20, NOAA-21)", "resolution": "375 m, a few passes "
+     "per day", "time": "during the fire, with delivery delay", "use": "Sharper fire locations "
+     "when a pass is available", "license": "Public domain"},
+    {"name": "HRRR weather forecasts", "provider": "NOAA", "what": "10 m wind and surface gust",
+     "resolution": "3 km, hourly runs", "time": "runs issued at least 2 h before each forecast",
+     "use": "Wind speed, gusts and whether a home is downwind of the fire",
+     "license": "Public domain"},
+    {"name": "3DEP elevation", "provider": "USGS", "what": "Terrain height", "resolution": "10 m",
+     "time": "before the fire", "use": "Elevation, slope, aspect, ridge or valley position",
+     "license": "Public domain"},
+    {"name": "LANDFIRE FBFM40", "provider": "USGS / USFS", "what": "Wildland fuel types",
+     "resolution": "30 m", "time": "2024 edition", "use": "Distance to wildland and fuel shares "
+     "around each home", "license": "Public domain"},
+    {"name": "NAIP aerial photos", "provider": "USDA", "what": "Colour aerial photos",
+     "resolution": "60 cm", "time": "May 2024 (before the fire)", "use": "Before photo of each "
+     "home in the app", "license": "Public domain"},
+    {"name": "Emergency response imagery", "provider": "NOAA NGS", "what": "Colour aerial photos",
+     "resolution": "about 7.5 cm", "time": "28 January 2025 (after the fire)", "use": "After "
+     "photo of each home in the app", "license": "Public domain"},
+]
+
+FEATURE_INFO = {
+    "footprint_area_m2": ("Building", "m²", "Footprint area of the building"),
+    "nn_building_dist_m": ("Building", "m", "Distance to the nearest other building"),
+    "bld_count_r30": ("Building", "count", "Buildings within 30 m"),
+    "bld_count_r100": ("Building", "count", "Buildings within 100 m"),
+    "bld_count_r300": ("Building", "count", "Buildings within 300 m"),
+    "elevation_m": ("Terrain", "m", "Ground elevation"),
+    "slope_deg": ("Terrain", "°", "Slope at the building"),
+    "slope_r100_deg": ("Terrain", "°", "Mean slope within about 100 m"),
+    "tpi300_m": ("Terrain", "m", "Height above the 300 m neighbourhood (ridge > 0, valley < 0)"),
+    "northness": ("Terrain", "-1..1", "How much the slope faces north"),
+    "eastness": ("Terrain", "-1..1", "How much the slope faces east"),
+    "dist_wildland_m": ("Vegetation", "m", "Distance to the nearest wildland fuel cell"),
+    "fuel_wildland_r0_30": ("Vegetation", "share", "Wildland fuel share within 30 m"),
+    "fuel_wildland_r30_100": ("Vegetation", "share", "Wildland fuel share 30-100 m away"),
+    "fuel_wildland_r100_300": ("Vegetation", "share", "Wildland fuel share 100-300 m away"),
+    "log_d_known": ("Fire now", "log m", "Distance to the nearest fire detection known so far"),
+    "log_d_recent": ("Fire now", "log m", "Distance to the nearest detection of the last 2 h"),
+    "approach_m_per_h": ("Fire now", "m/h", "How fast the fire front is closing in"),
+    "downwind_cos": ("Weather", "-1..1", "1 = the home is straight downwind of the fire"),
+    "log_ember": ("Weather", "log", "Ember exposure: nearby fire weighted by wind alignment"),
+    "wind_speed_front": ("Weather", "m/s", "Forecast 10 m wind speed at the fire front"),
+    "gust_building": ("Weather", "m/s", "Forecast surface gust at the home"),
+    "hours_since_ignition": ("Fire now", "h", "Hours since the fire was reported"),
+    "has_viirs": ("Fire now", "0/1", "A VIIRS pass has been received yet"),
+}
+# Added by protocol revision 4 (only the new model uses them).
+R4_FEATURE_INFO = {
+    "ndvi_r0_30": ("Greenery", "NDVI", "How green the ground is within 30 m (aerial photo, 2024)"),
+    "ndvi_r30_100": ("Greenery", "NDVI", "How green the ground is 30-100 m away"),
+    "veg_r0_30": ("Greenery", "share", "Share of green vegetation within 30 m (NDVI above 0.3)"),
+    "veg_r30_100": ("Greenery", "share", "Share of green vegetation 30-100 m away"),
+    "reached_r100": ("Neighbours", "count", "Homes within 100 m the fire has already reached"),
+    "reached_share_r300": ("Neighbours", "share", "Share of homes within 300 m already reached"),
+    "log_d_reached": ("Neighbours", "log m", "Distance to the nearest home already reached"),
+    "newly_reached_r500": ("Neighbours", "count", "Homes within 500 m reached in the last 2 hours"),
+    "log_fire_points": ("Fire shape", "log count", "How many fire detections are known so far"),
+    "upwind_points_3km": ("Fire shape", "count", "Fire detections within 3 km upwind of the home"),
+    "along_wind_m": ("Fire shape", "m", "How far downwind of the nearest fire the home sits "
+                     "(negative = upwind)"),
+    "cross_wind_m": ("Fire shape", "m", "Sideways distance from the nearest fire's downwind line"),
+}
+
+
+def _block_ring(block: str) -> list[list[float]]:
+    bx, by = (int(v) for v in block.split("_"))
+    xs = [bx * 937.5, (bx + 1) * 937.5, (bx + 1) * 937.5, bx * 937.5, bx * 937.5]
+    ys = [by * 937.5, by * 937.5, (by + 1) * 937.5, (by + 1) * 937.5, by * 937.5]
+    lon, lat = to_lonlat(xs, ys)
+    return [[float(a), float(b)] for a, b in zip(lon, lat, strict=True)]
+
+
+def _population_summary(fire: str, population: str) -> dict | None:
+    paths = _paths(fire, population)
+    if not (paths["buildings"].exists() and paths["rows"].exists()):
+        return None
+    buildings = pd.read_parquet(paths["buildings"])
+    rows = pd.read_parquet(paths["rows"], columns=["record_id", "issue", "reached"])
+    inspected = buildings["inspected"].astype(bool) if "inspected" in buildings else \
+        pd.Series(True, index=buildings.index)
+    labelled = buildings[inspected]
+    issues = sorted(pd.to_datetime(rows["issue"], utc=True).unique())
+    first = rows[pd.to_datetime(rows["issue"], utc=True) == issues[0]]
+    at_risk = first[~first["reached"]]["record_id"]
+    destroyed = buildings.set_index("record_id")["destroyed"]
+    damage = (labelled["damage"].value_counts().to_dict() if "damage" in labelled else {})
+    return {"homes": int(len(buildings)), "inspected": int(inspected.sum()),
+            "destroyed": int(labelled["destroyed"].sum()),
+            "not_destroyed": int(len(labelled) - labelled["destroyed"].sum()),
+            "damage": {str(k): int(v) for k, v in damage.items()},
+            "blocks": int(buildings["block"].nunique()) if "block" in buildings else 0,
+            "hours": len(issues), "first_hour": local_label(pd.Timestamp(issues[0])),
+            "last_hour": local_label(pd.Timestamp(issues[-1])),
+            "at_risk_first_hour": int(len(at_risk)),
+            "at_risk_first_hour_destroyed": int(destroyed.reindex(at_risk).fillna(0).sum()),
+            "rows": int(len(rows))}
+
+
+def _split(fire: str = "palisades") -> dict | None:
+    """Reproduce the spatial cross-validation folds used for the out-of-fold Palisades scores."""
+    from sklearn.model_selection import GroupKFold
+
+    path = _score_path(fire, "dins")
+    if not path.exists():
+        return None
+    if "block" not in pd.read_parquet(path).columns:
+        return None
+    frame = pd.read_parquet(path, columns=["record_id", "block", "destroyed"])
+    fold_of_block = {}
+    for fold, (_, test) in enumerate(GroupKFold(n_splits=5).split(frame, groups=frame["block"])):
+        for block in frame["block"].iloc[test].unique():
+            fold_of_block[block] = fold + 1
+    homes = frame.drop_duplicates("record_id")
+    homes = homes.assign(fold=homes["block"].map(fold_of_block))
+    folds = []
+    for fold, part in homes.groupby("fold"):
+        folds.append({"fold": int(fold), "blocks": int(part["block"].nunique()),
+                      "homes": int(len(part)), "destroyed": int(part["destroyed"].sum()),
+                      "rows": int(frame["block"].map(fold_of_block).eq(fold).sum())})
+    per_block = homes.groupby("block").agg(homes=("record_id", "size"),
+                                           destroyed=("destroyed", "sum"))
+    blocks = [{"block": block, "fold": fold_of_block[block], "homes": int(row.homes),
+               "destroyed": int(row.destroyed), "ring": _block_ring(block)}
+              for block, row in per_block.iterrows()]
+    return {"folds": folds, "blocks": blocks}
+
+
+def _feature_rows(path: Path, info: dict, new: bool) -> list[dict]:
+    """Median by outcome and single-feature AUC on the scored (eligible) Palisades hours."""
+    from sklearn.metrics import roc_auc_score
+
+    from emberestimate.active_fire.modeling import eligible_issues
+
+    if not path.exists():
+        return []
+    available = set(pd.read_parquet(path).columns)
+    columns = [c for c in info if c in available]
+    if not columns or "destroyed" not in available:
+        return []
+    frame = pd.read_parquet(path, columns=["issue", "destroyed", *columns])
+    frame = frame[frame["issue"].isin(eligible_issues(frame))]
+    y = frame["destroyed"].to_numpy()
+    table = []
+    for column in columns:
+        group, unit, text = info[column]
+        values = frame[column].astype(float)
+        ok = values.notna().to_numpy()
+        auc = float(roc_auc_score(y[ok], values[ok])) if ok.sum() and len(set(y[ok])) == 2 else None
+        table.append({"name": column, "group": group, "unit": unit, "description": text,
+                      "missing": float(1 - ok.mean()),
+                      "median_destroyed": _round(values[y == 1].median()),
+                      "median_survived": _round(values[y == 0].median()),
+                      "auc": auc, "new": new})
+    return table
+
+
+def _feature_table() -> list[dict]:
+    return (_feature_rows(_score_path("palisades", "dins"), FEATURE_INFO, False)
+            + _feature_rows(_r4_path("palisades", "dins"), R4_FEATURE_INFO, True))
+
+
+def _round(value) -> float | None:
+    if value is None or not np.isfinite(value):
+        return None
+    return float(f"{value:.3g}")
+
+
+def _hour_table() -> list[dict]:
+    path = _score_path("palisades", "dins")
+    if not path.exists():
+        return []
+    report = _read_json(reports_dir() / "stage3_palisades.json")
+    r4_report = (_read_json(reports_dir() / "r4_dins.json") or {}).get("development")
+    frame = pd.read_parquet(path, columns=["issue", "destroyed"])
+    counts = frame.groupby("issue")["destroyed"].agg(["size", "sum"]).sort_index()
+    auc = {}
+    for source, names in ((report, ("SD_hgb", "distance_rank")), (r4_report, ("R4_lgbm",))):
+        for column in names:
+            for row in (source or {}).get("models", {}).get(column, {}).get("per_issue", []):
+                auc.setdefault(_utc(row["issue"]), {})[column] = row.get("roc_auc")
+    table = []
+    for issue, row in counts.iterrows():
+        stamp = pd.Timestamp(issue)
+        stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp
+        key = stamp.isoformat()
+        destroyed, size = int(row["sum"]), int(row["size"])
+        table.append({"hour": local_label(stamp), "ahead": size, "destroyed": destroyed,
+                      "eligible": destroyed >= 50 and size - destroyed >= 50,
+                      "auc_new": auc.get(key, {}).get("R4_lgbm"),
+                      "auc_model": auc.get(key, {}).get("SD_hgb"),
+                      "auc_distance": auc.get(key, {}).get("distance_rank")})
+    return table
+
+
+def _sample_rows(n: int = 12) -> dict:
+    path = _score_path("palisades", "dins")
+    if not path.exists():
+        return {"columns": [], "rows": [], "score_model": None}
+    available = set(pd.read_parquet(path).columns)
+    columns = [c for c in FEATURE_INFO if c in available]
+    keys = [c for c in ("record_id",) if c in available]
+    frame = pd.read_parquet(path, columns=[*keys, "issue", "destroyed", "SD_hgb", *columns])
+    score = "SD_hgb"
+    r4_path = _r4_path("palisades", "dins")
+    if keys and r4_path.exists():
+        r4 = pd.read_parquet(r4_path, columns=["record_id", "issue", "R4_lgbm"])
+        frame["issue"] = pd.to_datetime(frame["issue"], utc=True)
+        r4["issue"] = pd.to_datetime(r4["issue"], utc=True)
+        frame = frame.merge(r4, on=["record_id", "issue"], how="left")
+        if frame["R4_lgbm"].notna().all():
+            score = "R4_lgbm"
+    sample = frame.sample(n=min(n, len(frame)), random_state=3).sort_values("issue")
+    rows = []
+    for _, row in sample.iterrows():
+        stamp = pd.Timestamp(row["issue"])
+        stamp = stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp
+        label = local_label(stamp)
+        rows.append({"hour": f"{label['day']} {label['time']}",
+                     "values": [_round(float(row[c])) if pd.notna(row[c]) else None
+                                for c in columns],
+                     "score": _round(float(row[score])), "destroyed": int(row["destroyed"])})
+    return {"columns": columns, "rows": rows, "score_model": score}
+
+
+def _gallery(per_class: int = 3) -> list[dict]:
+    """A few inspected homes per fire and outcome, as indices into the replay's building list."""
+    picks = []
+    for fire in FIRES:
+        path = _paths(fire, "dins")["buildings"]
+        if not path.exists():
+            continue
+        buildings = pd.read_parquet(path, columns=["record_id", "destroyed"])
+        buildings = buildings.sort_values("record_id").reset_index(drop=True)
+        rng = np.random.default_rng(11)
+        for outcome in (1, 0):
+            candidates = np.flatnonzero(buildings["destroyed"].to_numpy() == outcome)
+            for index in rng.choice(candidates, size=min(per_class, len(candidates)),
+                                    replace=False):
+                picks.append({"fire": fire, "name": FIRES[fire]["name"], "population": "dins",
+                              "index": int(index), "destroyed": outcome})
+    return picks
+
+
+@lru_cache(maxsize=1)
+def _data_summary_cached(stamp: tuple) -> dict:
+    fires = {}
+    for fire, info in FIRES.items():
+        fires[fire] = {"name": info["name"], "role": info["role"], "where": info["where"],
+                       "populations": {p: _population_summary(fire, p) for p in POPULATIONS}}
+    return {"sources": SOURCES, "fires": fires, "split": _split(), "features": _feature_table(),
+            "hours": _hour_table(), "sample": _sample_rows(), "gallery": _gallery(),
+            "demo": (data_dir() / "DEMO").exists()}
+
+
+def data_summary() -> dict:
+    """Tables for the Data page; recomputed when any input file changes."""
+    files = sorted(data_dir().glob("*.parquet")) + [reports_dir() / "stage3_palisades.json",
+                                                    reports_dir() / "r4_dins.json"]
+    stamp = tuple((str(f), f.stat().st_mtime) for f in files if f.exists())
+    return _data_summary_cached(stamp)

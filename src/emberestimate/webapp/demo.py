@@ -49,6 +49,14 @@ def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
                                                     10_000_000 + np.arange(n)),
                               "x": xy[:, 0], "y": xy[:, 1],
                               "destroyed": destroyed.astype(int), "inspected": inspected})
+    buildings["block"] = [f"{int(x // 937.5)}_{int(y // 937.5)}" for x, y in xy]
+    other = rng.choice(["No Damage", "Affected (1-9%)", "Minor (10-25%)", "Major (26-50%)"], n,
+                       p=[0.8, 0.14, 0.04, 0.02])
+    buildings["damage"] = np.where(destroyed, "Destroyed (>50%)", np.where(inspected, other, None))
+    buildings["structure_type"] = "Single Family Residence"
+    static = _static_features(n, rng)
+    for column, values in static.items():
+        buildings[column] = values
     issues = [IGNITION.ceil("h") + pd.Timedelta(hours=h) for h in range(37)]
 
     rows, scores = [], []
@@ -60,12 +68,30 @@ def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
                                   "reached": reached, "d_known_m": d_known}))
         risk = ~reached
         noise = rng.normal(0, 1.0, risk.sum())
-        scores.append(pd.DataFrame({
+        part = pd.DataFrame({
             "record_id": buildings["record_id"][risk].to_numpy(), "issue": issue,
             "destroyed": buildings["destroyed"][risk].to_numpy(),
+            "block": buildings["block"][risk].to_numpy(),
             "SD_hgb": 1 / (1 + np.exp(0.25 * (arrival[risk] - hours - 6) + noise)),
+            # The made-up "new model" sees the same signal with less noise.
+            "R4_lgbm": 1 / (1 + np.exp(0.25 * (arrival[risk] - hours - 6) + 0.6 * noise)),
             "S_hgb": rng.random(risk.sum()) * 0.6 + 0.2 * destroyed[risk],
-            "distance_rank": -d_known[risk]}))
+            "distance_rank": -d_known[risk]})
+        k = int(risk.sum())
+        part["log_d_known"] = np.log1p(d_known[risk])
+        part["log_d_recent"] = np.log1p(d_known[risk] * rng.uniform(1.0, 1.6, k))
+        part["approach_m_per_h"] = rng.normal(300, 250, k)
+        part["downwind_cos"] = rng.uniform(-1, 1, k)
+        part["log_ember"] = rng.normal(2, 1, k)
+        part["wind_speed_front"] = rng.normal(12, 3, k).round(1)
+        part["gust_building"] = rng.normal(20, 5, k).round(1)
+        part["hours_since_ignition"] = hours
+        part["has_viirs"] = float(hours > 12)
+        for column in static:
+            part[column] = buildings[column][risk].to_numpy()
+        for column, values in _r4_features(k, rng).items():
+            part[column] = values
+        scores.append(part)
     rows, scores = pd.concat(rows, ignore_index=True), pd.concat(scores, ignore_index=True)
 
     for suffix, keep in (("", inspected), ("_regional", np.ones(n, bool))):
@@ -74,20 +100,79 @@ def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
         rows[rows["record_id"].isin(ids)].to_parquet(
             data / f"forecast_rows{suffix}_palisades.parquet")
         part = scores[scores["record_id"].isin(ids)]
-        part.to_parquet(data / f"oof{suffix}_palisades.parquet")
+        base = [c for c in part.columns if c not in R4_DEMO_COLUMNS]
+        part[base].to_parquet(data / f"oof{suffix}_palisades.parquet")
         (reports / f"stage3_palisades{suffix}.json").write_text(
             json.dumps(_report(part, roc_auc_score), indent=2))
+        r4_keep = ["record_id", "issue", "block", "destroyed", "SD_hgb", "S_hgb",
+                   "distance_rank", "R4_lgbm", *R4_DEMO_FEATURES]
+        part[r4_keep].to_parquet(data / f"oof_r4{suffix}_palisades.parquet")
+        population = "dins" if suffix == "" else "regional"
+        (reports / f"r4_{population}.json").write_text(
+            json.dumps(_r4_report(part, roc_auc_score), indent=2))
 
     _detections(arrival, xy, rng).to_pickle(data / "detections_palisades.pkl")
     return root
 
 
-def _report(scores: pd.DataFrame, roc_auc_score) -> dict:
+def _static_features(n: int, rng: np.random.Generator) -> dict[str, np.ndarray]:
+    return {"footprint_area_m2": rng.lognormal(5.4, 0.5, n).round(1),
+            "nn_building_dist_m": rng.gamma(3, 5, n).round(1),
+            "bld_count_r30": rng.poisson(3, n), "bld_count_r100": rng.poisson(25, n),
+            "bld_count_r300": rng.poisson(180, n), "elevation_m": rng.normal(150, 80, n).round(1),
+            "slope_deg": rng.gamma(2, 5, n).round(1), "slope_r100_deg": rng.gamma(2, 5, n).round(1),
+            "tpi300_m": rng.normal(0, 15, n).round(1), "northness": rng.uniform(-1, 1, n).round(2),
+            "eastness": rng.uniform(-1, 1, n).round(2),
+            "dist_wildland_m": rng.gamma(2, 120, n).round(0),
+            "fuel_wildland_r0_30": rng.beta(1, 6, n).round(2),
+            "fuel_wildland_r30_100": rng.beta(1, 4, n).round(2),
+            "fuel_wildland_r100_300": rng.beta(1, 3, n).round(2)}
+
+
+R4_DEMO_FEATURES = ["ndvi_r0_30", "ndvi_r30_100", "veg_r0_30", "veg_r30_100", "reached_r100",
+                    "reached_share_r300", "log_d_reached", "newly_reached_r500",
+                    "log_fire_points", "upwind_points_3km", "along_wind_m", "cross_wind_m"]
+R4_DEMO_COLUMNS = {"R4_lgbm", *R4_DEMO_FEATURES}
+
+
+def _r4_features(k: int, rng: np.random.Generator) -> dict[str, np.ndarray]:
+    return {"ndvi_r0_30": rng.normal(0.12, 0.08, k), "ndvi_r30_100": rng.normal(0.13, 0.07, k),
+            "veg_r0_30": rng.beta(2, 10, k), "veg_r30_100": rng.beta(2, 9, k),
+            "reached_r100": rng.poisson(2, k).astype(float), "reached_share_r300": rng.beta(1, 3, k),
+            "log_d_reached": rng.normal(6, 1, k), "newly_reached_r500": rng.poisson(5, k) * 1.0,
+            "log_fire_points": rng.normal(4, 1, k), "upwind_points_3km": rng.poisson(8, k) * 1.0,
+            "along_wind_m": rng.normal(0, 800, k), "cross_wind_m": rng.gamma(2, 400, k)}
+
+
+def _r4_report(scores: pd.DataFrame, roc_auc_score) -> dict:
+    """A revision-4-shaped report for the demo (made-up numbers, same keys as stage_r4.py)."""
+    columns = ("R4_lgbm", "SD_hgb", "S_hgb", "distance_rank")
+    report = _report(scores, roc_auc_score, columns)
+    models = report["models"]
+    gap = models["R4_lgbm"]["macro_roc_auc"] - models["SD_hgb"]["macro_roc_auc"]
+    for name, shift in (("R4_hgb", 0.006), ("R4_hgb_noF1", 0.004), ("R4_hgb_noF2", 0.001),
+                        ("R4_hgb_noF3", 0.005)):
+        models[name] = dict(models["SD_hgb"], macro_roc_auc=models["SD_hgb"]["macro_roc_auc"]
+                            + shift)
+    report["bootstrap"] = {"roc_auc_vs_SD_hgb": {
+        "R4_lgbm_minus_SD_hgb": {"ci95": [gap - 0.02, gap + 0.02], "share_above_zero": 0.97},
+        "R4_hgb_minus_SD_hgb": {"ci95": [-0.01, 0.02], "share_above_zero": 0.7}}}
+    report["tuned_per_fold"] = [
+        {"fold": k, "inner_score": 0.65 + 0.01 * k,
+         "params": {"num_leaves": 31, "learning_rate": 0.03, "n_estimators": 400,
+                    "min_child_samples": 100, "subsample": 0.8, "colsample_bytree": 0.8,
+                    "reg_lambda": 2.0}} for k in range(1, 6)]
+    report["evaluation"] = "DEMO DATA"
+    return {"development": report}
+
+
+def _report(scores: pd.DataFrame, roc_auc_score,
+            columns: tuple[str, ...] = ("SD_hgb", "S_hgb", "distance_rank")) -> dict:
     models, eligible = {}, []
     for issue, part in scores.groupby("issue"):
         if part["destroyed"].sum() >= 50 and (1 - part["destroyed"]).sum() >= 50:
             eligible.append(issue)
-    for column in ("SD_hgb", "S_hgb", "distance_rank"):
+    for column in columns:
         per_issue = []
         for issue in eligible:
             part = scores[scores["issue"] == issue]

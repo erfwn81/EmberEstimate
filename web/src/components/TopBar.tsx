@@ -2,11 +2,12 @@ import type { FireMeta } from "../types";
 import { Segmented } from "./Controls";
 import { FlameIcon } from "./Icons";
 
-export type Tab = "replay" | "results" | "about";
+export type Tab = "replay" | "results" | "data" | "about";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "replay", label: "Replay" },
   { value: "results", label: "Results" },
+  { value: "data", label: "Data" },
   { value: "about", label: "About" },
 ];
 

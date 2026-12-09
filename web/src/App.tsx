@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 
 import { api } from "./api";
 import { AboutView } from "./components/AboutView";
+import { DataView } from "./components/DataView";
 import { Notice, Spinner } from "./components/Controls";
 import { ReplayView } from "./components/ReplayView";
 import { ResultsView } from "./components/ResultsView";
 import { type Tab, TopBar } from "./components/TopBar";
 import type { Meta } from "./types";
 
-const TABS: Tab[] = ["replay", "results", "about"];
+const TABS: Tab[] = ["replay", "results", "data", "about"];
 const tabFromHash = (): Tab => {
   const hash = window.location.hash.slice(1) as Tab;
   return TABS.includes(hash) ? hash : "replay";
@@ -56,6 +57,7 @@ export default function App() {
               <ReplayView meta={meta} fire={fire} onFire={setFire} active={tab === "replay"} />
             </div>
             {tab === "results" && <ResultsView />}
+            {tab === "data" && <DataView />}
             {tab === "about" && <AboutView />}
           </>
         )}

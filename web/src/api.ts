@@ -1,5 +1,5 @@
 import { decodeReplay } from "./lib/decode";
-import type { Meta, PopulationKey, Replay, ReplayPayload, Results } from "./types";
+import type { DataSummary, Meta, PopulationKey, Replay, ReplayPayload, Results } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -27,6 +27,7 @@ const replayCache = new Map<string, Promise<Replay>>();
 export const api = {
   meta: () => getJson<Meta>("/api/meta"),
   results: () => getJson<Results>("/api/results"),
+  data: () => getJson<DataSummary>("/api/data"),
   replay(fire: string, population: PopulationKey): Promise<Replay> {
     const key = `${fire}/${population}`;
     let pending = replayCache.get(key);
