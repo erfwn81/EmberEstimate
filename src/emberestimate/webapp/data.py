@@ -103,6 +103,20 @@ def is_available(fire: str, population: str) -> bool:
     return all(path.exists() for path in _paths(fire, population).values())
 
 
+def score_source(fire: str, population: str) -> str | None:
+    """Where the replay's scores come from.
+
+    ``development`` (Palisades, out-of-fold), ``test`` (the registered Eaton test of revision
+    3), ``second_look`` (Eaton scored by the revision-4 models after that test, exploratory),
+    or None when nothing is built.
+    """
+    if FIRES[fire]["role"] == "development":
+        return "development" if _score_path(fire, population).exists() else None
+    if (data_dir() / f"{SCORE_FILES[(fire, population)]}.parquet").exists():
+        return "test"
+    return "second_look" if _r4_path(fire, population).exists() else None
+
+
 def local_label(stamp: pd.Timestamp) -> dict:
     local = stamp.tz_convert(LOCAL_TIME)
     return {"utc": stamp.isoformat(),
@@ -130,7 +144,8 @@ def _hour_index(times: pd.Series, issues: pd.DatetimeIndex) -> np.ndarray:
 def meta() -> dict:
     fires = []
     for key, info in FIRES.items():
-        populations = [{"key": p, "label": label, "available": is_available(key, p)}
+        populations = [{"key": p, "label": label, "available": is_available(key, p),
+                        "source": score_source(key, p)}
                        for p, label in POPULATIONS.items()]
         fires.append({"key": key, **info, "populations": populations,
                       "available": any(p["available"] for p in populations)})
@@ -211,7 +226,7 @@ def _replay_bundle(fire: str, population: str, stamp: tuple) -> dict:
     info = FIRES[fire]
     return {
         "fire": fire, "name": info["name"], "role": info["role"], "population": population,
-        "population_label": POPULATIONS[population],
+        "population_label": POPULATIONS[population], "source": score_source(fire, population),
         "hours": [local_label(issue) for issue in issues],
         "buildings": {"id": buildings["record_id"].astype("int64").tolist(),
                       "lon": lon.tolist(), "lat": lat.tolist(),

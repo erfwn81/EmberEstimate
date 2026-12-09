@@ -97,6 +97,14 @@ interface Props {
   popup: ReactNode;
 }
 
+/** Fit the map to the fire's homes; false (nothing done) while the map has no size. */
+function fitToFire(map: maplibregl.Map, bounds: [number, number, number, number]): boolean {
+  const canvas = map.getContainer();
+  if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return false;
+  map.fitBounds(bounds, { padding: fitPadding(canvas.clientWidth, canvas.clientHeight), duration: 0 });
+  return true;
+}
+
 function fitPadding(width: number, height: number) {
   // Leave room for the floating stats card (left) and the timeline (bottom).
   return width >= 960
@@ -109,6 +117,9 @@ export function MapView({ replay, hour, status, mode, basemap, focus, active, se
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const applied = useRef<Uint8Array | null>(null);
+  // A map built inside a hidden tab has no size, so fitting the fire there zooms out to the
+  // whole region. Remember that the fit is still owed and do it once the tab is shown.
+  const fitPending = useRef(false);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const [ready, setReady] = useState(false);
@@ -211,8 +222,7 @@ export function MapView({ replay, hour, status, mode, basemap, focus, active, se
     });
     map.removeFeatureState({ source: "homes" });
     applied.current = null;
-    const canvas = map.getContainer();
-    map.fitBounds(replay.bounds, { padding: fitPadding(canvas.clientWidth, canvas.clientHeight), duration: 0 });
+    fitPending.current = !fitToFire(map, replay.bounds);
   }, [ready, replay]);
 
   // Per-hour home status: only touch the homes whose status changed.
@@ -274,8 +284,11 @@ export function MapView({ replay, hour, status, mode, basemap, focus, active, se
   }, [ready, selected, replay, popupNode]);
 
   useEffect(() => {
-    if (active) mapRef.current?.resize();
-  }, [active]);
+    const map = mapRef.current;
+    if (!active || !map) return;
+    map.resize();
+    if (fitPending.current) fitPending.current = !fitToFire(map, replay.bounds);
+  }, [active, ready, replay]);
 
   return (
     <>

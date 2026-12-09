@@ -8,10 +8,15 @@ export interface HourLabel {
   time: string;
 }
 
+/** development: Palisades out-of-fold; test: the registered Eaton test; second_look: Eaton
+ * scored again by the revision-4 models after that test (exploratory). */
+export type ScoreSource = "development" | "test" | "second_look";
+
 export interface PopulationMeta {
   key: PopulationKey;
   label: string;
   available: boolean;
+  source?: ScoreSource | null;
 }
 
 export interface FireMeta {
@@ -45,6 +50,7 @@ export interface ReplayPayload {
   role: string;
   population: PopulationKey;
   population_label: string;
+  source?: ScoreSource | null;
   hours: HourLabel[];
   buildings: { id: number[]; lon: number[]; lat: number[]; destroyed: number[]; inspected: number[] };
   reached_at: string;

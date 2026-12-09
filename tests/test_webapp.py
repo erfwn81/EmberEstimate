@@ -44,6 +44,23 @@ def test_meta_reports_what_is_built(client):
     assert fires["palisades"]["available"] and not fires["eaton"]["available"]
     assert set(meta["rankings"]) == {"model", "previous", "distance"}
     assert meta["photos"] is False  # the demo has no real homes to photograph
+    sources = {(f["key"], p["key"]): p["source"] for f in meta["fires"] for p in f["populations"]}
+    assert sources[("palisades", "dins")] == "development"
+    assert sources[("eaton", "dins")] is None
+
+
+def test_score_source_marks_the_eaton_second_look(tmp_path, monkeypatch):
+    from emberestimate.webapp import data
+
+    monkeypatch.setenv("EMBER_ROOT", str(tmp_path))
+    folder = tmp_path / "data/active_fire"
+    folder.mkdir(parents=True)
+    assert data.score_source("eaton", "dins") is None
+    (folder / "test_r4_eaton.parquet").touch()  # revision-4 scores only: exploratory
+    assert data.score_source("eaton", "dins") == "second_look"
+    (folder / "test_eaton.parquet").touch()  # the registered revision-3 test wins
+    assert data.score_source("eaton", "dins") == "test"
+    assert data.score_source("palisades", "regional") is None
 
 
 def test_replay_matches_the_forecast_rows(client, demo_root):

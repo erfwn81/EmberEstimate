@@ -159,6 +159,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
   if (!ready || !view || !record) return <Spinner label={`Loading the ${fireMeta.name} replay…`} />;
 
   const now = ready.hours[hour];
+  const secondLook = ready.source === "second_look";
   const regional = effectivePopulation === "regional";
 
   return (
@@ -190,16 +191,26 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
                   <span className="text-[12px] font-semibold uppercase tracking-wide text-ember-700">{ready.name} fire</span>
                   <span
                     className={`rounded-full px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide ${
-                      fireMeta.role === "test" ? "bg-sky-100 text-sky-800" : "bg-stone-100 text-stone-600"
+                      secondLook
+                        ? "bg-amber-100 text-amber-800"
+                        : fireMeta.role === "test"
+                          ? "bg-sky-100 text-sky-800"
+                          : "bg-stone-100 text-stone-600"
                     }`}
                   >
-                    {fireMeta.role === "test" ? "Test fire" : "Training fire"}
+                    {secondLook ? "Second look" : fireMeta.role === "test" ? "Test fire" : "Training fire"}
                   </span>
                 </div>
                 <div className="mt-1 text-[15px] font-semibold leading-snug text-stone-900">
                   {now.day}, {now.time}
                 </div>
                 <div className="text-[12.5px] text-stone-500">{fmtElapsed(fireMeta.discovered_utc, now.utc)} after it was reported</div>
+                {secondLook && (
+                  <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[12px] leading-snug text-amber-900">
+                    Exploratory. Eaton was already used once for the registered test, so these
+                    scores (new model, trained on all of Palisades) are a second look, not a test.
+                  </p>
+                )}
               </div>
               <button
                 type="button"

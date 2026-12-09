@@ -21,11 +21,12 @@ export function Timeline({ hours, hour, onHour, playing, onTogglePlay, speed, on
   const last = Math.max(1, hours.length - 1);
   const fill = `${(hour / last) * 100}%`;
 
-  // Midnight markers (local time) under the slider.
-  const days = useMemo(
-    () => hours.flatMap((h, i) => (i === 0 || h.day !== hours[i - 1].day ? [{ i, day: h.day }] : [])),
-    [hours],
-  );
+  // Midnight markers (local time) under the slider. The bar sits exactly on midnight; the
+  // first day's label is dropped when the first midnight comes too soon for both to fit.
+  const days = useMemo(() => {
+    const marks = hours.flatMap((h, i) => (i === 0 || h.day !== hours[i - 1].day ? [{ i, day: h.day }] : []));
+    return marks.length > 1 && marks[1].i / last < 0.2 ? marks.slice(1) : marks;
+  }, [hours, last]);
 
   const area = useMemo(() => {
     const top = Math.max(1, reachedByHour[reachedByHour.length - 1] ?? 1);
@@ -94,12 +95,16 @@ export function Timeline({ hours, hour, onHour, playing, onTogglePlay, speed, on
         />
         <div className="relative mt-0.5 h-4 text-[11px] text-stone-400"
              style={{ marginLeft: THUMB / 2, marginRight: THUMB / 2 }}>
-          {days.map(({ i, day }) => (
-            <span key={i} className="absolute whitespace-nowrap"
-                  style={{ left: `${(i / last) * 100}%`, transform: i === 0 ? "none" : "translateX(-50%)" }}>
-              {i === 0 ? day : `| ${day}`}
-            </span>
-          ))}
+          {days.map(({ i, day }) => {
+            const share = i / last;
+            const flip = share > 0.8; // near the end: label to the left of its bar
+            return (
+              <span key={i} className="absolute whitespace-nowrap"
+                    style={{ left: `${share * 100}%`, transform: flip ? "translateX(-100%)" : "none" }}>
+                {i === 0 ? day : flip ? `${day} |` : `| ${day}`}
+              </span>
+            );
+          })}
         </div>
       </div>
 
