@@ -45,11 +45,13 @@ export function AucChart({ models, order }: Props) {
 
   const values = keys.flatMap((k) => models[k].per_hour.map((p) => p.auc).filter((v): v is number => v != null));
   const yMin = Math.min(0.5, Math.floor(Math.min(...values) * 20) / 20);
-  const yMax = 1;
+  // Top of the axis: the next round tenth above the best hour (at most 1, "perfect").
+  const yMax = Math.min(1, Math.ceil((Math.max(...values) + 0.04) * 10) / 10);
   const x = (i: number) => M.left + (i / (times.length - 1)) * (W - M.left - M.right);
   const y = (v: number) => M.top + (1 - (v - yMin) / (yMax - yMin)) * (H - M.top - M.bottom);
   const ticks = [];
-  for (let v = yMin; v <= yMax + 1e-9; v += 0.1) ticks.push(Math.round(v * 100) / 100);
+  // Gridlines on round tenths only; yMin can sit on a 0.05 step below them.
+  for (let k = Math.ceil(yMin * 10 - 1e-9); k <= Math.round(yMax * 10); k++) ticks.push(k / 10);
   const xTicks = times.map((t, i) => ({ i, label: LOCAL.format(new Date(t)) }))
     .filter((_, i, all) => i % Math.ceil(all.length / Math.max(3, Math.floor(W / 90))) === 0);
 
