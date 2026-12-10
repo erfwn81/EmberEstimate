@@ -2,8 +2,8 @@ import type maplibregl from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../api";
-import { COMPARE } from "../colors";
-import { AGREEMENT, compareView, damageCodes, NOT_INSPECTED } from "../lib/compare";
+import { COMPARE, RISK_BANDS } from "../colors";
+import { AGREEMENT, compareView, damageCodes, lastForecastHours, NOT_INSPECTED, type Timing } from "../lib/compare";
 import { fmtElapsed, fmtInt, fmtPct } from "../lib/format";
 import type { FireMeta, Meta, PopulationKey, RankingKey, Replay } from "../types";
 import { Card, Notice, Segmented, Spinner } from "./Controls";
@@ -37,6 +37,7 @@ export function CompareView({ meta, fire, active }: Props) {
   const [population, setPopulation] = useState<PopulationKey>("dins");
   const [ranking, setRanking] = useState<RankingKey>("model");
   const [share, setShare] = useState("25");
+  const [timing, setTiming] = useState<Timing>("arrival");
   const [rightMode, setRightMode] = useState<"prediction" | "agreement">("prediction");
   const [hour, setHour] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -80,7 +81,7 @@ export function CompareView({ meta, fire, active }: Props) {
   const lastHour = ready ? ready.hours.length - 1 : 0;
 
   useEffect(() => {
-    if (!playing || !active || !ready) return;
+    if (!playing || !active || !ready || timing !== "hour") return;
     const timer = window.setInterval(() => {
       setHour((h) => {
         if (h >= lastHour) {
@@ -91,11 +92,11 @@ export function CompareView({ meta, fire, active }: Props) {
       });
     }, 900 / Number(speed));
     return () => window.clearInterval(timer);
-  }, [playing, active, ready, lastHour, speed]);
+  }, [playing, active, ready, lastHour, speed, timing]);
 
   useEffect(() => {
-    if (!active) setPlaying(false);
-  }, [active]);
+    if (!active || timing !== "hour") setPlaying(false);
+  }, [active, timing]);
 
   const togglePlay = useCallback(() => {
     setPlaying((p) => {
@@ -128,9 +129,10 @@ export function CompareView({ meta, fire, active }: Props) {
 
   const damage = useMemo(() => (ready ? damageCodes(ready) : []), [ready]);
   const regional = effectivePopulation === "regional";
+  const last = useMemo(() => (ready ? lastForecastHours(ready, ranking) : null), [ready, ranking]);
   const view = useMemo(
-    () => (ready ? compareView(ready, hour, ranking, Number(share), regional) : null),
-    [ready, hour, ranking, share, regional],
+    () => (ready ? compareView(ready, hour, ranking, Number(share), regional, timing === "arrival" ? last : null) : null),
+    [ready, hour, ranking, share, regional, timing, last],
   );
 
   if (!fireMeta.available) {
@@ -144,11 +146,10 @@ export function CompareView({ meta, fire, active }: Props) {
   if (!ready || !view) return <Spinner label={`Loading the ${fireMeta.name} fire…`} />;
 
   const now = ready.hours[hour];
-  const c = view.counts;
+  const arrival = timing === "arrival";
   const modelName = ranking === "model" ? "our model" : "the distance-only ranking";
   const leftPopup = selected == null ? null : popupTruth(damage[selected], ready.buildings.inspected[selected] === 1);
-  const rightPopup =
-    selected == null ? null : popupModel(ready, selected, hour, ranking, Number(share), view.agreement[selected], modelName);
+  const rightPopup = selected == null ? null : popupModel(ready, selected, fireMeta, view, Number(share), arrival, modelName);
 
   return (
     <div className="flex h-full flex-col overflow-y-auto lg:overflow-hidden">
@@ -160,10 +161,28 @@ export function CompareView({ meta, fire, active }: Props) {
               {ready.name} fire · {fireMeta.where}
             </div>
             <div className="text-[13px] text-stone-600">
-              Forecast made <b className="font-semibold text-stone-900">{fmtElapsed(fireMeta.discovered_utc, now.utc)}</b> after
-              the fire was reported ({now.time}, {now.day})
+              {arrival ? (
+                <>Each home is shown with the model's <b className="font-semibold text-stone-900">last forecast before the fire reached it</b></>
+              ) : (
+                <>
+                  Forecast made <b className="font-semibold text-stone-900">{fmtElapsed(fireMeta.discovered_utc, now.utc)}</b> after
+                  the fire was reported ({now.time}, {now.day})
+                </>
+              )}
             </div>
           </div>
+          <Option label="Forecast shown">
+            <Segmented
+              size="sm"
+              label="Forecast shown"
+              value={timing}
+              onChange={setTiming}
+              options={[
+                { value: "arrival", label: "Before the fire arrived", title: "Each home's last forecast before the fire reached it" },
+                { value: "hour", label: "At a chosen hour", title: "Every home's forecast at the hour on the timeline" },
+              ]}
+            />
+          </Option>
           <Option label="Homes">
             <Segmented
               size="sm"
@@ -178,8 +197,8 @@ export function CompareView({ meta, fire, active }: Props) {
               }))}
             />
           </Option>
-          <Option label="Model warns">
-            <Segmented size="sm" label="Model warns" value={share} onChange={setShare} options={SHARES} />
+          <Option label="Warning list">
+            <Segmented size="sm" label="Warning list" value={share} onChange={setShare} options={SHARES} />
           </Option>
           <Option label="Ranking">
             <Segmented
@@ -194,18 +213,26 @@ export function CompareView({ meta, fire, active }: Props) {
             />
           </Option>
         </div>
-        <div className="mt-3 max-w-4xl">
-          <Timeline
-            hours={ready.hours}
-            hour={hour}
-            onHour={setHour}
-            playing={playing}
-            onTogglePlay={togglePlay}
-            speed={speed}
-            onSpeed={setSpeed}
-            reachedByHour={ready.reachedByHour}
-          />
-        </div>
+        {arrival ? (
+          <p className="mt-2 max-w-4xl text-[12.5px] leading-relaxed text-stone-500">
+            A warning only helps before the fire gets there, so each home is judged on the forecast from the last hour before
+            satellites saw the fire reach it (for homes the fire never reached, the last hour of the replay). Choose{" "}
+            <i>At a chosen hour</i> to step through the fire hour by hour.
+          </p>
+        ) : (
+          <div className="mt-3 max-w-4xl">
+            <Timeline
+              hours={ready.hours}
+              hour={hour}
+              onHour={setHour}
+              playing={playing}
+              onTogglePlay={togglePlay}
+              speed={speed}
+              onSpeed={setSpeed}
+              reachedByHour={ready.reachedByHour}
+            />
+          </div>
+        )}
       </div>
 
       {/* The two maps */}
@@ -221,6 +248,8 @@ export function CompareView({ meta, fire, active }: Props) {
             damage={damage}
             mode="truth"
             status={null}
+            risk={null}
+            showFire={false}
             hour={hour}
             selected={selected}
             popupHtml={leftPopup}
@@ -230,10 +259,12 @@ export function CompareView({ meta, fire, active }: Props) {
           />
         </MapPanel>
         <MapPanel
-          kicker={`Forecast at ${now.time}, ${now.day}`}
+          kicker={arrival ? "Forecast before the fire arrived" : `Forecast at ${now.time}, ${now.day}`}
           title="What our model predicted"
-          subtitle={`Made with only the satellite fire detections and wind forecasts available at ${now.time}.`}
-          legend={<ModelLegend mode={rightMode} share={share} />}
+          subtitle={arrival
+            ? "Only the satellite fire detections and wind forecasts known at that hour were used."
+            : `Made with only the satellite fire detections and wind forecasts available at ${now.time}.`}
+          legend={<ModelLegend mode={rightMode} share={share} arrival={arrival} />}
           action={
             <Segmented
               size="sm"
@@ -241,7 +272,7 @@ export function CompareView({ meta, fire, active }: Props) {
               value={rightMode}
               onChange={setRightMode}
               options={[
-                { value: "prediction", label: "Prediction", title: "What the model said" },
+                { value: "prediction", label: "Risk", title: "How risky the model thought each home was" },
                 { value: "agreement", label: "Right or wrong", title: "Compare each home with what inspectors found" },
               ]}
             />
@@ -252,6 +283,8 @@ export function CompareView({ meta, fire, active }: Props) {
             damage={damage}
             mode={rightMode as CompareMode}
             status={rightMode === "prediction" ? view.prediction : view.agreement}
+            risk={view.risk}
+            showFire={!arrival}
             hour={hour}
             selected={selected}
             popupHtml={rightPopup}
@@ -264,7 +297,8 @@ export function CompareView({ meta, fire, active }: Props) {
 
       {/* Scorecard */}
       <div className="shrink-0 border-t border-stone-200 bg-white px-3 py-3 sm:px-5">
-        <Scorecard counts={c} share={Number(share)} regional={regional} time={now.time} modelName={modelName} />
+        <Scorecard counts={view.counts} share={Number(share)} regional={regional} arrival={arrival} time={now.time}
+                   modelName={modelName} />
       </div>
     </div>
   );
@@ -299,7 +333,7 @@ function MapPanel({ kicker, title, subtitle, legend, action, children }: {
 }
 
 function Swatch({ color, faded }: { color: string; faded?: boolean }) {
-  return <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color, opacity: faded ? 0.5 : 1 }} />;
+  return <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color, opacity: faded ? 0.55 : 1 }} />;
 }
 
 function LegendItem({ color, faded, children }: { color: string; faded?: boolean; children: React.ReactNode }) {
@@ -322,7 +356,8 @@ function TruthLegend({ regional }: { regional: boolean }) {
   );
 }
 
-function ModelLegend({ mode, share }: { mode: string; share: string }) {
+function ModelLegend({ mode, share, arrival }: { mode: string; share: string; arrival: boolean }) {
+  const noForecast = arrival ? "Fire already there at the first forecast" : "Fire already there at this hour";
   if (mode === "agreement") {
     return (
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-stone-600">
@@ -330,30 +365,45 @@ function ModelLegend({ mode, share }: { mode: string; share: string }) {
         <LegendItem color={COMPARE.missed}>Not warned, but destroyed (missed)</LegendItem>
         <LegendItem color={COMPARE.falseAlarm}>Warned, but it survived (false alarm)</LegendItem>
         <LegendItem color={COMPARE.calm}>Not warned, and it survived</LegendItem>
-        <LegendItem color={COMPARE.reached} faded>Fire already there</LegendItem>
+        <LegendItem color={COMPARE.reached} faded>{noForecast}</LegendItem>
       </ul>
     );
   }
+  const cut = 101 - Number(share);
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-stone-600">
-      <LegendItem color={COMPARE.destroyed}>Predicted destroyed (top {share}% risk)</LegendItem>
-      <LegendItem color={COMPARE.survived}>Predicted to survive</LegendItem>
-      <LegendItem color={COMPARE.reached} faded>Fire already there at this hour (no forecast)</LegendItem>
-      <li className="flex items-center gap-1.5">
-        <span className="h-2.5 w-3 rounded-[3px] border" style={{ background: "#fdba74", borderColor: "#ea580c" }} />
-        Fire seen from space so far
-      </li>
-    </ul>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-stone-600">
+      <span className="text-stone-500">Risk among homes still ahead:</span>
+      <span className="flex items-center">
+        {[...RISK_BANDS].reverse().map((band) => (
+          <span key={band.from} className={`flex items-center gap-1 pr-2.5 ${band.from >= cut ? "font-medium text-stone-900" : ""}`}>
+            <Swatch color={band.color} />
+            {band.label}
+          </span>
+        ))}
+      </span>
+      <span className="text-stone-500">
+        (warning list = top {share}%, in <b className="font-medium text-stone-900">bold</b>)
+      </span>
+      <LegendItem color={COMPARE.reached} faded>{noForecast}</LegendItem>
+      {!arrival && (
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-3 rounded-[3px] border" style={{ background: "#fdba74", borderColor: "#ea580c" }} />
+          Fire seen from space so far
+        </span>
+      )}
+    </div>
   );
 }
 
-function Scorecard({ counts, share, regional, time, modelName }: {
-  counts: ReturnType<typeof compareView>["counts"]; share: number; regional: boolean; time: string; modelName: string;
+function Scorecard({ counts, share, regional, arrival, time, modelName }: {
+  counts: ReturnType<typeof compareView>["counts"]; share: number; regional: boolean; arrival: boolean; time: string;
+  modelName: string;
 }) {
   const precision = counts.warned ? counts.hit / counts.warned : null;
   const recall = counts.destroyedAhead ? counts.hit / counts.destroyedAhead : null;
   const agree = counts.scored ? (counts.hit + counts.calm) / counts.scored : null;
   const baseRate = counts.scored ? counts.destroyedAhead / counts.scored : null;
+  const homes = regional ? "homes" : "inspected homes";
   return (
     <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
       <div className="grid flex-none grid-cols-2 gap-2 sm:grid-cols-4">
@@ -363,16 +413,26 @@ function Scorecard({ counts, share, regional, time, modelName }: {
         <Box color={COMPARE.calm} value={counts.calm} label="Not warned · survived" note="correctly calm" />
       </div>
       <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-stone-600">
-        Counting the <b className="font-semibold text-stone-900">{fmtInt(counts.scored)}</b>{" "}
-        {regional ? "homes" : "inspected homes"} still ahead of the fire at {time}
-        {regional ? " (homes not inspected count as not destroyed)" : ""}. {capital(modelName)} warned about{" "}
-        <b className="font-semibold text-stone-900">{fmtInt(counts.warned)}</b> (its top {share}%):{" "}
-        <b className="font-semibold text-stone-900">{fmtPct(precision)}</b> of them were destroyed, against{" "}
-        {fmtPct(baseRate)} of all these homes. Of the{" "}
-        <b className="font-semibold text-stone-900">{fmtInt(counts.destroyedAhead)}</b> of these homes that were destroyed, it had
+        {arrival ? (
+          <>
+            Counting the <b className="font-semibold text-stone-900">{fmtInt(counts.scored)}</b> {homes} that had at least one
+            forecast before the fire reached them{regional ? " (homes not inspected count as not destroyed)" : ""}. On its last
+            forecast before the fire arrived, {modelName} had{" "}
+            <b className="font-semibold text-stone-900">{fmtInt(counts.warned)}</b> of them on its warning list (the top {share}%
+            at that hour):
+          </>
+        ) : (
+          <>
+            Counting the <b className="font-semibold text-stone-900">{fmtInt(counts.scored)}</b> {homes} still ahead of the fire
+            at {time}{regional ? " (homes not inspected count as not destroyed)" : ""}. {capital(modelName)} warned about{" "}
+            <b className="font-semibold text-stone-900">{fmtInt(counts.warned)}</b> (its top {share}%):
+          </>
+        )}{" "}
+        <b className="font-semibold text-stone-900">{fmtPct(precision)}</b> of them were destroyed, against {fmtPct(baseRate)} of
+        all these homes. Of the <b className="font-semibold text-stone-900">{fmtInt(counts.destroyedAhead)}</b> destroyed, it had
         warned about <b className="font-semibold text-stone-900">{fmtPct(recall)}</b>; a random list of the same size would catch
-        about {share}%.
-        Overall, the prediction matched the inspectors for <b className="font-semibold text-stone-900">{fmtPct(agree)}</b> of homes.
+        about {share}%. Overall it matched the inspectors for <b className="font-semibold text-stone-900">{fmtPct(agree)}</b> of
+        homes.
       </div>
     </div>
   );
@@ -400,31 +460,35 @@ function popupTruth(code: number, inspected: boolean): string {
     + `<div class="mt-1 text-[15px] font-semibold text-stone-900">${text}</div>${note}</div>`;
 }
 
-function popupModel(replay: Replay, index: number, hour: number, ranking: RankingKey, share: number, agreement: number,
-                    modelName: string): string {
-  const percentile = replay.rankings[ranking][hour * replay.n + index];
-  const reached = replay.reachedAt[index] <= hour || percentile === 0;
-  const time = replay.hours[hour].time;
-  let head: string;
-  let detail: string;
-  if (reached) {
-    head = "Fire already there";
-    detail = `This home was inside the fire area seen from space by ${time}, so no forecast was needed.`;
-  } else {
-    const warned = percentile >= 101 - share;
-    head = warned ? "Predicted destroyed" : "Predicted to survive";
-    detail = `Riskier than ${Math.max(0, percentile - 1)}% of the homes still ahead (warning list: top ${share}%).`;
+function popupModel(replay: Replay, index: number, fire: FireMeta, view: ReturnType<typeof compareView>, share: number,
+                    arrival: boolean, modelName: string): string {
+  const percentile = view.risk[index];
+  const h = view.forecastHour[index];
+  const kicker = (text: string) => `<div class="text-[11px] font-semibold uppercase tracking-wide text-stone-400">${text}</div>`;
+  if (!percentile || h < 0) {
+    const first = replay.hours[0].time;
+    const detail = arrival
+      ? `The fire was already over this home at the first forecast (${first}), so the model never forecast it.`
+      : "This home was already inside the fire area seen from space, so no forecast was made at this hour.";
+    return `<div class="text-stone-700">${kicker(capital(modelName))}<div class="mt-1 text-[15px] font-semibold text-stone-900">`
+      + `Fire already there</div><div class="mt-0.5 text-[13px]">${detail}</div></div>`;
   }
+  const at = replay.hours[h];
+  const elapsed = fmtElapsed(fire.discovered_utc, at.utc);
+  const warned = percentile >= 101 - share;
+  const head = warned ? `On the warning list (top ${share}%)` : `Not on the warning list (top ${share}%)`;
+  const detail = `Riskier than ${Math.max(0, percentile - 1)}% of the homes still ahead of the fire.`;
   const verdicts: Record<number, string> = {
     [AGREEMENT.hit]: "Correct: it was destroyed.",
     [AGREEMENT.calm]: "Correct: it survived.",
     [AGREEMENT.missed]: "Missed: it was destroyed.",
     [AGREEMENT.falseAlarm]: "False alarm: it survived.",
   };
-  const verdict = !reached && verdicts[agreement]
-    ? `<div class="mt-2 border-t border-stone-100 pt-2 text-[13px] font-medium text-stone-900">${verdicts[agreement]}</div>`
+  const verdict = verdicts[view.agreement[index]]
+    ? `<div class="mt-2 border-t border-stone-100 pt-2 text-[13px] font-medium text-stone-900">${verdicts[view.agreement[index]]}</div>`
     : "";
-  return `<div class="text-stone-700"><div class="text-[11px] font-semibold uppercase tracking-wide text-stone-400">${capital(modelName)} at ${time}</div>`
+  const when = arrival ? `Last forecast before the fire · ${at.time} ${at.day}` : `${capital(modelName)} at ${at.time}`;
+  return `<div class="text-stone-700">${kicker(when)}`
     + `<div class="mt-1 text-[15px] font-semibold text-stone-900">${head}</div><div class="mt-0.5 text-[13px]">${detail}</div>`
-    + `${verdict}</div>`;
+    + `<div class="mt-0.5 text-[12px] text-stone-500">${elapsed} after the fire was reported</div>${verdict}</div>`;
 }

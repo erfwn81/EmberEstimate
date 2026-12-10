@@ -161,8 +161,13 @@ def _fire_info(key: str, mode: str | None) -> dict:
 
 def meta() -> dict:
     fires = []
-    keys = list(REGISTRY) if any(source(k, p) == "multi" for k in REGISTRY
-                                 for p in POPULATIONS) else list(FIRES)
+    studied = [k for k, fire in REGISTRY.items() if fire.role != "excluded"]
+    if any(source(k, p) == "multi" for k in studied for p in POPULATIONS):
+        # Fires with forecasts, plus the test fire (shown locked until it is scored once).
+        keys = [k for k in studied if REGISTRY[k].role == "test"
+                or any(source(k, p) for p in POPULATIONS)]
+    else:
+        keys = list(FIRES)
     for key in keys:
         modes = {p: source(key, p) for p in POPULATIONS}
         mode = "multi" if "multi" in modes.values() else ("legacy" if any(modes.values())

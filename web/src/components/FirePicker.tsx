@@ -12,7 +12,8 @@ export function FirePicker({ fires, fire, onFire, className = "" }: {
 }) {
   const grouped = GROUPS.map((g) => ({ ...g, fires: fires.filter((f) => (f.group ?? "january") === g.key) }))
     .filter((g) => g.fires.length);
-  const label = (f: FireMeta) => `${f.name}${f.year ? ` (${f.year})` : ""}${f.available ? "" : " – not built"}`;
+  const label = (f: FireMeta) =>
+    `${f.name}${f.year ? ` (${f.year})` : ""}${f.available ? "" : f.role === "test" ? " – test not run yet" : " – not built"}`;
   return (
     <label className={`relative inline-flex items-center ${className}`}>
       <span className="sr-only">Fire</span>

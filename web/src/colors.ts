@@ -44,6 +44,18 @@ export const COMPARE = {
   calm: "#9ecae1",
 } as const;
 
+/**
+ * Compare page risk shades, lowest to highest: bottom 25%, 25-50%, 50-75%, 75-90%, top 10% of
+ * the homes still ahead (the bands line up with the 10/25/50% warning-list choices).
+ */
+export const RISK_BANDS = [
+  { from: 1, color: "#4575b4", label: "Bottom 25%" },
+  { from: 26, color: "#91bfdb", label: "25–50%" },
+  { from: 51, color: "#fdae61", label: "Top 50%" },
+  { from: 76, color: "#f46d43", label: "Top 25%" },
+  { from: 91, color: "#a50026", label: "Top 10%" },
+] as const;
+
 export const MULTI_COLORS: Record<string, string> = {
   V4_ensemble: "#6a4ce2",
   V4_hgb: "#6a4ce2",

@@ -74,7 +74,8 @@ def _fire_weight(frame: pd.DataFrame, full_rows: int) -> pd.Series:
 def pool(parts: dict[str, pd.DataFrame], sizes: dict[str, int]) -> pd.DataFrame:
     frames = []
     for fire, part in parts.items():
-        frames.append(part.assign(weight=_fire_weight(part, sizes[fire])))
+        if len(part):  # a fire whose homes were all inside the fire area at the first forecast
+            frames.append(part.assign(weight=_fire_weight(part, sizes[fire])))
     return pd.concat(frames, ignore_index=True)
 
 

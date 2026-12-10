@@ -553,3 +553,26 @@ the Palisades experiment) every Palisades training-fold row is used, as in revis
 "plus other fires" arm adds the other development fires' capped samples with their registered
 weights. The two arms then differ only by the added fires; capping Palisades in one arm only
 would confound the comparison with training size. Decided before any model was fitted.
+
+## D043: Fires with no at-risk homes at the first forecast drop out
+
+Sandalwood (2019) and Coastal (2022) pass the residential size rule, but at their first issue
+time every building in their study area was already inside the detected fire area (2 km GOES
+pixels over small, fast fires), so they have no at-risk rows: nothing to forecast, score or
+train on. They are reported as `fires_without_at_risk_rows` and leave 10 development fires.
+Tick, Valley and Fairview have one eligible issue time each and count in the mean over fires as
+registered. Found when the first leave-one-fire-out run stopped on an empty fire, before any
+result was produced.
+
+## D044: Model selected on the development fires: V4_ensemble
+
+Leave-one-fire-out over the 10 development fires with at-risk rows, regional population,
+mean ROC-AUC over fires (500 block resamples): distance 0.729, R3_palisades 0.712, R3_pooled
+0.802, V4_logistic 0.790, V4_hgb 0.809, **V4_ensemble 0.827** (95% interval 0.803–0.852).
+By the registered rule V4_ensemble is the final model. V4_ensemble minus distance: 95%
+interval 0.053 to 0.160; minus R3_palisades: 0.084 to 0.151. In the inspected population no
+model beats distance (V4_ensemble 0.501 vs distance 0.564; interval of the difference −0.135
+to 0.034). Within Palisades (block cross-validation, regional) the new features trained on
+Palisades alone score 0.963 against 0.957 for the revision 3 model (interval −0.007 to
+0.035); adding the other fires gives 0.940 (−0.034 to 0.008). Recorded before Mountain was
+scored.

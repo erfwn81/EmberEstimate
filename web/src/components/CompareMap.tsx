@@ -1,7 +1,7 @@
 import maplibregl, { type ExpressionSpecification, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import { COLORS, COMPARE } from "../colors";
+import { COLORS, COMPARE, RISK_BANDS } from "../colors";
 import type { Replay } from "../types";
 import { loadBaseStyle } from "./MapView";
 
@@ -10,11 +10,14 @@ export type CompareMode = "truth" | "prediction" | "agreement";
 // Per-home state lives in a feature property, not feature-state, because the draw order
 // (circle-sort-key, a layout property) cannot read feature-state.
 const STATE: ExpressionSpecification = ["coalesce", ["get", "s"], 0];
+const RISK: ExpressionSpecification = ["coalesce", ["get", "p"], 0];
+const RISK_COLOR = ["step", RISK, RISK_BANDS[0].color,
+                    ...RISK_BANDS.slice(1).flatMap((band) => [band.from, band.color])] as ExpressionSpecification;
 
 /** Draw order per mode: the outcomes that matter most are drawn on top. */
 function sortKey(mode: CompareMode): ExpressionSpecification {
   if (mode === "truth") return ["match", ["get", "dm"], 4, 3, [1, 2, 3], 2, 0, 1, 0] as ExpressionSpecification;
-  if (mode === "prediction") return ["match", STATE, 1, 2, 0, 1, 0] as ExpressionSpecification;
+  if (mode === "prediction") return RISK;  // riskiest homes on top; no forecast (0) at the bottom
   return ["match", STATE, 3, 4, 5, 3, 4, 2, 6, 1, 0] as ExpressionSpecification;
 }
 
@@ -37,17 +40,17 @@ function homePaint(mode: CompareMode): Record<string, unknown> {
   }
   if (mode === "prediction") {
     return {
-      "circle-color": ["match", STATE, 1, COMPARE.destroyed, 2, COMPARE.reached, COMPARE.survived] as ExpressionSpecification,
-      "circle-opacity": ["match", STATE, 2, 0.35, 0.9] as ExpressionSpecification,
-      "circle-radius": zoomed(2.2, 4, 7.5, 0.7),
+      "circle-color": ["case", ["==", STATE, 2], COMPARE.reached, RISK_COLOR] as ExpressionSpecification,
+      "circle-opacity": ["match", STATE, 2, 0.55, 0.92] as ExpressionSpecification,
+      "circle-radius": zoomed(2.2, 4, 7.5, 0.85),
       "circle-stroke-width": 0,
     };
   }
   return {
     "circle-color": ["match", STATE, 3, COMPARE.hit, 4, COMPARE.falseAlarm, 5, COMPARE.missed, 6, COMPARE.calm,
                      COMPARE.reached] as ExpressionSpecification,
-    "circle-opacity": ["match", STATE, 2, 0.3, 6, 0.75, 0.95] as ExpressionSpecification,
-    "circle-radius": zoomed(2.4, 4.4, 8, 0.65),
+    "circle-opacity": ["match", STATE, 2, 0.5, 6, 0.8, 0.95] as ExpressionSpecification,
+    "circle-radius": zoomed(2.4, 4.4, 8, 0.85),
     "circle-stroke-width": ["match", STATE, [4, 5], 0.6, 0] as ExpressionSpecification,
     "circle-stroke-color": "#ffffff",
   };
@@ -59,6 +62,10 @@ interface Props {
   mode: CompareMode;
   /** Per-home state for the prediction / agreement modes. */
   status: Uint8Array | null;
+  /** Per-home risk percentile (1-100, 0 = no forecast) for the risk shading. */
+  risk: Uint8Array | null;
+  /** Draw the fire area detected up to `hour` (only meaningful for the hour view). */
+  showFire: boolean;
   hour: number;
   selected: number | null;
   popupHtml: string | null;
@@ -67,11 +74,13 @@ interface Props {
   label: string;
 }
 
-export function CompareMap({ replay, damage, mode, status, hour, selected, popupHtml, onSelect, onMap, label }: Props) {
+export function CompareMap({ replay, damage, mode, status, risk, showFire, hour, selected, popupHtml, onSelect, onMap,
+                             label }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const applied = useRef<Uint8Array | null>(null);
+  const appliedRisk = useRef<Uint8Array | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const onMapRef = useRef(onMap);
@@ -134,6 +143,7 @@ export function CompareMap({ replay, damage, mode, status, hour, selected, popup
       map?.remove();
       mapRef.current = null;
       applied.current = null;
+      appliedRisk.current = null;
       homes.current = null;
       setReady(false);
     };
@@ -148,10 +158,11 @@ export function CompareMap({ replay, damage, mode, status, hour, selected, popup
     homes.current = {
       type: "FeatureCollection",
       features: lon.map((x, j) => ({
-        type: "Feature", id: j, geometry: { type: "Point", coordinates: [x, lat[j]] }, properties: { dm: damage[j], s: 0 },
+        type: "Feature", id: j, geometry: { type: "Point", coordinates: [x, lat[j]] }, properties: { dm: damage[j], s: 0, p: 0 },
       })),
     };
     applied.current = null;
+    appliedRisk.current = null;
     setVersion((v) => v + 1);
     (map.getSource("goes") as GeoJSONSource).setData({
       type: "FeatureCollection",
@@ -167,25 +178,27 @@ export function CompareMap({ replay, damage, mode, status, hour, selected, popup
     if (!ready || !map) return;
     for (const [property, value] of Object.entries(homePaint(mode))) map.setPaintProperty("homes", property, value);
     map.setLayoutProperty("homes", "circle-sort-key", sortKey(mode));
-    const showFire = mode !== "truth";
-    map.setLayoutProperty("goes-fill", "visibility", showFire ? "visible" : "none");
-    map.setLayoutProperty("goes-line", "visibility", showFire ? "visible" : "none");
-  }, [ready, mode]);
+    const visible = mode !== "truth" && showFire ? "visible" : "none";
+    map.setLayoutProperty("goes-fill", "visibility", visible);
+    map.setLayoutProperty("goes-line", "visibility", visible);
+  }, [ready, mode, showFire]);
 
   // Push the per-home state into the source whenever it changes (or the homes were rebuilt).
   useEffect(() => {
     const map = mapRef.current;
     const collection = homes.current;
     if (!ready || !map || !collection) return;
-    if (status && status.length === collection.features.length && applied.current !== status) {
-      const previous = applied.current;
-      for (let j = 0; j < status.length; j++) {
-        if (!previous || previous[j] !== status[j]) (collection.features[j].properties as { s: number }).s = status[j];
-      }
+    const n = collection.features.length;
+    if (status && status.length === n && applied.current !== status) {
+      for (let j = 0; j < n; j++) (collection.features[j].properties as { s: number }).s = status[j];
       applied.current = status;
     }
+    if (risk && risk.length === n && appliedRisk.current !== risk) {
+      for (let j = 0; j < n; j++) (collection.features[j].properties as { p: number }).p = risk[j];
+      appliedRisk.current = risk;
+    }
     (map.getSource("homes") as GeoJSONSource).setData(collection);
-  }, [ready, status, version]);
+  }, [ready, status, risk, version]);
 
   useEffect(() => {
     const map = mapRef.current;

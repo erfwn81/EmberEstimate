@@ -55,6 +55,8 @@ def score_population(population: str, fires: list[str], selected: str) -> dict:
     samples, sizes, palisades = {}, {}, None
     for fire in fires:  # keep only the training sample of each fire (memory)
         frame = pooled.load_rows(fire, population)
+        if frame.empty:  # no at-risk rows (D043)
+            continue
         sizes[fire] = len(frame)
         samples[fire] = pooled.sample(frame)
         if fire == "palisades":
@@ -103,7 +105,7 @@ def main(selected_override: str | None):
     if selected_override and selected_override != selected:
         raise SystemExit(f"the development report selected {selected}, not {selected_override}")
     fires = pooled.usable_fires()
-    if fires != development["fires"]:
+    if fires != development["usable_fires"]:
         raise SystemExit(f"usable fires changed since development: {fires}")
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).isoformat()
@@ -111,7 +113,8 @@ def main(selected_override: str | None):
 
     report = {"fire": FIRE, "name": REGISTRY[FIRE].name, "role": "test (scored once)",
               "protocol": "revision 4", "scored_at_utc": stamp, "selected_model": selected,
-              "selection": development["selection_rule"], "development_fires": fires,
+              "selection": development["selection_rule"],
+              "development_fires": development["fires"],
               "primary": f"{selected} minus distance, mean ROC-AUC over eligible issue times, "
                          "regional population, 1,000 block resamples; supported if the 95% "
                          "interval is above 0",

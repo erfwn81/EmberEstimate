@@ -63,9 +63,15 @@ def summary(per_fire: dict, columns) -> dict:
 
 def main(population: str, reps: int, selected: str | None):
     started = time.time()
-    fires = pooled.usable_fires()
-    print(population, "fires:", fires, flush=True)
-    frames = {f: pooled.load_rows(f, population) for f in fires}
+    usable = pooled.usable_fires()
+    frames = {f: pooled.load_rows(f, population) for f in usable}
+    # A fire whose homes were all inside the detected fire area at the first forecast has no
+    # at-risk rows: nothing to score and nothing to train on (D043).
+    no_rows = [f for f in usable if frames[f].empty]
+    fires = [f for f in usable if f not in no_rows]
+    for fire in no_rows:
+        del frames[fire]
+    print(population, "fires:", fires, "| no at-risk rows:", no_rows, flush=True)
     sizes = {f: len(frame) for f, frame in frames.items()}
     samples = {f: pooled.sample(frame) for f, frame in frames.items()}
 
@@ -117,6 +123,7 @@ def main(population: str, reps: int, selected: str | None):
         "protocol": "revision 4", "population": population,
         "evaluation": "leave-one-fire-out over development fires; per fire, mean ROC-AUC "
                       f"over issues with >= {pooled.MIN_ISSUE} destroyed and not destroyed",
+        "usable_fires": usable, "fires_without_at_risk_rows": no_rows,
         "fires": fires, "selected_model": selected,
         "selection_rule": "highest mean AUC over fires among V4 candidates (regional)",
         "labels": pooled.LABELS, "summary": means,
