@@ -55,9 +55,14 @@ export function ResultsView() {
         <AtAGlance
           population={population}
           rows={[
-            { label: "Palisades", tag: "development", diff: r4?.primary ?? null },
-            { label: "Eaton", tag: "second look", diff: r4?.eaton_primary ?? null },
-            { label: "Park", tag: "clean test", diff: results.park?.[population]?.primary ?? null },
+            { label: "Palisades", tag: "development", diff: r4?.primary ?? null, scores: pair(r4?.palisades) },
+            { label: "Eaton", tag: "second look", diff: r4?.eaton_primary ?? null, scores: pair(r4?.eaton) },
+            {
+              label: "Park",
+              tag: "clean test",
+              diff: results.park?.[population]?.primary ?? null,
+              scores: pair(results.park?.[population]?.summary),
+            },
           ]}
         />
 
@@ -272,6 +277,8 @@ function Headline({ diff, vsDistance, result, title, note }: {
             <span className="tabular">(95% interval {fmtDiff(vsDistance.ci95[0])} to {fmtDiff(vsDistance.ci95[1])})</span>.{" "}
             {vsDistance.supported ? (
               <b className="font-semibold text-emerald-700">Supported: it clearly beats warning the closest homes first.</b>
+            ) : vsDistance.ci95[1] < 0 ? (
+              <b className="font-semibold text-rose-700">Clearly worse: warning the closest homes first did better.</b>
             ) : (
               <b className="font-semibold text-stone-900">Not supported: no clear gain over distance alone.</b>
             )}
@@ -361,6 +368,11 @@ function ModelCard({ column, result, highlight }: { column: string; result: Popu
         <span>coin flip</span>
         <span>perfect</span>
       </div>
+      {model.auc != null && model.auc < 0.5 && (
+        <div className="mt-2 text-[12px] font-medium leading-snug text-rose-700">
+          Below a coin flip: it put homes that survived ahead of homes that were lost.
+        </div>
+      )}
       <div className="mt-4 border-t border-stone-100 pt-3 text-[13px] text-stone-600">
         Top 10% caught <b className="font-semibold text-stone-900">{fmtPct(model.recall10)}</b> of destroyed homes
       </div>
@@ -497,8 +509,14 @@ function Step({ label, value, base, strong }: { label: string; value: number | n
 }
 
 /** Forest plot: new model minus previous model (mean AUC) with its 95% interval, per fire. */
+/** New-model and previous-model mean AUC of one result, for the at-a-glance rows. */
+function pair(result: PopulationResult | null | undefined): [number | null, number | null] | undefined {
+  if (!result) return undefined;
+  return [result.models.R4_lgbm?.auc ?? null, result.models.SD_hgb?.auc ?? null];
+}
+
 function AtAGlance({ rows, population }: {
-  rows: { label: string; tag: string; diff: Difference | null }[];
+  rows: { label: string; tag: string; diff: Difference | null; scores?: [number | null, number | null] }[];
   population: PopulationKey;
 }) {
   const shown = rows.filter((r) => r.diff);
@@ -547,6 +565,14 @@ function AtAGlance({ rows, population }: {
                 <div className={`text-[11px] ${d.supported ? "font-medium text-emerald-700" : "text-stone-500"}`}>
                   {d.supported ? "clearly better" : d.ci95[1] < 0 ? "clearly worse" : "not clear"}
                 </div>
+                {row.scores && row.scores[0] != null && row.scores[1] != null && (
+                  <div
+                    className={`tabular text-[11px] ${row.scores[0] < 0.5 && row.scores[1] < 0.5 ? "font-medium text-rose-700" : "text-stone-400"}`}
+                    title={row.scores[0] < 0.5 && row.scores[1] < 0.5 ? "Both scores are below 0.5, a coin flip" : "New model vs previous model"}
+                  >
+                    {fmtAuc(row.scores[0])} vs {fmtAuc(row.scores[1])}
+                  </div>
+                )}
               </div>
             </div>
           );
@@ -569,7 +595,9 @@ function AtAGlance({ rows, population }: {
       </div>
       <p className="mt-3 text-[12px] leading-relaxed text-stone-500">
         Right of the line: the new model ranked the homes that were later destroyed higher. "Clearly better" means the
-        whole interval is above zero. Eaton was already used once for an earlier test, so its row is a second look.
+        whole interval is above zero. Under each result are the two models' own scores (new vs previous); in red, both
+        are below 0.5, worse than a coin flip, so a gain between them is not a useful model. Eaton was already used once
+        for an earlier test, so its row is a second look.
       </p>
     </Card>
   );
@@ -595,6 +623,7 @@ function ParkSection({ park, registered }: { park: ParkPopulation | null; regist
         Eaton, frozen with checksums, and run on Park once. Building footprints traced after the fire and aerial photos
         flown after it were left out before anything was scored.
       </p>
+      <ParkTakeaway result={park.summary} registered={registered} />
       {park.primary && (
         <Headline
           diff={park.primary}
@@ -626,6 +655,36 @@ function ParkSection({ park, registered }: { park: ParkPopulation | null; regist
         </Card>
       )}
       <FireResult result={park.summary} name={`park_${registered ? "dins" : "regional"}`} />
+    </div>
+  );
+}
+
+function ParkTakeaway({ result, registered }: { result: PopulationResult; registered: boolean }) {
+  const model = result.models.R4_lgbm?.auc;
+  const previous = result.models.SD_hgb?.auc;
+  const distance = result.models.distance_rank?.auc;
+  if (model == null || previous == null) return null;
+  const backwards = model < 0.5 && previous < 0.5;
+  return (
+    <div
+      className={`max-w-3xl rounded-xl border px-4 py-3 text-[13.5px] leading-relaxed ${
+        backwards ? "border-rose-200 bg-rose-50 text-rose-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"
+      }`}
+    >
+      <b className="font-semibold">What this shows: </b>
+      {backwards ? (
+        <>
+          on Park's {registered ? "inspected" : ""} homes both models ranked worse than a coin flip ({fmtAuc(model)} and{" "}
+          {fmtAuc(previous)}): patterns learned on the two Los Angeles fires point the wrong way on this fire
+          {distance != null && distance > 0.5 && <>, and plain distance to the fire did better ({fmtAuc(distance)})</>}.
+        </>
+      ) : (
+        <>
+          on a fire it had never seen, the new model ranked {registered ? "the inspected" : "all"} homes at{" "}
+          {fmtAuc(model)} (previous model {fmtAuc(previous)}
+          {distance != null && <>, distance alone {fmtAuc(distance)}</>}).
+        </>
+      )}
     </div>
   );
 }

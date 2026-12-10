@@ -1,6 +1,7 @@
 # Phase 4 — active-fire building-risk forecasting: results
 
-Date: 2026-11-30, with revision 4 added on 2026-12-09 ([below](#revision-4--new-data-and-a-tuned-model-2026-12-09)).
+Date: 2026-11-30, with revision 4 added on 2026-12-09 ([below](#revision-4--new-data-and-a-tuned-model-2026-12-09))
+and the Park Fire test (revision 5) on 2026-12-10 ([below](#revision-5--the-park-fire-as-a-clean-third-test-2026-12-10)).
 Protocol: revision 3 plus amendment 1 (docs/PREREGISTERED_EVALUATION_PROTOCOL.md), committed
 before any Phase 4 model was fitted (`29738d6`) and before any Eaton score (`d5ac273`);
 revision 4 was committed (`cbc1188`) before any of its features or models existed. Palisades is
@@ -27,6 +28,12 @@ not which inspected house in the burn area will be lost.**
   reached 0.72, distance to the detected fire 0.66, and static-only models 0.27–0.33. A
   static model trained on Palisades learns Palisades' geography, and that geography is
   reversed on Eaton.
+- **Park Fire, the clean third test (revision 5, scored once on 2026-12-10).** Trained on both
+  LA fires, the tuned model ranked Park's inspected homes below chance (0.34; previous model
+  0.32; difference +0.021, −0.015 to +0.061, **not supported**), and distance to the fire did
+  better (0.62). Counting every home in the area, it reached **0.93** against 0.89 (+0.040,
+  +0.020 to +0.060, supported). The pattern holds on a third fire: fire data locate the part of a
+  region that burns, but building-level patterns learned on one fire do not transfer to another.
 
 ## Data (all account-free; inputs carry their availability time)
 
@@ -242,7 +249,56 @@ discovered 2024-07-24 21:52:43 UTC. 37 hourly issues from 22:00 on 24 July to 10
   pre-fire pixel in a vegetation ring and keep a missing value.
 - *Coordinates* stay in UTM zone 11 (registered: scale error below 0.2% at 121.8° W).
 
-<!-- PARK_RESULTS -->
+**Answer.** Scored once on 2026-12-10 at 02:49 UTC with models frozen at 00:38 UTC (manifest
+SHA-256 `6b0abc6a…423c`). All 37 hourly issues were eligible in both populations.
+
+- **Primary (inspected homes): not supported.** The tuned model and the revision-3 model both
+  rank Park's inspected homes *below* chance: mean AUC 0.338 vs 0.317, difference +0.021
+  (−0.015 to +0.061; ahead in 87% of resamples). By the registered rule this is a null, and
+  neither model is useful here.
+- **Against distance (registered secondary, inspected): clearly worse.** Ranking homes by
+  distance to the detected fire gives 0.622, and the tuned model trails it by −0.284 (−0.412 to
+  −0.137). Recall@10%: 0.027 vs 0.027 for the two models (difference −0.0005, −0.018 to +0.032)
+  and 0.134 for distance.
+- **Footprint-free check (registered secondary, inspected).** Without any footprint-based
+  input, both models move up to chance: 0.524 (tuned) vs 0.480 (revision 3), difference +0.044
+  (−0.007 to +0.098), not supported. The footprint-based inputs are what push the full models
+  below chance; 72% of inspected Park homes have no pre-fire footprint area.
+- **All homes in the area (registered secondary): supported.** With every residential
+  building counted, the tuned model is clearly ahead: 0.929 vs 0.888, difference +0.040 (+0.020
+  to +0.060), and it catches more destroyed homes in its top 10% (0.657 vs 0.549, difference
+  +0.108, +0.022 to +0.169). Without footprint inputs the gap widens: 0.934 vs 0.836, +0.098
+  (+0.065 to +0.135). Distance ranks this population below chance (0.373), so the learned
+  models beat it by +0.555 (+0.462 to +0.647).
+- **By hours to arrival (registered secondary, inspected).** No model is above chance within
+  3 hours of arrival (tuned 0.494, revision 3 0.441, distance 0.454) or at 3–12 hours (0.513,
+  0.442, 0.433). Distance carries its edge only for homes the fire reaches after 12 hours or
+  never (0.583 vs 0.300 and 0.293).
+
+| Park, mean per-issue AUC (37 issues) | Inspected homes | All homes in the area |
+|---|---|---|
+| Tuned model (R5-LGBM) | 0.338 | **0.929** |
+| Revision-3 model (SD-HGB) | 0.317 | 0.888 |
+| Static only (S-HGB) | 0.303 | 0.665 |
+| Distance to the detected fire | **0.622** | 0.373 |
+| Tuned, footprint-free | 0.524 | 0.934 |
+| Revision-3, footprint-free | 0.480 | 0.836 |
+
+**Why the inspected-home models reverse (diagnostic after the test; it does not change it).**
+Building density points in opposite directions on the two coasts. Among inspected homes, the
+distance to the nearest building separates destroyed from surviving homes with AUC 0.710 on
+Palisades and 0.554 on Eaton (closer neighbours, more destruction: a dense urban
+conflagration), but 0.437 on Park, where the destroyed homes were rural and spread out. Footprint
+coverage adds to this: footprint area is missing for 6% of LA inspected homes and is
+uninformative there (AUC 0.50), but missing for 72% of Park's, and those homes were destroyed
+less often (30% vs 51%). Models trained on the two LA fires learn the LA pattern and apply it
+backwards on Park.
+
+**What it means.** Park repeats the Eaton result on a cleaner test, in a different landscape:
+fire information plus pre-fire building data can say **which part of a region** will burn
+(0.93 on a fire the models never saw), but **not which inspected home inside the burn area**
+will be lost. There, the learned building patterns do not transfer between fires, and plain
+distance to the fire is the better of the tested rankings.
 
 ## Why the static models reverse
 

@@ -15,6 +15,21 @@ categories wherever reliable data exist.
 
 ## Current status
 
+**Phase 4 (2026-12-10): active-fire forecasting, three fires.** Which homes still ahead of a
+fire are most at risk, hour by hour, from public time-stamped data (GOES-18, VIIRS, HRRR wind,
+footprints, terrain, fuels, NAIP vegetation). Every test was registered before it was run.
+
+| Mean ranking score (AUC) | Inspected homes: new vs previous model | All homes in the area |
+|---|---|---|
+| Palisades (development, out-of-fold) | 0.665 vs 0.629, +0.036 (−0.002 to +0.072), not supported | 0.947 vs 0.938, supported |
+| Eaton (held out; revision-4 second look) | 0.594 vs 0.583, not clear | 0.660 vs 0.710, worse |
+| **Park 2024 (clean test, scored once)** | **0.338 vs 0.317, +0.021 (−0.015 to +0.061), not supported; distance 0.622** | **0.929 vs 0.888, +0.040 (+0.020 to +0.060), supported** |
+
+Fire data reliably locate the part of a region that burns, even on a fire the models never saw.
+They do not say which inspected home inside the burn area will be lost: building-level patterns
+learned on one fire do not transfer to another, and on Park they point the wrong way. Details and
+every number: [ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
+
 **Phase 3 (2026-11-05): real classifiers trained and evaluated.** All 12,081 Palisades DINS
 records were turned into a versioned dataset (`emberestimate-palisades-v0.3`: NAIP 2024 pre,
 Maxar January 2025 post, 224 px crops, automated QC tiers, 937.5 m block splits), and 49
