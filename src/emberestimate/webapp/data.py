@@ -12,6 +12,10 @@ browser can play every hour without another request:
   at which it was available.
 
 Matrices travel as base64 so a 21k-building, 37-hour fire stays about 1 MB per ranking.
+
+Two sources of forecasts are understood. The revision 4 multi-fire outputs
+(data/active_fire/multi/<fire>/, every registry fire, leave-one-fire-out scores) are used when
+present; otherwise the revision 3 Palisades/Eaton files (the "legacy" layout) are read.
 """
 
 from __future__ import annotations
@@ -19,15 +23,20 @@ from __future__ import annotations
 import base64
 import json
 import os
-from datetime import timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
-LOCAL_TIME = timezone(timedelta(hours=-8), "PST")  # Los Angeles in January, no DST
+from emberestimate.active_fire.fires import REGISTRY
+
+LOCAL_TIME = ZoneInfo("America/Los_Angeles")  # PST or PDT, whichever applied that day
 NOT_REACHED = 255
+NOT_INSPECTED = 9
+DAMAGE_LABELS = {0: "No damage", 1: "Affected (1-10%)", 2: "Minor (10-25%)",
+                 3: "Major (25-50%)", 4: "Destroyed (>50%)", NOT_INSPECTED: "Not inspected"}
 
 FIRES = {
     "palisades": {"name": "Palisades", "role": "development",
@@ -44,6 +53,13 @@ SCORE_FILES = {("palisades", "dins"): "oof_palisades",
                ("eaton", "dins"): "test_eaton",
                ("eaton", "regional"): "test_regional_eaton"}
 RANKINGS = {"model": "SD_hgb", "distance": "distance_rank"}
+MULTI_POPULATION = {"dins": "inspected", "regional": "regional"}
+MULTI_LABELS = {"distance": "Distance to the fire only",
+                "R3_palisades": "Earlier model (Palisades only)",
+                "R3_pooled": "Earlier features, all fires",
+                "V4_logistic": "New model, logistic",
+                "V4_hgb": "New model, boosted trees",
+                "V4_ensemble": "New model (average of both)"}
 RESULT_MODELS = {"SD_hgb": "Warning model (buildings + fire + wind)",
                  "S_hgb": "Buildings and terrain only",
                  "distance_rank": "Distance to the fire only"}
@@ -75,8 +91,35 @@ def _paths(fire: str, population: str) -> dict[str, Path]:
             "detections": data / f"detections_{fire}.pkl"}
 
 
+def multi_dir() -> Path:
+    return data_dir() / "multi"
+
+
+def _multi_paths(fire: str, population: str) -> dict[str, Path]:
+    directory = multi_dir() / fire
+    return {"scores": directory / f"scores_{MULTI_POPULATION[population]}.parquet",
+            "rows": directory / "rows.parquet", "buildings": directory / "buildings.parquet",
+            "detections": directory / "detections.pkl"}
+
+
+def source(fire: str, population: str) -> str | None:
+    """'multi' (revision 4), 'legacy' (revision 3 files) or None if nothing is built."""
+    if fire in REGISTRY and population in MULTI_POPULATION and all(
+            p.exists() for p in _multi_paths(fire, population).values()):
+        return "multi"
+    if (fire, population) in SCORE_FILES and all(
+            p.exists() for p in _paths(fire, population).values()):
+        return "legacy"
+    return None
+
+
 def is_available(fire: str, population: str) -> bool:
-    return all(path.exists() for path in _paths(fire, population).values())
+    return source(fire, population) is not None
+
+
+def selected_model() -> str:
+    report = _read_json(reports_dir() / "multifire_development_regional.json") or {}
+    return report.get("selected_model") or "V4_ensemble"
 
 
 def local_label(stamp: pd.Timestamp) -> dict:
@@ -103,37 +146,72 @@ def _hour_index(times: pd.Series, issues: pd.DatetimeIndex) -> np.ndarray:
     return np.where(index < len(issues), index, -1)
 
 
+def _fire_info(key: str, mode: str | None) -> dict:
+    """Name, role and place of a fire for the app (registry first, revision 3 otherwise)."""
+    if key in REGISTRY and (mode == "multi" or key not in FIRES):
+        fire = REGISTRY[key]
+        january = fire.discovered.year == 2025
+        group = "test" if fire.role == "test" else ("january" if january else "earlier")
+        return {"name": fire.name, "role": fire.role, "year": fire.year, "group": group,
+                "where": f"{fire.county} County, {fire.discovered:%B %Y}",
+                "discovered_utc": fire.discovered.isoformat()}
+    info = FIRES[key]
+    return info | {"year": 2025, "group": "january"}
+
+
 def meta() -> dict:
     fires = []
-    for key, info in FIRES.items():
-        populations = [{"key": p, "label": label, "available": is_available(key, p)}
+    keys = list(REGISTRY) if any(source(k, p) == "multi" for k in REGISTRY
+                                 for p in POPULATIONS) else list(FIRES)
+    for key in keys:
+        modes = {p: source(key, p) for p in POPULATIONS}
+        mode = "multi" if "multi" in modes.values() else ("legacy" if any(modes.values())
+                                                           else None)
+        populations = [{"key": p, "label": label, "available": modes[p] is not None}
                        for p, label in POPULATIONS.items()]
-        fires.append({"key": key, **info, "populations": populations,
+        fires.append({"key": key, **_fire_info(key, mode), "populations": populations,
                       "available": any(p["available"] for p in populations)})
+    fires.sort(key=lambda f: f["discovered_utc"], reverse=True)
+    multi = any(f["available"] and f["key"] in REGISTRY and source(f["key"], "regional")
+                == "multi" for f in fires)
+    model_label = (MULTI_LABELS.get(selected_model(), "New model") + ", trained on other fires"
+                   if multi else RESULT_MODELS["SD_hgb"])
     return {"fires": fires, "demo": (data_dir() / "DEMO").exists(),
-            "rankings": {"model": RESULT_MODELS["SD_hgb"],
-                         "distance": RESULT_MODELS["distance_rank"]}}
+            "rankings": {"model": model_label, "distance": RESULT_MODELS["distance_rank"]}}
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=6)
 def replay_bundle(fire: str, population: str) -> dict:
-    if (fire, population) not in SCORE_FILES:
+    if population not in POPULATIONS or (fire not in REGISTRY and fire not in FIRES):
         raise KeyError(f"unknown fire/population {fire}/{population}")
-    paths = _paths(fire, population)
-    missing = [name for name, path in paths.items() if not path.exists()]
-    if missing:
+    mode = source(fire, population)
+    if mode is None:
+        known = (fire, population) in SCORE_FILES
+        paths = _paths(fire, population) if known else _multi_paths(fire, population)
+        missing = [name for name, path in paths.items() if not path.exists()]
         raise FileNotFoundError(f"missing {', '.join(missing)} for {fire}/{population}")
 
-    scores = pd.read_parquet(paths["scores"], columns=["record_id", "issue", *RANKINGS.values()])
-    rows = pd.read_parquet(paths["rows"], columns=["record_id", "issue", "reached"])
-    building_columns = ["record_id", "x", "y", "destroyed"]
+    if mode == "multi":
+        paths = _multi_paths(fire, population)
+        rankings_columns = {"model": selected_model(), "distance": "distance"}
+    else:
+        paths = _paths(fire, population)
+        rankings_columns = RANKINGS
+    scores = pd.read_parquet(paths["scores"],
+                             columns=["record_id", "issue", *rankings_columns.values()])
     available = pd.read_parquet(paths["buildings"]).columns
-    if "inspected" in available:
-        building_columns.append("inspected")
+    building_columns = ["record_id", "x", "y", "destroyed"] + [
+        c for c in ("inspected", "damage_code", "damage") if c in available]
     buildings = pd.read_parquet(paths["buildings"], columns=building_columns)
     if "inspected" not in buildings:
         buildings["inspected"] = True
+    buildings["inspected"] = buildings["inspected"].astype(bool)
+    if mode == "multi" and population == "dins":
+        buildings = buildings[buildings["inspected"]]
     buildings = buildings.sort_values("record_id").reset_index(drop=True)
+    damage = _damage_codes(buildings)
+    rows = pd.read_parquet(paths["rows"], columns=["record_id", "issue", "reached"])
+    rows = rows[rows["record_id"].isin(buildings["record_id"])]
     detections = pd.read_pickle(paths["detections"])
 
     issues = pd.DatetimeIndex(sorted(pd.to_datetime(rows["issue"], utc=True).unique()))
@@ -154,7 +232,7 @@ def replay_bundle(fire: str, population: str) -> dict:
     hour = issues.searchsorted(pd.DatetimeIndex(scores["issue"]))
     column_of = position[scores["record_id"]].to_numpy()
     rankings = {}
-    for name, column in RANKINGS.items():
+    for name, column in rankings_columns.items():
         percentile = scores.groupby("issue")[column].rank(pct=True, method="average")
         matrix = np.zeros((n_hours, n_buildings), dtype=np.uint8)
         matrix[hour, column_of] = np.clip(np.ceil(percentile.to_numpy() * 100), 1, 100)
@@ -164,20 +242,36 @@ def replay_bundle(fire: str, population: str) -> dict:
     goes, viirs = _detections(detections, issues)
     available_at = pd.to_datetime(detections["available"], utc=True)
     known_counts = [int((available_at <= issue).sum()) for issue in issues]
-    info = FIRES[fire]
+    info = _fire_info(fire, mode)
     return {
         "fire": fire, "name": info["name"], "role": info["role"], "population": population,
-        "population_label": POPULATIONS[population],
+        "population_label": POPULATIONS[population], "source": mode,
+        "model_label": MULTI_LABELS.get(rankings_columns["model"], RESULT_MODELS["SD_hgb"]),
         "hours": [local_label(issue) for issue in issues],
         "buildings": {"id": buildings["record_id"].astype("int64").tolist(),
                       "lon": lon.tolist(), "lat": lat.tolist(),
                       "destroyed": buildings["destroyed"].astype(int).tolist(),
-                      "inspected": buildings["inspected"].astype(bool).astype(int).tolist()},
+                      "inspected": buildings["inspected"].astype(int).tolist(),
+                      "damage": damage.tolist()},
+        "damage_labels": {str(k): v for k, v in DAMAGE_LABELS.items()},
         "reached_at": _b64(reached_at),
         "rankings": rankings,
         "detections": {"goes": goes, "viirs": viirs, "known": known_counts},
         "bounds": [float(lon.min()), float(lat.min()), float(lon.max()), float(lat.max())],
     }
+
+
+def _damage_codes(buildings: pd.DataFrame) -> np.ndarray:
+    """0 no damage .. 4 destroyed, 9 not inspected (falls back to the destroyed flag)."""
+    if "damage_code" in buildings:
+        codes = buildings["damage_code"].fillna(NOT_INSPECTED).astype(int).to_numpy()
+    else:
+        codes = np.where(buildings["destroyed"].astype(int) == 1, 4, 0)
+        if "damage" in buildings:
+            text = buildings["damage"].astype(str)
+            for code, prefix in ((1, "Affected"), (2, "Minor"), (3, "Major")):
+                codes = np.where(text.str.startswith(prefix), code, codes)
+    return np.where(buildings["inspected"].to_numpy(), codes, NOT_INSPECTED)
 
 
 def _detections(detections: pd.DataFrame, issues: pd.DatetimeIndex) -> tuple[list, dict]:
@@ -263,4 +357,63 @@ def results() -> dict:
         if logistic:
             replication = {"ours": logistic["ours"], "published": logistic["published_mean"]}
     return {"palisades": palisades, "eaton": eaton, "replication": replication,
-            "demo": (data_dir() / "DEMO").exists()}
+            "multifire": _multifire_results(), "demo": (data_dir() / "DEMO").exists()}
+
+
+def _multifire_results() -> dict | None:
+    """Revision 4: leave-one-fire-out development summaries and the Mountain test."""
+    reports = reports_dir()
+    populations, selected = {}, None
+    for population, name in MULTI_POPULATION.items():
+        report = _read_json(reports / f"multifire_development_{name}.json")
+        if not report:
+            populations[population] = None
+            continue
+        chosen = report["selected_model"]
+        selected = selected or chosen
+        columns = ["distance", "R3_palisades", chosen]
+        boot = report.get("bootstrap_vs_distance", {})
+        summary = {c: {"label": MULTI_LABELS.get(c, c),
+                       "auc": report["summary"][c]["mean_auc_over_fires"],
+                       "recall10": report["summary"][c]["mean_recall10_over_fires"],
+                       "ci95": boot.get(c, {}).get("ci95")} for c in columns}
+        per_fire = []
+        for key, entry in report["per_fire"].items():
+            per_fire.append({"key": key, "name": entry["name"], "year": entry["year"],
+                             "buildings": entry["buildings"],
+                             "destroyed": entry["destroyed_buildings"],
+                             "hours": entry["eligible_issues"],
+                             "auc": {c: entry.get(c, {}).get("macro_roc_auc") for c in columns}})
+        experiment = report.get("palisades_experiment", {})
+        palisades = [{"key": c, "label": label,
+                      "auc": experiment.get("metrics", {}).get(c, {}).get("macro_roc_auc"),
+                      "recall10": experiment.get("metrics", {}).get(c, {})
+                      .get("macro_recall_at_10pct")}
+                     for c, label in experiment.get("columns", {}).items()]
+        populations[population] = {
+            "fires": len(report["fires"]), "summary": summary, "columns": columns,
+            "vs_distance": boot.get(f"{chosen}_minus_distance"),
+            "vs_earlier": report.get("bootstrap_vs_R3_palisades", {})
+            .get(f"{chosen}_minus_R3_palisades"),
+            "per_fire": per_fire, "palisades": palisades}
+    test = _read_json(reports / "mountain_test.json")
+    test_out = None
+    if test:
+        chosen = test["selected_model"]
+        test_out = {"fire": test["fire"], "name": test.get("name", "Mountain"),
+                    "primary": test.get("primary_result"), "populations": {}}
+        for population, name in MULTI_POPULATION.items():
+            entry = test.get("populations", {}).get(name)
+            if not entry:
+                continue
+            metrics = entry["metrics"]
+            test_out["populations"][population] = {
+                "buildings": metrics.get("buildings"), "hours": metrics.get("eligible_issues"),
+                "models": {c: {"label": MULTI_LABELS.get(c, c),
+                               "auc": metrics.get(c, {}).get("macro_roc_auc"),
+                               "recall10": metrics.get(c, {}).get("macro_recall_at_10pct")}
+                           for c in ("distance", "R3_palisades", chosen) if c in metrics}}
+    if not any(populations.values()) and not test_out:
+        return None
+    return {"selected": selected, "selected_label": MULTI_LABELS.get(selected or "", None),
+            "populations": populations, "test": test_out}

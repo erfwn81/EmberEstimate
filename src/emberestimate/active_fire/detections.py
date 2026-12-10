@@ -1,8 +1,9 @@
 """Fire detections with observation and availability times, in EPSG:32611.
 
 GOES-16/17/18 FDC pixels (~2 x 3 km at Los Angeles from GOES-West) are kept as footprint
-polygons; VIIRS I-band pixels (375 m at nadir) as points with an approximate radius. ``available`` is the file
-creation time in the NOAA archive, i.e. the earliest time a forecaster could have read it.
+polygons; VIIRS I-band pixels (375 m at nadir) as points with an approximate radius.
+``available`` is the file creation time in the NOAA archive, i.e. the earliest time a
+forecaster could have read it.
 """
 
 import re

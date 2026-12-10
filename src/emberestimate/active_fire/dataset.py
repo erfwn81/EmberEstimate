@@ -189,18 +189,20 @@ class Winds:
 
     def __init__(self, directory: Path, every_hours: int = 1):
         self.runs = {}
+        # Revision 4 uses only runs initialised every ``every_hours`` (even hours) for every
+        # fire; other runs in a shared directory are ignored (protocol revision 4, D040).
+        self.every_hours = every_hours
         for path in sorted(directory.glob("hrrr_*_f*.npz")):
             with np.load(path) as data:
                 init = pd.Timestamp(str(data["init"]))
-                if init.hour % every_hours:
-                    continue  # revision 4 uses even-hour runs for every fire
                 self.runs.setdefault(init, {})[int(data["lead_hours"])] = {
                     "u": data["ugrd"], "v": data["vgrd"], "gust": data["gust"],
                     "transform": tuple(data["transform"]), "crs": str(data["crs_wkt"])}
 
     def run_for(self, issue: pd.Timestamp):
-        """Latest run initialised at least HRRR_LATENCY before the issue time."""
-        eligible = [init for init in self.runs if init <= issue - HRRR_LATENCY]
+        """Latest allowed run initialised at least HRRR_LATENCY before the issue time."""
+        eligible = [init for init in self.runs if init <= issue - HRRR_LATENCY
+                    and init.hour % self.every_hours == 0]
         if not eligible:
             raise ValueError(f"No HRRR run available for {issue}")
         return max(eligible)

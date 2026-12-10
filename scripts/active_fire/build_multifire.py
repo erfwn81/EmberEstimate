@@ -99,6 +99,8 @@ def main(fires: list[str], workers: int, force: bool):
     report_path = REPORT / "multifire_build.json"
     report = json.loads(report_path.read_text()) if report_path.exists() else {"fires": {}}
     for fire in fires:
+        if REGISTRY[fire].role == "excluded":
+            continue
         if not ready(fire):
             print(fire, "inputs not ready; skipped", flush=True)
             continue

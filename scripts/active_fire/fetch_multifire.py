@@ -324,7 +324,7 @@ STEPS = {"dins": fetch_dins, "footprints": fetch_footprints, "terrain": fetch_te
 
 def main(fires: list[str], steps: list[str]):
     for fire in fires:
-        if REGISTRY[fire].shared_inputs:
+        if REGISTRY[fire].shared_inputs or REGISTRY[fire].role == "excluded":
             continue
         for step in steps:
             guard()

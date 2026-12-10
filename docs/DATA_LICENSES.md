@@ -159,3 +159,12 @@ publication rights, and none of these datasets, crops, predictions or weights ar
 | Farajpoor & Narimani replication table | MIT code; columns derived from OSM (ODbL), DINS and assessor data | Stage 1 replication only; not redistributed |
 
 Derived predictions inherit the unresolved DINS terms and stay local.
+
+### Revision 4 additions (2026-12-10)
+
+| Source | Terms observed | Use here |
+|---|---|---|
+| CAL FIRE DINS statewide share (`POSTFIRE_MASTER_DATA_SHARE`) | Same unresolved reuse terms as the 2025 DINS views | Labels for 2018-2024 fires; only OBJECTID, DAMAGE, STRUCTURETYPE and geometry fetched; local only |
+| WFIGS Incident Locations (NIFC) | Public | Discovery time and origin point of each fire |
+| GOES-16 / GOES-17 ABI L2 FDC (NOAA Open Data on AWS) | NOAA open data, no account | Fire pixels for 2018-2022 fires; local only |
+| LANDFIRE LF2016 remap and LF2023 FBFM40 | Public | Wildland fuel features for 2018-2023 fires |

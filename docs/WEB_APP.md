@@ -1,13 +1,21 @@
 # EmberEstimate web app
 
 A local web app for the Phase 4 active-fire forecasts. It replaces the sidebar-driven
-Streamlit forecast page with three top-level pages:
+Streamlit forecast page with four top-level pages:
 
 | Page | What it shows |
 |---|---|
-| **Replay** | Full-screen map. Each forecast hour shows the fire area known from GOES-18 and VIIRS, the homes already reached, and the warning list (the top 10% of homes still ahead of the fire). *Show what happened* recolours homes by the DINS outcome and compares the list with what happened. A timeline at the bottom plays the fire hour by hour. |
-| **Results** | Ranking score (AUC) and top-10% recall for the warning model, buildings-only and distance-only rankings, per-hour chart (with a table view), the Eaton test card and the replication check. |
+| **Replay** | Full-screen map. Each forecast hour shows the fire area known from GOES and VIIRS, the homes already reached, and the warning list (the top 10% of homes still ahead of the fire). *Show what happened* recolours homes by the DINS outcome and compares the list with what happened. A timeline at the bottom plays the fire hour by hour. |
+| **Compare** | Two linked maps side by side. Left, **"What the inspectors found"**: every home coloured by the CAL FIRE damage inspection (destroyed, damaged, no damage; homes not inspected in grey when *All in the area* is chosen). Right, **"What our model predicted"**: at the chosen forecast hour, the homes on the warning list (top 10/25/50% risk among homes still ahead of the fire) in red, the rest in blue, homes already inside the detected fire area in grey; or, with *Right or wrong*, each home as a correct warning, false alarm, miss or correctly calm home. Panning or zooming one map moves the other; clicking a home opens its inspection result on the left and the forecast (with its risk percentile and whether it was right) on the right. A scorecard counts the four outcomes and states precision, the share of destroyed homes caught and the random baseline. |
+| **Results** | Revision 4 (many fires): average ranking score over fires the model never saw for the new model, the Palisades-only model and distance, with 95% intervals; a fire-by-fire table; the Palisades experiment; the Mountain test card. The revision 3 Palisades/Eaton results follow as "The first study". |
 | **About** | What the app is, how to read it, data sources and the local-only notice. |
+
+A fire picker (grouped *January 2025*, *Held-out test fire*, *Earlier fires*) sits in the top
+bar on the Replay and Compare pages. When the revision 4 outputs exist
+(`data/active_fire/multi/<fire>/scores_<population>.parquet`, written by
+`scripts/active_fire/multifire_models.py`), every registry fire is listed and the model ranking
+is the model selected on the development fires, scored on each fire by a model fitted on the
+other fires (leave-one-fire-out); otherwise the app falls back to the revision 3 files.
 
 ## Run it
 
@@ -23,7 +31,9 @@ opens the browser and binds 127.0.0.1 only. Options: `--demo` (made-up data writ
 `outputs/demo_app`), `--build` (rebuild the front end), `--port`, `--no-browser`.
 
 Eaton appears only after `eaton_test.py` has produced `test[_regional]_eaton.parquet` and
-`eaton_test.json`; it is never scored by the app.
+`eaton_test.json` (revision 3); Mountain, the revision 4 test fire, appears only after
+`mountain_test.py` has written `data/active_fire/multi/mountain/scores_*.parquet`. The app never
+scores a fire itself.
 
 ## Develop
 
@@ -40,8 +50,12 @@ cd web && npm run dev                                      # UI on :5173, proxie
   area) and one hours x homes uint8 matrix of risk percentiles per ranking, all base64. About
   1 MB per ranking for the regional Palisades population; the browser plays every hour without
   another request and updates only the homes whose state changed (MapLibre feature state).
-* `GET /api/results`: summaries of `stage3_palisades[_regional].json`, `eaton_test.json` and
-  `stage1_static.json`.
+  Revision 4 bundles add `damage` (0 no damage .. 4 destroyed, 9 not inspected), which the
+  Compare page colours by; its right map recomputes the warning list, agreement and scorecard
+  in the browser (`web/src/lib/compare.ts`).
+* `GET /api/results`: summaries of `stage3_palisades[_regional].json`, `eaton_test.json`,
+  `stage1_static.json`, and under `multifire` the revision 4 reports
+  `multifire_development_{regional,inspected}.json` and `mountain_test.json`.
 
 ## Data rules
 

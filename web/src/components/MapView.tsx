@@ -19,7 +19,7 @@ const BLANK_STYLE: StyleSpecification = {
   layers: [{ id: "background", type: "background", paint: { "background-color": "#f5f5f4" } }],
 };
 let baseStyle: Promise<StyleSpecification | string> | null = null;
-function loadBaseStyle() {
+export function loadBaseStyle() {
   baseStyle ??= fetch(STYLE_URL, { signal: AbortSignal.timeout(8000) })
     .then((response) => (response.ok ? STYLE_URL : BLANK_STYLE))
     .catch(() => BLANK_STYLE);
@@ -110,7 +110,12 @@ export function MapView({ replay, hour, status, hindsight, active, selected, onS
         created.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       }
 
-      created.on("load", () => {
+      // "style.load" fires once the style is parsed; "load" also waits for every basemap
+      // tile source, and an unreachable one (e.g. the shaded-relief layer) would block it.
+      let added = false;
+      created.on("style.load", () => {
+        if (added) return;
+        added = true;
         // Fire layers sit under the place and road names; homes go on top of everything.
         const firstLabel = created.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
         created.addSource("goes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });

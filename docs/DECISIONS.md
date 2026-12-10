@@ -511,3 +511,45 @@ Revision 3 showed that inside the DINS-only population distance to the fire rank
 chance, because inspection follows the eventual burn area. A forecaster ranks every home in
 the area, so revision 4 makes the regional population primary and keeps DINS-only as
 secondary. This choice is disclosed as informed by revision 3 results.
+
+## D040: Seven small fires excluded before the heavy downloads; one extra HRRR run for Palisades
+
+The registered rule keeps a fire only with at least 20 destroyed and 20 not-destroyed
+residential DINS records. On 2026-12-10, before the satellite and weather inputs of the
+remaining fires were downloaded, a statistics query on the DINS share (counts only, no
+records) gave, for residential records excluding "Inaccessible": Saddleridge 13 destroyed,
+Lake 12 destroyed / 3 not destroyed, Bond 9, Border 32 7, Highland 13, Nixon 13, Franklin 7
+destroyed. These seven keep `role="excluded"` in the registry and are neither downloaded
+further nor built (Saddleridge, Lake and Bond had already been downloaded; those files stay
+local and unused). The study therefore has 12 development fires (Woolsey, Sandalwood, Tick,
+Valley, Bobcat, Coastal, Fairview, Borel, Bridge, Airport, Palisades, Eaton) and the test fire
+Mountain. The `eligible_fire` flag re-checks the rule on every built buildings table.
+Disclosure: the same counts query listed the test fire, so its residential class counts
+(179 destroyed, 1,035 not destroyed) were seen; they only confirm that Mountain meets the
+registered rule, and no feature, model or setting depends on them.
+
+The shared Palisades/Eaton HRRR directory starts with the 17:00 UTC run of 7 January 2025, so
+the first Palisades issue time (19:00 UTC) had no even-hour run initialised at least 2 hours
+earlier. Rather than use the odd-hour 17:00 run, the 16:00 and 14:00 UTC runs (leads 3/5/7,
+cropped to the Palisades DINS extent + 25 km) were downloaded so the registered even-hour rule
+holds for every issue of every fire; `Winds.run_for` raises when no even-hour run is eligible.
+
+## D041: Pooled training weights are rescaled to mean 1 before each fit
+
+Revision 4 registers relative row weights (1/√(at-risk rows) per fire, total √rows per fire
+when a fire is subsampled to 100,000 rows). Used as given, the weights of a pooled training set
+sum to a few thousand over about a million rows, which multiplies the effect of the fixed
+revision 3 hyperparameters (`l2_regularization=1.0` of the boosted trees, `C=1.0` of the
+logistic model) by more than a hundred. `pooled.fit` therefore divides the weights by their
+mean, so only their ratios matter and the hyperparameters keep the scale they had with
+unweighted Palisades rows (tested: predictions are identical when all weights are multiplied
+by 1e-4). Decided and implemented before any revision 4 model was fitted.
+
+## D042: Within-Palisades cross-validation uses every training-fold row
+
+The 100,000-row cap of revision 4 applies to the fires pooled into a training set. In the
+within-Palisades block cross-validation (the `R3_palisades` out-of-fold scores and both arms of
+the Palisades experiment) every Palisades training-fold row is used, as in revision 3, and the
+"plus other fires" arm adds the other development fires' capped samples with their registered
+weights. The two arms then differ only by the added fires; capping Palisades in one arm only
+would confound the comparison with training size. Decided before any model was fitted.

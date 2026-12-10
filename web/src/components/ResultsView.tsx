@@ -7,6 +7,7 @@ import type { PopulationKey, PopulationResult, Results } from "../types";
 import { AucChart } from "./AucChart";
 import { Card, Segmented, Spinner } from "./Controls";
 import { LockIcon } from "./Icons";
+import { MultiFireResults } from "./MultiFireResults";
 
 const ORDER = ["SD_hgb", "S_hgb", "distance_rank"];
 const POPULATIONS = [
@@ -20,7 +21,11 @@ export function ResultsView() {
   const [population, setPopulation] = useState<PopulationKey>("dins");
 
   useEffect(() => {
-    api.results().then(setResults, (reason: Error) => setError(reason.message));
+    api.results().then((r) => {
+      setResults(r);
+      // The multi-fire study's primary population is all homes in the area.
+      if (r.multifire) setPopulation("regional");
+    }, (reason: Error) => setError(reason.message));
   }, []);
 
   if (error) return <p className="p-8 text-center text-sm text-stone-600">Could not load results: {error}</p>;
@@ -48,6 +53,18 @@ export function ResultsView() {
           </div>
           <Segmented value={population} onChange={setPopulation} options={POPULATIONS} label="Homes" size="sm" />
         </div>
+
+        {results.multifire && <MultiFireResults multi={results.multifire} population={population} />}
+
+        {results.multifire && (
+          <div className="mt-14 border-t border-stone-200 pt-8">
+            <h2 className="text-lg font-semibold text-stone-900">The first study: Palisades and Eaton only</h2>
+            <p className="mt-1 max-w-2xl text-[13.5px] text-stone-600">
+              Before more fires were added, the warning model was trained on Palisades alone and tested once on Eaton.
+              Those results are kept here unchanged.
+            </p>
+          </div>
+        )}
 
         <Section title="Palisades fire" tag="Development fire" subtitle={summaryLine(palisades)}>
           {palisades ? <FireResult result={palisades} /> : <Missing what="Palisades results" />}

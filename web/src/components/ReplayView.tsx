@@ -6,6 +6,7 @@ import { hourView } from "../lib/hour";
 import type { FireMeta, Meta, PopulationKey, RankingKey, Replay } from "../types";
 import { Card, Notice, Segmented, Spinner, Switch } from "./Controls";
 import { HomePopup } from "./HomePopup";
+import { FirePicker } from "./FirePicker";
 import { ChevronDown, LockIcon } from "./Icons";
 import { Legend } from "./Legend";
 import { MapView } from "./MapView";
@@ -114,7 +115,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
     return (
       <Notice icon={<LockIcon />} title={`${fireMeta.name} is not built on this computer`}>
         {fireMeta.role === "test"
-          ? "Eaton is the held-out test fire. It is scored once, on the main research computer, so its replay appears here only after that run's outputs are copied over."
+          ? `${fireMeta.name} is the held-out test fire. It is scored once, on the main research computer, so its replay appears here only after that run's outputs are copied over.`
           : "Run the forecasting pipeline (scripts/active_fire) to build this fire's replay."}
       </Notice>
     );
@@ -173,14 +174,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
               <div className="space-y-4 border-t border-stone-100 p-4 sm:p-5">
                 <div className="sm:hidden">
                   <Field label="Fire">
-                    <Segmented
-                      block
-                      size="sm"
-                      label="Fire"
-                      value={fire}
-                      onChange={onFire}
-                      options={meta.fires.map((f) => ({ value: f.key, label: f.name, disabled: !f.available }))}
-                    />
+                    <FirePicker fires={meta.fires} fire={fire} onFire={onFire} className="w-full" />
                   </Field>
                 </div>
                 <Field label="Rank homes by">

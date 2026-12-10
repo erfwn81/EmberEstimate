@@ -29,3 +29,41 @@ export const MODEL_DETAIL: Record<string, string> = {
   S_hgb: "Uses the buildings and terrain, no fire data",
   distance_rank: "Closest to the detected fire first",
 };
+
+/** Compare page: the same two colours mean "destroyed" and "survived" on both maps. */
+export const COMPARE = {
+  destroyed: "#b42318",
+  damaged: "#f59e0b",
+  survived: "#2b8cbe",
+  uninspected: "#bdb6ae",
+  reached: "#a8a29e",
+  // Agreement view
+  hit: "#b42318",
+  falseAlarm: "#7c3aed",
+  missed: "#f59e0b",
+  calm: "#9ecae1",
+} as const;
+
+export const MULTI_COLORS: Record<string, string> = {
+  V4_ensemble: "#6a4ce2",
+  V4_hgb: "#6a4ce2",
+  V4_logistic: "#6a4ce2",
+  R3_palisades: "#00b894",
+  distance: "#f2a600",
+};
+
+export const MULTI_SHORT: Record<string, string> = {
+  V4_ensemble: "New model",
+  V4_hgb: "New model",
+  V4_logistic: "New model",
+  R3_palisades: "Earlier model",
+  distance: "Distance only",
+};
+
+export const MULTI_DETAIL: Record<string, string> = {
+  V4_ensemble: "Trained on the other fires: buildings, live fire detections and wind",
+  V4_hgb: "Trained on the other fires: buildings, live fire detections and wind",
+  V4_logistic: "Trained on the other fires: buildings, live fire detections and wind",
+  R3_palisades: "The first model, trained on the Palisades fire only",
+  distance: "Closest to the detected fire first",
+};

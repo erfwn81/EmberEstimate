@@ -1,11 +1,13 @@
 import type { FireMeta } from "../types";
 import { Segmented } from "./Controls";
+import { FirePicker } from "./FirePicker";
 import { FlameIcon } from "./Icons";
 
-export type Tab = "replay" | "results" | "about";
+export type Tab = "replay" | "compare" | "results" | "about";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "replay", label: "Replay" },
+  { value: "compare", label: "Compare" },
   { value: "results", label: "Results" },
   { value: "about", label: "About" },
 ];
@@ -20,12 +22,6 @@ interface Props {
 }
 
 export function TopBar({ tab, onTab, fires, fire, onFire, demo }: Props) {
-  const fireOptions = fires.map((f) => ({
-    value: f.key,
-    label: f.name,
-    disabled: !f.available,
-    title: f.available ? `${f.name} fire` : `${f.name} is not built on this computer yet`,
-  }));
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-stone-200 bg-white px-4 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -48,10 +44,8 @@ export function TopBar({ tab, onTab, fires, fire, onFire, demo }: Props) {
       </nav>
 
       <div className="flex min-w-0 flex-1 justify-end">
-        {tab === "replay" && fires.length > 0 && (
-          <div className="hidden sm:block">
-            <Segmented value={fire} options={fireOptions} onChange={onFire} label="Fire" size="sm" />
-          </div>
+        {(tab === "replay" || tab === "compare") && fires.length > 0 && (
+          <FirePicker fires={fires} fire={fire} onFire={onFire} className="w-[150px] sm:w-[190px]" />
         )}
       </div>
     </header>
