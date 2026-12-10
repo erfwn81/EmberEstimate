@@ -306,3 +306,27 @@ time and origin. No Camp feature, detection, weather field or building table exi
   test is supported, `V7_ensemble` becomes the default "new model" and `V4_ensemble` is offered
   as last round's model; otherwise `V4_ensemble` stays the default and `V7_ensemble` is offered
   beside it. The rule that Palisades opens on the model trained on Palisades (D045) stays.
+
+## Revision 7, amendment 1 (2026-12-10, after the Camp build audit, before any Camp score)
+
+The Camp build audit, which has no outcome counts, showed that only 1,005 of the 7,304 GOES-16
+detections in the Camp box (all within 30 km of the origin) were attributed to the fire, so
+the detected fire reached only 260 of 25,328 homes in 36 hours, although Paradise burned on
+the first day. Cause: at Camp, GOES-16 views the fire at a slant and neighbouring pixels are
+3.9 km apart east to west, more than the 3.5 km link radius of the attribution, which was set
+on 2.3–2.9 km pixels. The detected fire could only grow north–south from its first pixel.
+
+- **Change.** A detection also joins the fire when its pixel shares an edge with the pixel of a
+  detection already attributed and available no later than itself (corner contact is not
+  enough). The rule was fixed on this geometry before its effect was computed, and it is
+  applied to every fire (`dataset.attribute_detections`, D047).
+- **Effect.** Camp: 7,304 of 7,304 detections attributed. Woolsey (the other 2018 GOES-16
+  fire): 6,244 instead of 6,234; the 10 added are later scans of pixels already in the fire,
+  which now join a few minutes earlier; the Hill Fire's detections stay excluded. Every other
+  fire: identical.
+- **Consequences.** Woolsey and Camp are rebuilt, and the development evaluation is rerun on
+  the rebuilt Woolsey so that the development numbers describe the models used for the test.
+  The model, weights, comparators, fires, metrics and decision rule are unchanged. Revision 4,
+  its Mountain test and the revision 3 Palisades and Eaton results are unaffected (Mountain,
+  Palisades and Eaton are identical) and are not rescored. The revision 7 pilots used the
+  earlier Woolsey build and are not rerun.

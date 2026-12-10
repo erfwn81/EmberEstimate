@@ -149,19 +149,40 @@ def lonlat_to_utm(lon, lat):
     return xs[0], ys[0]
 
 
+def pixel_edges(footprint) -> set:
+    """The four edges of a detection's pixel footprint, corners rounded to the metre.
+
+    Neighbouring pixels of one satellite grid share an edge exactly, because their corners are
+    projected from the same grid points. Empty for detections without a four-corner footprint.
+    """
+    if not isinstance(footprint, (list, tuple)) or len(footprint) != 4:
+        return set()
+    corners = [(round(float(x)), round(float(y))) for x, y in footprint]
+    return {tuple(sorted((corners[k], corners[(k + 1) % 4]))) for k in range(4)}
+
+
 def attribute_detections(detections: pd.DataFrame, fire: str, ignition=None,
                          seed_lonlat=None) -> pd.DataFrame:
-    """Causal clustering: a detection joins the fire if it is near the seed or near a
-    detection of that fire that was available no later than itself."""
+    """Causal clustering: a detection joins the fire if it is near the seed, or near a
+    detection of that fire that was available no later than itself, or its pixel shares an
+    edge with the pixel of such a detection.
+
+    The edge rule (D047) links neighbouring GOES pixels wherever the satellite views the fire
+    at a slant: GOES-16 pixels at the 2018 Northern California fires are 3.9 km apart, more
+    than LINK_RADIUS_M, which was set on 2.3-2.9 km pixels.
+    """
     ignition = FIRES[fire]["ignition"] if ignition is None else ignition
     seed = np.array(lonlat_to_utm(*(SEEDS_LONLAT[fire] if seed_lonlat is None
                                     else seed_lonlat)))
     frame = detections[detections["observed"] >= ignition - timedelta(minutes=30)]
     frame = frame.sort_values("available")
     members: list[np.ndarray] = []
+    member_edges: set = set()
     keep = []
     for _available, batch in frame.groupby("available", sort=True):
         points = batch[["x", "y"]].to_numpy()
+        edges = [pixel_edges(f) for f in batch["footprint"]] if "footprint" in batch \
+            else [set()] * len(batch)
         accepted = np.zeros(len(batch), bool)
         changed = True
         while changed:
@@ -173,10 +194,11 @@ def attribute_detections(detections: pd.DataFrame, fire: str, ignition=None,
                              and np.hypot(*(points[i] - seed)) <= SEED_RADIUS_M)
                 near_fire = len(known) and np.min(np.hypot(*(known - points[i]).T)) \
                     <= LINK_RADIUS_M
-                if near_seed or near_fire:
+                if near_seed or near_fire or edges[i] & member_edges:
                     accepted[i] = True
                     changed = True
                     known = np.vstack([known, points[i]])
+                    member_edges |= edges[i]
         if accepted.any():
             members.append(points[accepted])
             keep.extend(batch.index[accepted])

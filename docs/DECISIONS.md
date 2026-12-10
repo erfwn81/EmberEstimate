@@ -634,3 +634,28 @@ record and from a region absent from the development set; the main branch has no
 754 affected, minor or major) and the WFIGS discovery time (14:29 UTC) and origin. Expected
 download about 0.5 GB (GOES files shared with Woolsey are hard-linked), keeping the ledger
 under the 9.5 GB script budget.
+
+## D047: Attribute detections by shared pixel edges too (revision 7, amendment 1)
+
+The Camp build audit (detections and reached counts only, no outcomes) showed 1,005 of 7,304
+GOES-16 detections attributed and only 260 of 25,328 homes reached in 36 hours. Every
+detection in the box was within 30 km of the origin, so the fire was there; the causal
+clustering was not following it. At Camp, GOES-16 pixel centres are 3.9 km apart east to west
+and 3.1 km north to south. The link radius (3.5 km) was set on the Los Angeles fires, where the
+steps are 2.3–2.9 km (Woolsey, also GOES-16 in 2018, is borderline at 3.5 km). The chain could
+only grow north–south, while the fire ran west to Paradise.
+
+Decision: keep the radius rules and add one link, fixed on geometry before its effect was
+computed: a detection joins when its pixel shares an edge with an attributed pixel available
+no later than itself. Corner contact does not count, so no diagonal or long-range links are
+added. Neighbouring pixels share their corners exactly (same grid points, same projection), so
+the test is exact matching of corners rounded to the metre.
+
+Effect, all fires: Camp 7,304 of 7,304; Woolsey 6,244 instead of 6,234 (the 10 added are later
+scans of pixels already in Woolsey, now joined a few minutes earlier through a neighbour; the
+318 detections still excluded lie a median 3.4 km from the Hill Fire's origin); Tick, Valley,
+Bobcat, Fairview, Borel, Bridge, Airport, Mountain, Palisades and Eaton identical. Woolsey and
+Camp rebuilt; the revision 7 development evaluation rerun (D048). Revision 4 (including its
+Mountain test), revision 3 and the revision 7 pilots are not rerun: their fires other than
+Woolsey are unchanged and Woolsey's change is 10 early scans. Recorded as protocol revision 7,
+amendment 1, before any Camp score.

@@ -86,6 +86,30 @@ def test_attribution_is_causal():
     assert sorted(kept.index) == [0, 2, 3]
 
 
+def test_attribution_links_neighbouring_pixels_wider_than_the_link_radius():
+    """GOES pixels 3.9 km apart (2018 GOES-16 over Northern California) still chain."""
+    ignition = FIRES["palisades"]["ignition"]
+    sx, sy = dataset.lonlat_to_utm(*dataset.SEEDS_LONLAT["palisades"])
+    width, height = 3900.0, 3100.0
+
+    def pixel(col, row, when):
+        x0, y0 = sx + col * width, sy + row * height
+        square = [(x0, y0), (x0 + width, y0), (x0 + width, y0 + height), (x0, y0 + height)]
+        return {**_detection(x0 + width / 2, y0 + height / 2, when), "footprint": square}
+
+    t = [ignition + timedelta(hours=h) for h in (1, 2, 3)]
+    frame = pd.DataFrame([
+        pixel(0, 0, t[0]),    # seed pixel
+        pixel(-1, 0, t[1]),   # west neighbour: shares an edge, 3.9 km away
+        pixel(-2, 0, t[2]),   # next one west: shares an edge with the previous pixel
+        pixel(-3, 1, t[2]),   # diagonal to it only: corner contact is not a link (5 km)
+        pixel(2, 0, t[1]),    # two pixels east, no shared edge: another fire
+    ])
+    assert dataset.LINK_RADIUS_M < width
+    kept = dataset.attribute_detections(frame, "palisades")
+    assert sorted(kept.index) == [0, 1, 2]
+
+
 def test_known_fire_reads_only_available_detections():
     t0 = datetime(2025, 1, 7, 20, tzinfo=UTC)
     frame = pd.DataFrame([_detection(0, 0, t0), _detection(5000, 0, t0 + timedelta(hours=2))])
