@@ -1,11 +1,13 @@
 # Phase 4 — active-fire building-risk forecasting: results
 
-Date: 2026-11-30. Branch `codex/active-fire-forecasting-app`. Protocol: revision 3 plus
-amendment 1 (docs/PREREGISTERED_EVALUATION_PROTOCOL.md), committed before any Phase 4 model
-was fitted (`29738d6`) and before any Eaton score (`d5ac273`). Palisades is development; Eaton
-was scored once (`scripts/active_fire/eaton_test.py`, lock file in `reports/active_fire/`).
-Raw outputs are local: `reports/active_fire/*.json` (git-ignored by the repository rule) and
-`data/active_fire/` (data, predictions, models).
+Date: 2026-11-30, with revision 4 added on 2026-12-09 ([below](#revision-4--new-data-and-a-tuned-model-2026-12-09)).
+Protocol: revision 3 plus amendment 1 (docs/PREREGISTERED_EVALUATION_PROTOCOL.md), committed
+before any Phase 4 model was fitted (`29738d6`) and before any Eaton score (`d5ac273`);
+revision 4 was committed (`1e1720c`) before any of its features or models existed. Palisades is
+development; Eaton was scored once (`scripts/active_fire/eaton_test.py`, lock file in
+`reports/active_fire/`), so every later Eaton number is exploratory. Raw outputs are local:
+`reports/active_fire/*.json` (git-ignored by the repository rule) and `data/active_fire/`
+(data, predictions, models).
 
 ## Answer in one paragraph
 
@@ -120,6 +122,126 @@ scores 0.74 at 0–3 h and 0.70 at 3–12 h. On inspected buildings, every model
 calibration slope is 0.2–0.4 for inspected buildings, and the static models' slope is
 negative regionally. Use rankings, not probabilities.
 
+## Revision 4 — new data and a tuned model (2026-12-09)
+
+Registered in docs/PREREGISTERED_EVALUATION_PROTOCOL.md (revision 4, commit `1e1720c`) before
+any of its features were computed or models fitted. Every input was re-downloaded on a fresh
+machine, and the revision-3 models were refitted on the same rebuild, so both arms see
+identical data. Outputs: `reports/active_fire/r4_dins.json`, `r4_regional.json` and
+`r4_*_secondary.json` (local). The tables are printed by `scripts/active_fire/r4_tables.py`
+straight from those files.
+
+**What was added.**
+
+| Family | Features | Source |
+|---|---|---|
+| F1 vegetation | Mean NDVI and share of pixels with NDVI > 0.3, in a 0–30 m disc and a 30–100 m ring | USDA NAIP 2024, four bands read at 2.5 m (flown May 2024, before both fires) |
+| F2 neighbourhood fire | Homes within 100 m already inside the known fire area, share within 300 m, distance to the nearest reached home, homes within 500 m newly reached in the last 2 h | Reached flags of the regional building set (detections available at *t* only) |
+| F3 fire geometry | Number of detections, detection points within 3 km upwind (±45°), along-wind and cross-wind offset from the nearest detection | GOES-18 and VIIRS available at *t*; HRRR wind at the home |
+| L learner | LightGBM tuned inside each outer fold: inner GroupKFold(3) over blocks, 25 Optuna TPE trials (seed 0) | — |
+
+**Answer.**
+
+- **Primary (Palisades, inspected homes, out-of-fold): not supported, by a small margin.**
+  The tuned model ranked homes better than the revision-3 boosted model (mean AUC 0.665 vs
+  0.629), but the 95% interval of the difference, −0.002 to +0.072, still includes zero. In 97%
+  of block resamples the new model came out ahead. By the registered rule, this is a null.
+- **Registered secondaries (inspected homes).** Recall@10%: 0.134 vs 0.114, difference +0.020
+  (−0.015 to +0.037), not supported. Against the distance ranking the tuned model is clearly
+  better: +0.199 (+0.135 to +0.312), supported (`r4_dins_secondary.json`, same resamples).
+- **Where the gain comes from (descriptive).** With the revision-3 learner, the new features add
+  only +0.007 (−0.016 to +0.027). Removing F1 or F2 changes that model by at most 0.001;
+  removing F3 *raises* it by 0.009. Most of the improvement therefore appears to come from the
+  tuned learner (28–62 leaves per tree against at most 16 for the depth-4 revision-3 model, row
+  and column subsampling, stronger L2) rather than from the new data. The protocol has no tuned
+  model without the new features, so this split is indicative only.
+- **Lead time.** The tuned model is ahead in every lead-time bin on Palisades (pooled AUC
+  0.756 vs 0.723 at 0–3 h, 0.681 vs 0.646 at 3–12 h, 0.630 vs 0.588 beyond 12 h).
+- **Eaton second look (exploratory; Eaton was already used once).** Tuned on all of
+  Palisades and scored on Eaton, the gain mostly disappears: 0.594 vs 0.583, difference +0.010
+  (−0.024 to +0.043), and +0.029 (−0.075 to +0.088) against distance. Every model stays between
+  0.56 and 0.60 on Eaton's inspected homes.
+- **Reverse transfer (exploratory).** Trained on Eaton and scored on Palisades, every model
+  ranks inspected homes *below* chance (0.43–0.47). Within one fire the same tuner reaches an
+  inner cross-validated AUC of about 0.71 (Palisades) and 0.73 (Eaton), so what the models
+  learn is specific to the fire they were trained on.
+- **All homes in the area (registered secondary).** With every residential building counted
+  (uninspected footprints as not destroyed), the tuned model is ahead on Palisades: 0.947 vs
+  0.938, difference +0.008 (+0.004 to +0.014), and it catches more of the destroyed homes in
+  its top 10% (0.506 vs 0.477, +0.029, +0.012 to +0.058). Both are supported, but the gain is
+  small: this population mostly asks which part of the region burns, which the revision-3
+  model already answered well. Against the distance ranking it is far ahead: +0.325 (+0.217
+  to +0.459), and +0.368 (+0.208 to +0.633) in Recall@10%, both supported
+  (`r4_regional_secondary.json`).
+- **Eaton second look, all homes (exploratory).** Here the tuned model is *worse* than the
+  revision-3 model: 0.660 vs 0.710, difference −0.050 (−0.132 to −0.010). The revision-3
+  learner given the new features is level (+0.003, −0.012 to +0.017) and catches more of the
+  destroyed homes in its top 10% (+0.035, +0.007 to +0.054). The tuned learner's extra
+  flexibility fits patterns of Palisades that do not carry over to Eaton. Against distance it
+  is level: +0.002 (−0.074 to +0.061). <!-- REVERSE_REGIONAL -->
+
+<!-- R4_TABLES -->
+
+**Rebuild notes.**
+
+- The rebuild reproduces the revision-3 counts exactly: 41,536 inspected and 205,720 regional
+  Palisades rows (8,300 and 19,524 homes, 17 eligible hours); 55,264 and 421,042 Eaton rows
+  (10,256 and 34,009 homes, 10 eligible hours).
+- The Microsoft footprint fallback was not reachable, so about 12% of DINS records have no
+  footprint area (registered beforehand): the boosted models route the missing value
+  natively, the logistic models use the median. Refitted on the rebuild, every
+  revision-3 Palisades AUC matches the published table within 0.001 except the boosted
+  static model on inspected homes (0.635 vs 0.629). On Eaton the refitted revision-3 models
+  give 0.583 (boosted SD) and 0.589 (boosted static) against the registered 0.575 and 0.578;
+  the registered test numbers stand.
+- Stage 1 (the Farajpoor replication) was not re-run; no later stage depends on it.
+- LightGBM runs with `deterministic=True` and `force_col_wise=True`. After a machine restart,
+  a re-run fold reproduced its tuned settings and inner score exactly.
+
+## Revision 5 — the Park Fire as a clean third test (2026-12-10)
+
+Registered in docs/PREREGISTERED_EVALUATION_PROTOCOL.md (revision 5, 2026-12-09; amendment 1
+`32e88b2`, amendment 2 `8225547`) before any Park input was processed and before any Park
+outcome was computed. Models were fitted on the at-risk rows of Palisades and Eaton only
+(issue key = fire and hour), frozen under `outputs/active_fire/models_r5/` with SHA-256
+checksums, and `scripts/active_fire/park_test.py score` scored Park once; it refuses to run
+again. Report: `reports/active_fire/park_test.json` (local).
+
+**The fire and its data.** Park Fire (`2024-CABTU-013761`, Butte and Tehama counties),
+discovered 2024-07-24 21:52:43 UTC. 37 hourly issues from 22:00 on 24 July to 10:00 on
+26 July UTC (3 PM on 24 July to 3 AM on 26 July, Pacific time).
+
+| Item | Park |
+|---|---|
+| DINS records / residential | 2,102 / 1,097 (1,095 in the dataset) |
+| Inspected population | 1,095 homes, 40,515 home-hour rows |
+| Regional population | 5,378 homes (4,283 uninspected footprints added), 198,986 rows |
+| Detections attributed | GOES-18 15,405; VIIRS NOAA-21 4,010; NOAA-20 3,308 |
+| First detection | GOES-18, observed 21:57:36, available 21:59:11 UTC |
+| Median latency | GOES 1.6 min, VIIRS 44 min |
+| Homes never inside the detected area | 305 of 1,095 |
+| NAIP 2024 tiles used | 118 of 121 catalogue items, flown 3–20 July 2024; 541 1-km tiles read |
+
+**Deviations, all registered before any outcome was read.**
+
+- *Footprints traced after the fire (amendment 1).* About half of the USA Structures
+  footprints in the area were traced from imagery dated 8 August to 27 September 2024, after
+  ignition, and they sit among the pre-fire ones. Only footprints with an imagery date before
+  ignition are used: 5,348 kept in the labelled area (5,904 kept, 5,023 dropped in the regional
+  area). As a result 782 of the 1,097 residential DINS homes (71%) have no pre-fire footprint
+  and no footprint area; the boosted models route the missing value natively. A footprint-free
+  secondary (no footprint area, building distances or counts, no F2 neighbour features) was
+  registered for this reason.
+- *No Microsoft fallback.* The Microsoft footprint host was not reachable from this machine;
+  no other source was tried.
+- *Three NAIP tiles flown after ignition (amendment 2).* Tiles flown 26 August 2024 lie under
+  102 regional homes. They are excluded from the mosaic (`OBJECTID NOT IN (9342, 9344, 9376)`),
+  and vegetation is computed tile by tile from each tile's 3×3 neighbourhood. 38 homes have no
+  pre-fire pixel in a vegetation ring and keep a missing value.
+- *Coordinates* stay in UTM zone 11 (registered: scale error below 0.2% at 121.8° W).
+
+<!-- PARK_RESULTS -->
+
 ## Why the static models reverse
 
 These diagnostics were computed after the test; they do not change it. Pooled univariate AUCs
@@ -191,9 +313,36 @@ PYTHONPATH=src .venv/bin/python scripts/active_fire/stage3_dynamic.py --populati
 PYTHONPATH=src .venv/bin/python scripts/active_fire/stage3_dynamic.py --population regional
 ```
 
-`scripts/active_fire/eaton_test.py` refuses to run again once its report exists. To view the
-local-only forecast replay:
+`scripts/active_fire/eaton_test.py` refuses to run again once its report exists.
+
+Revision 4 (features, then models; the tables are printed from the reports):
 
 ```bash
-EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --server.address 127.0.0.1
+PYTHONPATH=src .venv/bin/python scripts/active_fire/build_r4_features.py
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/stage_r4.py --population dins
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/stage_r4.py --population regional
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/r4_secondary.py --population dins
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/r4_secondary.py --population regional
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/r4_tables.py
+```
+
+To view everything in the local-only app (replay, results, data, about):
+
+```bash
+.venv/bin/python scripts/run_app.py
 ```
