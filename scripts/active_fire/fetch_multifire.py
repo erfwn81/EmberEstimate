@@ -1,11 +1,12 @@
-"""Fetch the public, account-free inputs of every registry fire (protocol revision 4).
+"""Fetch the public, account-free inputs of every registry fire (protocol revisions 4 and 7).
 
 Writes data/active_fire/multi/<fire>/raw/ (git-ignored). Steps, in order, each idempotent:
   dins        CAL FIRE DINS statewide share, this incident only, 3 fields (no addresses)
   footprints  USA Structures in the DINS extent + 600 m (same query as Palisades/Eaton)
   terrain     USGS 3DEP 1/3 arc-second DEM, resampled to 10 m UTM 11N
   landfire    FBFM40 from the last LANDFIRE release before the fire
-  goes        GOES-16/17/18 FDC CONUS, discovery - 1 h to discovery + 40 h
+  goes        GOES-16/17/18 FDC CONUS, discovery - 1 h to discovery + 40 h (files another
+              fire already holds are hard-linked, not downloaded again)
   viirs       VIIRS I-band active fires (2024+ fires only; the archive starts 2024-02)
   hrrr        HRRR 10 m wind and gust, even-hour runs, leads 3/5/7 h, cropped on arrival
 
@@ -211,6 +212,18 @@ def fetch_goes(fire: str):
     start, end = info.discovered - GOES_BEFORE, info.discovered + GOES_AFTER
     keys = sources.goes_keys(start, end, bucket=bucket)
     out = inputs(fire)["goes"]
+    out.mkdir(parents=True, exist_ok=True)
+    # FDC CONUS files cover all of California: a file another fire already holds (Camp and
+    # Woolsey share 8-10 November 2018) is hard-linked instead of downloaded again.
+    held = {p.name: p for other in REGISTRY if other != fire
+            for p in (inputs(other)["goes"].glob("*.nc") if inputs(other)["goes"].exists()
+                      else [])}
+    linked = 0
+    for item in keys:
+        name = item["key"].rsplit("/", 1)[1]
+        if name in held and not (out / name).exists():
+            (out / name).hardlink_to(held[name])
+            linked += 1
 
     def one(item):
         name = item["key"].rsplit("/", 1)[1]
@@ -219,7 +232,7 @@ def fetch_goes(fire: str):
     with ThreadPoolExecutor(8) as pool:
         fetched = sum(pool.map(one, keys))
     charge(fire, "goes", fetched)
-    manifest(fire, "goes", {"bucket": bucket, "files": len(keys),
+    manifest(fire, "goes", {"bucket": bucket, "files": len(keys), "files_linked": linked,
                             "bytes_listed": sum(k["size"] for k in keys),
                             "bytes_fetched_now": fetched, "window_utc": [start, end]})
 

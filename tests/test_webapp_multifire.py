@@ -93,8 +93,9 @@ def client(multi_root, monkeypatch):
 def test_meta_lists_registry_fires_grouped(client):
     meta = client.get("/api/meta").json()
     fires = {f["key"]: f for f in meta["fires"]}
-    # Only fires with forecasts are listed, plus the test fire (locked until scored once).
-    assert set(fires) == {FIRE, "mountain"}
+    # Only fires with forecasts are listed, plus the test fires (locked until scored once).
+    assert set(fires) == {FIRE, "mountain", "camp"}
+    assert fires["camp"]["group"] == "test" and not fires["camp"]["available"]
     assert not set(fires) & set(EXCLUDED)
     assert fires[FIRE]["available"] and fires[FIRE]["group"] == "earlier"
     assert fires["mountain"]["group"] == "test" and not fires["mountain"]["available"]

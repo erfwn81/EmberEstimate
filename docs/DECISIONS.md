@@ -595,3 +595,42 @@ Palisades page says so in a note and the other two rankings are one click away. 
 depends on how each model was trained, not on its score on the fire shown. The registered
 results are unchanged; the scorecard numbers are exploratory and reported as such in
 ACTIVE_FIRE_RESULTS.md.
+
+## D046: Revision 7 model chosen by four pilots on the development fires; Camp is the test fire
+
+Exploratory, before revision 7 was registered and before any Camp input was downloaded.
+Leave-one-fire-out over 11 development fires (revision 4's fires with at-risk rows plus
+Mountain), mean ROC-AUC over fires in the regional population; "large fires" = Woolsey,
+Airport, Mountain, Palisades, Eaton (`scripts/active_fire/v7_pilot.py`; scores in
+`data/active_fire/multi/v7_pilot/`, summaries in `reports/active_fire/v7_pilot_summary_*.json`).
+
+- Pilot 1 (four target fires): class balance inside each fire with fire totals √(destroyed
+  homes) lowered boosted trees from 0.819 to 0.795; equal fire totals gave 0.814.
+- Pilot 2 (all fires, 11 variants): revision 4's ensemble refitted with Mountain in training
+  0.837 (large fires 0.840). Class-balanced, equal fire weights for both members 0.845, but
+  the gain is Woolsey alone (0.779 → 0.870; the other ten fires average 0.843 for both).
+  Stronger regularisation (0.820), more monotone constraints (0.829) or no issue-level
+  features (0.820) did not beat the boosted trees' 0.826; within-issue rank features gave 0.831.
+- Pilot 3 (balanced weights with other feature sets): logistic on `V4` + boosted trees on
+  `V4` plus rank features, probabilities averaged: **0.856** (large fires 0.862), better than
+  revision 4's ensemble on 8 of 11 fires (worse on Eaton and Fairview by 0.006 each), 0.855
+  vs 0.843 without Woolsey; destruction-weighted AUC 0.831 vs 0.808, first 12 hours 0.836 vs
+  0.803, arrival scorecard recall 78.6% vs 76.7%. Both members with ranks: 0.854 (Palisades
+  0.762); boosted trees alone 0.851.
+- Pilot 4 (issue-stratified conditional logistic on within-issue pairs): linear 0.824, with
+  ranks 0.829, additive splines 0.800; no gain over the balanced logistic (0.822, 0.827);
+  inspected population 0.555, 0.564 and 0.501.
+- Inspected population: revision 4's ensemble 0.510, distance 0.567, the chosen model 0.578
+  (both members with ranks 0.587). No variant clearly beats distance there.
+
+Decision: the pilot 3 winner is fixed as `V7_ensemble` (highest mean over all fires and over
+the large fires among about 35 variants and averages). Because it was picked on these fires,
+its development lead over revision 4 is optimistic; the registered test decides.
+
+Test fire: Camp (2018, Butte County), the most destructive California fire with a GOES-16
+record and from a region absent from the development set; the main branch has not used it
+(its revision 5 test is the Park Fire). Seen before registration: DINS incident `CABTU
+016737` with damage-class counts over all structure types (18,804 destroyed, 4,066 no damage,
+754 affected, minor or major) and the WFIGS discovery time (14:29 UTC) and origin. Expected
+download about 0.5 GB (GOES files shared with Woolsey are hard-linked), keeping the ledger
+under the 9.5 GB script budget.

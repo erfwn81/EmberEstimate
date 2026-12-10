@@ -2,6 +2,23 @@
 
 Updated: 2026-12-10 (America/Los_Angeles).
 
+## Active-fire forecasting — revision 7 in progress (2026-12-10)
+
+Registered (protocol revision 7, D046) after four pilots on the 11 development fires: a
+class-balanced, equal-fire-weight average of a logistic model and boosted trees with
+within-issue rank features (`V7_ensemble`), leave-one-fire-out 0.856 against 0.837 for
+revision 4's model refitted the same way (not blind: chosen on those fires). Test fire: Camp
+(2018, Butte County), scored once against revision 4's model.
+
+Checkpoint (resume from the first unchecked step):
+- [x] pilots, registration, Camp added to the registry (role "test")
+- [ ] development run: `scripts/active_fire/v7_models.py --population regional`, then
+      `--population inspected`
+- [ ] Camp inputs: `scripts/active_fire/fetch_multifire.py --fires camp`; build:
+      `scripts/active_fire/build_multifire.py --fires camp`
+- [ ] the single test: `scripts/active_fire/camp_test.py`
+- [ ] web app (Camp, both models), results docs, tests
+
 ## Active-fire forecasting — revision 4 complete (2026-12-10)
 
 Protocol revision 4 added fires from the same public sources. Of the 20 registry fires, 7 fail

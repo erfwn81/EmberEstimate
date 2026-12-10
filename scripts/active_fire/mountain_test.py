@@ -21,14 +21,13 @@ import numpy as np
 import pandas as pd
 
 from emberestimate.active_fire import pooled
-from emberestimate.active_fire.fires import REGISTRY, TEST, fire_dir
+from emberestimate.active_fire.fires import REGISTRY, fire_dir
 
 REPORT = Path("reports/active_fire/mountain_test.json")
 STARTED = REPORT.with_suffix(".started")
 DEVELOPMENT_REPORT = Path("reports/active_fire/multifire_development_regional.json")
 REPS = 1000
-assert len(TEST) == 1, TEST
-FIRE = TEST[0]  # "mountain"
+FIRE = "mountain"  # the revision 4 test fire (Camp, role "test" too, is revision 7)
 
 
 def probability_metrics(frame: pd.DataFrame, column: str) -> dict:

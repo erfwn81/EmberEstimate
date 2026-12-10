@@ -29,7 +29,7 @@ def _fetch_script():
 
 
 def test_registry_roles():
-    assert fires.TEST == ["mountain"]
+    assert fires.TEST == ["mountain", "camp"]
     assert {"palisades", "eaton", "woolsey"} <= set(fires.DEVELOPMENT)
     assert set(fires.EXCLUDED) == {"saddleridge", "lake", "bond", "border32", "highland",
                                    "nixon", "franklin"}
@@ -47,10 +47,15 @@ def test_registry_sources_follow_the_date():
     assert REGISTRY["highland"].landfire == "LF2023"
     assert REGISTRY["borel"].landfire == "LF2024"
     assert REGISTRY["palisades"].shared_inputs and not REGISTRY["mountain"].shared_inputs
+    assert REGISTRY["camp"].goes == 16 and REGISTRY["camp"].landfire == "LF2016"
+    assert not REGISTRY["camp"].viirs
     for fire in REGISTRY.values():
         assert fire.discovered.tzinfo is not None
         lon, lat = fire.origin
-        assert -120 < lon < -116 and 32 < lat < 36  # Southern California and Kern
+        if fire.key == "camp":  # revision 7 test fire, Northern California
+            assert -122 < lon < -121 and 39 < lat < 40
+        else:
+            assert -120 < lon < -116 and 32 < lat < 36  # Southern California and Kern
 
 
 def test_hrrr_schedule_covers_the_first_issue_with_even_runs():

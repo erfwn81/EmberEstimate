@@ -1,4 +1,4 @@
-"""Registry of the California fires used by the multi-fire study (protocol revision 4).
+"""Registry of the California fires used by the multi-fire study (protocol revisions 4 and 7).
 
 Selection rule (fixed before any feature was built, see docs/DECISIONS.md D037):
 * Southern California counties plus Kern; discovered on or after 2018-11-01, the first date
@@ -14,6 +14,12 @@ Selection rule (fixed before any feature was built, see docs/DECISIONS.md D037):
 
 Discovery time and origin come from the WFIGS Incident Locations service (field
 FireDiscoveryDateTime and the incident point geometry), retrieved 2026-12-10.
+
+Revision 7 adds one held-out test fire outside that region, Camp (Butte County,
+2018-11-08), chosen before any of its inputs were downloaded (docs/DECISIONS.md D046).
+Its role is "test", like Mountain, whose revision 4 test is complete; revision 7 uses
+Mountain as development data (``v7.DEVELOPMENT``), while ``DEVELOPMENT`` below keeps the
+revision 4 list so that revision 4 stays reproducible.
 """
 
 from dataclasses import dataclass
@@ -120,6 +126,11 @@ REGISTRY: dict[str, Fire] = {f.key: f for f in [
     # eaton_test.json), so revision 4 treats it as development data.
     Fire("eaton", "Eaton", "CALAC 009087", "2025-CALAC-009087", _t("2025-01-08T02:18:47"),
          (-118.10545, 34.19163), "Los Angeles"),
+    # Revision 7 held-out test fire (Northern California): built, never inspected, scored once.
+    # Outside UTM zone 11, which the pipeline uses throughout (0.15% scale, ~3 degrees grid
+    # convergence at Paradise; winds are rotated to true north before use).
+    Fire("camp", "Camp", "CABTU 016737", "2018-CABTU-016737", _t("2018-11-08T14:29:00"),
+         (-121.44001, 39.82001), "Butte", role="test"),
 ]}
 
 DEVELOPMENT = [k for k, f in REGISTRY.items() if f.role == "development"]

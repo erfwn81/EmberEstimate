@@ -245,3 +245,64 @@ not rescored or changed; this revision adds fires and features. Decisions D037�
   population, 95% interval from 1,000 block resamples; supported if the interval is above 0.
   Secondary: final minus `R3_palisades`; the inspected population; Recall@10%; Brier and
   calibration slope. Every number is reported, including a null or negative result.
+
+# Revision 7 — class-balanced pooled training, tested on a Northern California fire (registered 2026-12-10)
+
+**Numbering.** The main branch carries a separate revision 4 and a revision 5 (Park Fire).
+This branch's revision 4 (Mountain test) is to be renumbered 6 when the two lines are
+reconciled, so this round is revision 7 on both. Revision 4 and its Mountain test are complete
+and are not rescored or changed.
+
+Registered after four exploratory pilots on the development fires (D046) and **before** any
+Camp Fire input was downloaded. What was seen of Camp beforehand: its DINS incident number and
+damage-class counts for all structure types (the eligibility check), and its WFIGS discovery
+time and origin. No Camp feature, detection, weather field or building table exists yet.
+
+- **Question.** At an issue time *t*, does the revision 7 model rank the residential buildings
+  not yet reached by the fire better than the revision 4 final model on a new fire from a
+  region the models have never seen?
+- **Fires.** Development: the revision 4 development fires with at-risk rows (Woolsey, Tick,
+  Valley, Bobcat, Fairview, Borel, Bridge, Airport, Palisades, Eaton) plus Mountain, whose
+  revision 4 test is complete: 11 fires. **Test fire: Camp (Butte County, discovered
+  2018-11-08 14:29 UTC, DINS `CABTU 016737`)**, chosen because it is the most destructive
+  California fire with a GOES-16 fire-detection record and it lies in a region absent from the
+  development set (Sierra Nevada foothills, conifer fuels, Northern California). It is built
+  with the same pipeline (GOES-16 FDC, HRRR, LANDFIRE LF2016, USGS 3DEP, USA Structures, DINS),
+  never inspected, and scored **once** with a lock. GOES files already downloaded for Woolsey
+  (same days) are hard-linked rather than fetched again. Known limitation: the pipeline works
+  in UTM zone 11 and Camp lies in zone 10 (0.15% scale error, about 3° grid convergence;
+  winds are rotated to true north before use).
+- **Populations, labels, information rule.** As revision 4 (regional primary, inspected
+  secondary).
+- **Revision 7 model (fixed, no selection step).** `V7_ensemble` = mean of the probabilities of
+  `V7_logistic` (revision 4 logistic on the `V4` features) and `V7_hgb` (revision 4 boosted
+  trees on `V4` plus within-issue percentile ranks of 11 features: log distance to the known
+  and the recent fire, log ember exposure, reached share, wind push, downwind distance, gust,
+  log FRP nearby, approach speed, 100 m building count, wildland distance; monotone as revision 4
+  plus increasing in the ranks of distance (closer = higher rank), recent distance, ember
+  exposure and reached share). Training weights: inside each fire, destroyed and not-destroyed
+  rows carry equal weight; every fire carries the same total weight. Every destroyed row of a
+  fire is used (at most 50,000) and not-destroyed rows fill the sample to at most 100,000 per
+  fire (seed 0). Code: `src/emberestimate/active_fire/v7.py` (`MEMBERS`, `SCHEME`, `FINAL`).
+- **Comparators.** `V4_ensemble` (revision 4 final model and weights) refitted on the same 11
+  fires; `R3_palisades`; `distance`.
+- **Development evaluation (not blind).** Leave-one-fire-out over the 11 development fires, as
+  revision 4, both populations, 500 fire-stratified block resamples
+  (`scripts/active_fire/v7_models.py`). The pilots that chose the model used these same fires,
+  so these numbers are optimistic; only the Camp test is an unbiased estimate.
+- **Primary test (Camp, once).** Both models refitted on all 11 development fires. Mean
+  ROC-AUC over Camp's eligible issue times (≥ 10 destroyed and ≥ 10 not destroyed at risk),
+  `V7_ensemble` minus `V4_ensemble`, regional population, 95% interval from 1,000 resamples of
+  937.5 m blocks; **supported if the interval is above 0**
+  (`scripts/active_fire/camp_test.py`).
+- **Secondary.** `V7_ensemble` minus `distance` (regional); the inspected population; Recall@10%;
+  destruction-weighted AUC (per-issue AUCs weighted by the destroyed homes still ahead);
+  AUC over the first 12 issue times; the Compare page's arrival scorecard (each home judged on
+  its last forecast before the detected fire reached it, warning list = top 25%); Brier score
+  and calibration slope (the class-balanced model is not calibrated to the base rate; reported
+  as is). Every number is reported, including a null or negative result.
+- **Web app (fixed now).** Camp is added; every fire shows both models (scores from this
+  revision: leave-one-fire-out on development fires, the single test on Camp). If the primary
+  test is supported, `V7_ensemble` becomes the default "new model" and `V4_ensemble` is offered
+  as last round's model; otherwise `V4_ensemble` stays the default and `V7_ensemble` is offered
+  beside it. The rule that Palisades opens on the model trained on Palisades (D045) stays.
