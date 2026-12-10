@@ -48,7 +48,9 @@ export function AboutView() {
         </div>
         <p className="mt-4 text-[13.5px] leading-relaxed text-stone-600">
           Palisades scores come from models that never saw the neighbourhood they score (the Data page shows the
-          split). Eaton was held out as a test fire. Rules for each test were written down before it was run, and
+          split). Eaton was held out as a test fire. The July 2024 Park Fire in Northern California is a third, clean
+          test: models trained on both Los Angeles fires were frozen with checksums and scored on Park once, and the
+          app shows Park only after that score exists. Rules for each test were written down before it was run, and
           results that did not pass are reported as such on the Results page.
         </p>
 

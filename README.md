@@ -159,8 +159,11 @@ data only (GOES-18 and VIIRS fire detections, HRRR wind forecasts, building foot
 terrain, fuels and, since revision 4, NAIP 2024 vegetation). Palisades is the development
 fire (out-of-fold scores); Eaton was scored once as the held-out test under revision 3.
 Revision 4 (registered 2026-12-09) adds vegetation, neighbourhood-spread and fire-geometry
-features and a tuned LightGBM model. Pipeline, every number (including nulls) and the
-registered verdicts are in [ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
+features and a tuned LightGBM model. Revision 5 (registered 2026-12-09) adds a clean third
+fire: the July 2024 Park Fire (Butte and Tehama counties). Models are trained on both Los
+Angeles fires only, frozen with SHA-256 checksums, and scored on Park once. Pipeline, every
+number (including nulls) and the registered verdicts are in
+[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md).
 
 Run every stage, then open the web app (fetch about 1 GB on the first run; drop
 `--skip-fetch`; `--skip-r4` leaves out the slower revision-4 training):
@@ -169,7 +172,8 @@ Run every stage, then open the web app (fetch about 1 GB on the first run; drop
 .venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
 ```
 
-The Eaton test step runs only once and is skipped afterwards. App only, on existing outputs:
+The Eaton and Park test steps each run only once and are skipped afterwards (`--skip-park`
+leaves out the Park Fire). App only, on existing outputs:
 
 ```bash
 .venv/bin/python scripts/active_fire/run_all.py --app-only
@@ -184,13 +188,16 @@ The front end for the Phase 4 outputs, with four pages and no side menu:
   model, previous model or plain distance), and each home's damage appears only once the fire
   reaches it. Map or aerial background, a per-home pop-up with pre- and post-fire aerial
   photos, and a running track record of each warning list.
-- **Results**: the registered verdicts in plain language, each model's ranking score with a
-  95% interval, an hour-by-hour chart (or table), where the new model's gain comes from, and
-  the Eaton second look.
-- **Data**: the two fires, how the data are divided for training and testing (an interactive
+- **Results**: an at-a-glance chart of every fire, the registered verdicts in plain language,
+  each model's ranking score with a 95% interval, an hour-by-hour chart (or table), where the
+  new model's gain comes from, the Eaton second look and, once scored, the Park Fire test.
+- **Data**: the fires and their roles, how the data are divided for training and testing (an interactive
   map of the five block groups), damage labels, every model input with its source, the
   forecast hours, example rows and sources. Every table downloads as CSV.
 - **About**: the question, the method in steps and the data rules.
+
+Results, Data and About have a **Save as PDF** button (top right) that prints the page as one
+clean document, for handing in or presenting.
 
 FastAPI backend (`src/emberestimate/webapp`) and React + MapLibre front end (`web/`);
 loopback-only, because it shows DINS-derived outcomes.
