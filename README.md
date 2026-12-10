@@ -23,8 +23,10 @@ a fire from a region no model had seen, the lead was too small to be sure of: 0.
 not supported, so the app keeps last round's model as the default and offers the new one
 beside it. More important: in Camp's first two hours, when most of Paradise's homes were
 still ahead of the fire, both models ranked homes at chance, while distance to the fire scored
-0.76. The registered average, which weights every hour equally, hid this. Details:
-[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md) and [D046–D049](docs/DECISIONS.md).
+0.76. The registered average, which weights every hour equally, hid this. Pilots for a
+next round (reweighting, fewer inputs, wind-stretched distance) found no robust fix, so no new
+test fire was spent. Details: [ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md) and
+[D046–D050](docs/DECISIONS.md).
 
 **Phase 4, revision 4 (2026-12-10): active-fire forecasting on many fires.** A model trained on
 ten Southern California fires (2018–2025) and tested once on the held-out Mountain fire ranks

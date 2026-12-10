@@ -151,10 +151,14 @@ score 0.72, and gust 0.75.
   pooled models do not use footprint area, and the building counts include every inspected
   home. The earlier model does use footprint area, and homes added from footprints may include
   some built after the fire.
-- **Next round (not registered).** Select and test on what a warning needs: the hours when
-  homes are lost (destruction-weighted AUC, first hours). Give large urban fires more weight
-  (Camp can now join the development set). Keep static rural priors from overriding proximity
-  when the fire-based inputs carry little information.
+- **Pilots for a next round (D050, exploratory).** On the 12 development fires (Camp
+  included), none of these beat revision 7 on the destruction-weighted AUC (0.799): weighting
+  towards large fires or towards the hours when homes are lost (0.680–0.792), dropping the
+  static inputs (0.648), or blending with distance (0.779). A wind-stretched distance from the
+  fire-spread ellipse beats plain distance (0.712 against 0.694), and blended 2:1 with the
+  model it reaches 0.803, within fit-to-fit jitter. Each change helps some large fires and hurts
+  others, so no revision 8 was registered and no test fire was spent. The next gain needs new
+  information: more large urban fires in training, or better spread physics.
 
 ## Reproduce revision 7
 
@@ -166,6 +170,8 @@ PYTHONPATH=src .venv/bin/python scripts/active_fire/v7_models.py --population re
 PYTHONPATH=src .venv/bin/python scripts/active_fire/v7_models.py --population inspected
 PYTHONPATH=src .venv/bin/python scripts/active_fire/camp_test.py   # once; refuses to run again
 PYTHONPATH=src .venv/bin/python scripts/active_fire/camp_exploratory.py
+PYTHONPATH=src .venv/bin/python scripts/active_fire/v8_pilot.py          # D050, exploratory
+PYTHONPATH=src .venv/bin/python scripts/active_fire/v8_wind_distance.py  # D050, exploratory
 ```
 
 Heavy steps ran under `systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G`.

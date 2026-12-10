@@ -13,9 +13,13 @@ revision 4's model refitted the same way. **Camp test (D049): 0.828 against 0.81
 offers the new one beside it. Exploratory: in Camp's first two hours both models were at chance
 (0.50 and 0.54) against 0.76 for distance; the registered mean over hours hid it.
 
-Next round (not registered; needs a new test fire): select on the hours when homes are lost
-(destruction-weighted AUC, first hours), give large urban fires more weight with Camp in the
-development set, and keep static rural priors from overriding proximity early in a fire.
+Pilots for a next round (D050, exploratory, 12 development fires with Camp): reweighting
+towards large fires or the hours when homes are lost, dropping the static inputs, and blending
+with distance or a wind-stretched distance found no robust gain over revision 7 on the
+destruction-weighted AUC (best blend 0.803 against 0.799, within fit-to-fit jitter), so no
+revision 8 was registered and no test fire was spent. The next step needs new information:
+more large urban fires (Tubbs 2017 has GOES-16 detections; the 10 GB download rule needs the
+user's approval to go further) or better spread physics.
 Reconciliation with main (its revisions 4 and 5) is still pending the user's decision.
 
 ## Active-fire forecasting — revision 4 complete (2026-12-10)

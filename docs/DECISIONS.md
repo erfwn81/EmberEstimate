@@ -729,3 +729,42 @@ the destruction-weighted AUC or the first hours, rather than the mean over issue
 large urban fires more than an equal share of the training weight (Camp can join the
 development set); and do not let static rural priors override proximity when the fire-based
 inputs carry little information.
+
+## D050: Pilots for a next round find no robust fix; no revision 8 registered
+
+Exploratory, after the Camp test, on the 12 development fires (the 11 plus Camp, whose test
+is complete), all homes in the area, leave-one-fire-out. Selection rule fixed before the
+first pilot: the highest mean over fires of the destruction-weighted AUC, among variants whose
+plain mean AUC is within 0.01 of revision 7's.
+
+Pilot 1 (`scripts/active_fire/v8_pilot.py`, `emberestimate.active_fire.v8`): revision 7's
+ensemble with other training weights or without the static inputs.
+
+| Variant | Mean AUC | Destruction-weighted | Four big fires, weighted |
+|---|---|---|---|
+| Revision 7 (classes balanced, fires equal) | 0.847 | **0.799** | 0.664 |
+| Revision 4 (W0_V4) | 0.812 | 0.774 | 0.658 |
+| Fires weighted by √destroyed / by destroyed | 0.826 / 0.771 | 0.780 / 0.722 | 0.625 / 0.580 |
+| Hours weighted by destroyed homes ahead, fires equal | 0.846 | 0.792 | 0.630 |
+| Same, fires by √destroyed / by destroyed | 0.803 / 0.732 | 0.753 / 0.680 | 0.588 / 0.526 |
+| No static inputs (fires equal) | 0.687 | 0.648 | 0.570 |
+| Revision 7 averaged with distance | 0.828 | 0.779 | 0.645 |
+| Distance only | 0.732 | 0.694 | 0.574 |
+
+Pilot 2 (`scripts/active_fire/v8_wind_distance.py`): an unfitted wind-stretched distance
+(the fire-spread ellipse, d (1 − e cos θ)/(1 − e), e from Anderson's length-to-breadth ratio
+with wind) scores 0.712 weighted against 0.694 for plain distance (big fires 0.612 against
+0.574): better on Woolsey, Palisades and Mountain, worse on Eaton, Borel and Fairview. Averaged
+2:1 with revision 7's model it reaches 0.803 against 0.799 (big fires 0.675 against 0.664).
+
+Decision: no variant earns a new test fire. The best blend's +0.004 is below the ≈0.005 jitter
+seen between two fits of the same models (D048) and was picked after the fact; every change
+trades one large fire for another (helping Camp and Palisades hurts Woolsey and Eaton).
+Weighting towards the large fires makes even the large fires worse, and the static inputs
+carry much of the skill on most fires. With four large urban fires, each leave-one-out fold
+learns from three that disagree with each other (Woolsey's losses were far downwind, Camp's
+nearest the fire, Palisades' and Eaton's weak for every method). The next improvement needs new
+information rather than reweighting: more large urban fires (GOES-16 fire detections exist for
+the Tubbs Fire night, 9 October 2017, about 330 MB), better spread physics (spotting, fuel
+continuity through neighbourhoods) or other real-time inputs. More fires would push the
+download ledger (8.37 GB) past the 10 GB rule, which needs the user's approval.
