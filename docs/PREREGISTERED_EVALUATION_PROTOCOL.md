@@ -306,8 +306,10 @@ input or outcome statistic existed. Only footprint and label *locations and date
   The dropped footprints are counted in the manifests and are never read.
 - **Change 2: no Microsoft fallback.** The Microsoft footprint host is not reachable from the
   build environment (and its image dates are unknown, so it could not be shown to be
-  pre-fire). Park records with no pre-fire footprint get the median-imputed footprint area,
-  the same rule as for the LA records without a footprint. The shares are reported.
+  pre-fire). Park records with no pre-fire footprint have a missing footprint area, the same
+  rule as for the LA records without a footprint (clarified the same day, before any Park
+  feature existed: the gradient-boosted models route missing values natively; median
+  imputation applies only to the revision-3 logistic models). The shares are reported.
 - **Added secondary: footprint-free check.** Because the pre-fire layer may miss buildings
   that existed at ignition, the two primary models are also refitted on the same pooled LA
   rows without any footprint-derived input (`footprint_area_m2`, `nn_building_dist_m`,
@@ -320,3 +322,22 @@ input or outcome statistic existed. Only footprint and label *locations and date
   time (adaptation 3 of revision 5, now implemented for every fire).
 - **Unchanged.** The primary, the models, the metrics, the bootstrap, the single-score rule and
   the stopping rule.
+
+## Revision 5, amendment 2 (2026-12-10, before any Park F1 feature or outcome was computed)
+
+- **Finding.** The NAIP guard of amendment 1 stopped the Park feature step: three 2024 NAIP
+  quarter-quads in the Park area (`m_4012142_nw`, `m_4012142_sw`, `m_4012134_sw`) were flown on
+  2024-08-26, after the ignition; all other 2024 tiles were flown before it. Within 150 m of
+  them lie 102 Park homes of the regional population, 80 of them inspected (location counts
+  only; no outcome was read).
+- **Change.** Catalogue items flown at or after the discovery time are excluded from the NAIP
+  mosaic rule (by object id, listed in the manifest), so those pixels are no data. The F1
+  vegetation features already average over valid pixels only, so a home near an excluded
+  tile gets the mean of its pre-fire pixels, and a home with no valid pixel within a ring gets
+  a missing value (routed natively by the gradient-boosted models). The number of homes with
+  partly or wholly missing F1 rings is reported. No 2022 imagery is mixed in.
+- **Implementation detail (no effect on values).** F1 is computed one 1 km tile at a time from
+  its 3 × 3 tile neighbourhood instead of one mosaic of the whole bounding box (the Park area is
+  too large for memory), and only tiles within 150 m of a home are downloaded. A unit test
+  shows the values equal the full-mosaic values.
+- **Unchanged.** Everything else in revision 5 and amendment 1.
