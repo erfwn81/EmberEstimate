@@ -164,6 +164,15 @@ straight from those files.
   tuned learner (28–62 leaves per tree against at most 16 for the depth-4 revision-3 model, row
   and column subsampling, stronger L2) rather than from the new data. The protocol has no tuned
   model without the new features, so this split is indicative only.
+- **Learner or data? (post hoc, not registered; Palisades only).** Afterwards the same tuner
+  (25 TPE trials, inner GroupKFold(3), same outer folds) was run on the 24 revision-3 inputs
+  alone (`scripts/active_fire/posthoc_tuned_sd.py`, `posthoc_tuned_sd_dins.json`). It scores
+  0.646, so the +0.036 splits about evenly: tuning alone +0.017 (−0.020 to +0.049), the new
+  features given the tuned learner +0.019 (+0.004 to +0.037, interval above zero). Recall@10%
+  moves only with the learner (+0.021, −0.006 to +0.030; new features −0.001). This corrects
+  the reading above: under the tuned learner the new features do add a small, consistent
+  amount on Palisades. It is development data examined many times, so it is a lead, not a
+  result, and it does not change the registered outcome.
 - **Lead time.** The tuned model is ahead in every lead-time bin on Palisades (pooled AUC
   0.756 vs 0.723 at 0–3 h, 0.681 vs 0.646 at 3–12 h, 0.630 vs 0.588 beyond 12 h).
 - **Eaton second look (exploratory; Eaton was already used once).** Tuned on all of
