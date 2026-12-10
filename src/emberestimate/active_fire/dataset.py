@@ -24,6 +24,8 @@ SEEDS_LONLAT = {
     # after ignition starts the fire's detection cluster.
     "eaton": (-118.10544, 34.19163),
     "palisades": (-118.526, 34.048),
+    # Park (revision 5): WFIGS attr_InitialLatitude/Longitude.
+    "park": (-121.802601, 39.818579),
 }
 SEED_RADIUS_M = 6000.0
 LINK_RADIUS_M = 3500.0
@@ -51,7 +53,9 @@ def load_buildings(fire: str, root: Path = Path("data/phase3")) -> pd.DataFrame:
     footprints = {
         "ornl_fema_usa_structures":
             json.loads((root / fire / "footprints_usa.json").read_text())["features"],
-        "microsoft": json.loads((root / fire / "footprints_ms.json").read_text())["features"]}
+        # Park (revision 5) has no Microsoft fallback file: nothing links to it.
+        "microsoft": json.loads((root / fire / "footprints_ms.json").read_text())["features"]
+        if (root / fire / "footprints_ms.json").exists() else []}
     by_inspection = {row["inspection_id"]: row for row in association}
     rows = []
     for feature in dins:

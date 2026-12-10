@@ -62,13 +62,26 @@ EVENTS = {
                   ("023012311", MS_BUILDINGS),
                   ("023013200", MS_BASE + "quadkey=023013200/"
                                 "part-00111-4feead82-d499-422b-94cb-c036c212127a.c000.csv.gz")]},
+    # Protocol revision 5: labels and footprints only (no imagery steps). The Microsoft
+    # footprint host is not reachable from the build environment, so ms_tiles is empty and
+    # the fallback step records that no fallback was applied.
+    "park": {"root": "data/phase3/park", "dins_layer": "DINS_2024_Park_Public_View",
+             "maxar_pre": None, "maxar_post": None, "maxar_post_fill": None,
+             "naip_vintage": "2024", "ms_tiles": [], "event_date": "2024-07-24",
+             # Revision 5 amendment 1: footprints traced after the ignition are dropped.
+             "footprints_before": "2024-07-24T21:52:43+00:00"},
 }
+EVENT_DATE = "2025-01-07"
+FOOTPRINTS_BEFORE = None
 
 
 def configure(event):
     """Point the module-level settings at one event (default: Palisades, as before)."""
     global ROOT, DINS, MAXAR_PRE, MAXAR_POST, MAXAR_POST_FILL, NAIP_VINTAGE, MS_TILES
+    global EVENT_DATE, FOOTPRINTS_BEFORE
     settings = EVENTS[event]
+    EVENT_DATE = settings.get("event_date", "2025-01-07")
+    FOOTPRINTS_BEFORE = settings.get("footprints_before")
     ROOT = Path(settings["root"])
     DINS = ("https://services1.arcgis.com/jUJYIo9tSA7EHvfZ/arcgis/rest/services/"
             f"{settings['dins_layer']}/FeatureServer/0")
@@ -142,12 +155,24 @@ def step_footprints():
               "geometry": json.dumps(envelope | {"spatialReference": {"wkid": 32611}}),
               "inSR": "32611", "spatialRel": "esriSpatialRelIntersects", "outSR": "32611"}
     result = page_features(USA, params, USA_FIELDS, page_size=2000)
-    path.write_text(json.dumps({"spatialReference": {"wkid": 32611},
-                                "features": result["features"]}))
+    features, dropped = result["features"], 0
+    if FOOTPRINTS_BEFORE:
+        features, dropped = drop_post_event(features, FOOTPRINTS_BEFORE)
+    path.write_text(json.dumps({"spatialReference": {"wkid": 32611}, "features": features}))
     provenance(path, {"layer": USA, "query": params, "fields_kept": USA_FIELDS,
-                      "service_count": result["count"], "features": len(result["features"]),
-                      "pages": result["pages"], "page_size": 2000})
-    print("Footprints", len(result["features"]), "of", result["count"])
+                      "service_count": result["count"], "features": len(features),
+                      "pages": result["pages"], "page_size": 2000,
+                      "image_date_before": FOOTPRINTS_BEFORE,
+                      "dropped_post_event_or_undated": dropped})
+    print("Footprints", len(features), "of", result["count"], "dropped", dropped)
+
+
+def drop_post_event(features, before: str):
+    """Keep footprints traced from imagery dated before ``before`` (ISO time, UTC)."""
+    cutoff = datetime.fromisoformat(before).timestamp() * 1000
+    kept = [f for f in features if f["attributes"].get("IMAGE_DATE") is not None
+            and f["attributes"]["IMAGE_DATE"] < cutoff]
+    return kept, len(features) - len(kept)
 
 
 def stac_items():
@@ -246,7 +271,8 @@ def step_associate():
         return
     labels = dins_labels()
     footprints = load(ROOT / "footprints_usa.json")["features"]
-    records, polygons, invalid = associate(labels, footprints, near_m=10.0)
+    records, polygons, invalid = associate(labels, footprints, event_date=EVENT_DATE,
+                                           near_m=10.0)
     for row in records:
         index = row["footprint_index"]
         row["footprint_objectid"] = (footprints[index]["attributes"]["OBJECTID"]
@@ -341,6 +367,17 @@ def step_fallback():
     path = ROOT / "association.json"
     data = load(path)
     if data.get("fallback_applied"):
+        return
+    if not MS_TILES:
+        for row in data["records"]:
+            row.setdefault("footprint_source", "ornl_fema_usa_structures")
+        data["fallback_applied"] = True
+        data["fallback_recovered"] = 0
+        data["fallback_skipped"] = "no Microsoft footprint tiles configured for this event"
+        path.write_text(json.dumps(data))
+        provenance(path, {"inputs": ["dins_all.geojson", "footprints_usa.json"],
+                          "method": "associate(near_m=10.0); no Microsoft fallback"})
+        print("Fallback skipped: no Microsoft footprint tiles")
         return
     labels = dins_labels()
     footprints = load(ROOT / "footprints_ms.json")["features"]

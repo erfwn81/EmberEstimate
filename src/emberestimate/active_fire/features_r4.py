@@ -45,7 +45,7 @@ def naip_tiles(bounds: tuple[float, float, float, float]) -> list[tuple[float, f
     return [(float(x), float(y)) for x in xs for y in ys]
 
 
-def fetch_naip_tile(x: float, y: float, directory: Path) -> Path:
+def fetch_naip_tile(x: float, y: float, directory: Path, rule: dict | None = None) -> Path:
     """One 1 km x 1 km four-band NAIP 2024 tile at 2.5 m in UTM 11N (idempotent)."""
     path = directory / f"naip2024_{int(x)}_{int(y)}.tif"
     if path.exists() and path.stat().st_size > 0:
@@ -54,7 +54,7 @@ def fetch_naip_tile(x: float, y: float, directory: Path) -> Path:
     params = {"bbox": f"{x},{y},{x + NAIP_TILE_M},{y + NAIP_TILE_M}", "bboxSR": "32611",
               "imageSR": "32611", "size": f"{size},{size}", "format": "tiff",
               "pixelType": "U8", "interpolation": "RSP_BilinearInterpolation", "f": "image",
-              "mosaicRule": json.dumps(NAIP_RULE)}
+              "mosaicRule": json.dumps(rule or NAIP_RULE)}
     url = f"{NAIP}/exportImage?{urlencode(params, quote_via=quote)}"
     last = None
     for _attempt in range(4):
@@ -74,10 +74,46 @@ def fetch_naip_tile(x: float, y: float, directory: Path) -> Path:
     raise RuntimeError(f"NAIP tile {x},{y} failed: {last}")
 
 
-def fetch_naip(bounds, directory: Path, threads: int = 4) -> list[Path]:
-    tiles = naip_tiles(bounds)
+def naip_catalog(bounds: tuple[float, float, float, float]) -> list[dict]:
+    """Primary NAIP catalogue items (name, flight date) under the bounds (UTM 11N) that the
+    mosaic rule can draw from. Used to check that no source tile postdates an ignition."""
+    params = {"where": f"({NAIP_RULE['where']}) AND Category = 1",
+              "geometry": ",".join(str(v) for v in bounds),
+              "geometryType": "esriGeometryEnvelope", "inSR": "32611",
+              "spatialRel": "esriSpatialRelIntersects", "outFields": "OBJECTID,Name,QQDATE",
+              "returnGeometry": "false", "f": "json"}
+    url = f"{NAIP}/query?{urlencode(params, quote_via=quote)}"
+    with urlopen(Request(url, headers={"User-Agent": "EmberEstimate/0.3 research"}),
+                 timeout=120) as response:
+        payload = json.loads(response.read())
+    if "features" not in payload:
+        raise RuntimeError(f"NAIP catalogue query failed: {payload}")
+    items = []
+    for feature in payload["features"]:
+        name = feature["attributes"]["Name"]
+        stamp = name.rsplit("_", 1)[-1]
+        flown = pd.Timestamp(f"{stamp[:4]}-{stamp[4:6]}-{stamp[6:8]}", tz="UTC") \
+            if stamp.isdigit() and len(stamp) == 8 else \
+            pd.Timestamp(feature["attributes"]["QQDATE"], unit="ms", tz="UTC")
+        items.append({"objectid": feature["attributes"].get("OBJECTID"), "name": name,
+                      "flown": flown})
+    return items
+
+
+def rule_excluding(objectids: list[int]) -> dict:
+    """The NAIP mosaic rule without the given catalogue items (revision 5 amendment 2)."""
+    if not objectids:
+        return dict(NAIP_RULE)
+    ids = ",".join(str(int(i)) for i in sorted(objectids))
+    return NAIP_RULE | {"where": f"({NAIP_RULE['where']}) AND OBJECTID NOT IN ({ids})"}
+
+
+def fetch_naip(bounds, directory: Path, threads: int = 4, tiles=None,
+               rule: dict | None = None) -> list[Path]:
+    """All tiles in ``bounds``, or only the given tile origins."""
+    tiles = naip_tiles(bounds) if tiles is None else tiles
     with ThreadPoolExecutor(threads) as pool:
-        return list(pool.map(lambda t: fetch_naip_tile(*t, directory), tiles))
+        return list(pool.map(lambda t: fetch_naip_tile(*t, directory, rule), tiles))
 
 
 def _disc(radius_px: float, inner_px: float = 0.0) -> np.ndarray:
@@ -115,6 +151,37 @@ def vegetation_features(xy: np.ndarray, tiles: list[Path]) -> pd.DataFrame:
         out[f"ndvi_{name}"] = (fftconvolve(ndvi * valid, kernel, mode="same") / weight)[rows, cols]
         out[f"veg_{name}"] = (fftconvolve(veg, kernel, mode="same") / weight)[rows, cols]
     return pd.DataFrame(out)
+
+
+def needed_tiles(xy: np.ndarray, pad: float) -> list[tuple[float, float]]:
+    """Origins of the NAIP tiles that intersect a +-pad box around any point (pad < tile)."""
+    keys = set()
+    for dx in (-pad, pad):
+        for dy in (-pad, pad):
+            ox = np.floor((xy[:, 0] + dx) / NAIP_TILE_M) * NAIP_TILE_M
+            oy = np.floor((xy[:, 1] + dy) / NAIP_TILE_M) * NAIP_TILE_M
+            keys |= set(zip(ox.tolist(), oy.tolist(), strict=True))
+    return sorted(keys)
+
+
+def vegetation_features_tiled(xy: np.ndarray, tiles: dict[tuple[float, float], Path]
+                              ) -> pd.DataFrame:
+    """Same values as :func:`vegetation_features` over the full mosaic, computed one tile at a
+    time from that tile's 3 x 3 neighbourhood (the 100 m kernels never reach further), so a
+    large rural area does not need one mosaic of the whole bounding box. Tiles absent from
+    ``tiles`` count as no data, exactly as the zero fill of the full mosaic."""
+    origin = np.floor(xy / NAIP_TILE_M) * NAIP_TILE_M
+    out = pd.DataFrame(np.nan, index=range(len(xy)), columns=VEGETATION_FEATURES)
+    groups = pd.DataFrame({"x": origin[:, 0], "y": origin[:, 1]}).groupby(["x", "y"]).indices
+    for (ox, oy), index in groups.items():
+        neighbourhood = [tiles[(ox + dx * NAIP_TILE_M, oy + dy * NAIP_TILE_M)]
+                         for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                         if (ox + dx * NAIP_TILE_M, oy + dy * NAIP_TILE_M) in tiles]
+        if (ox, oy) not in tiles:
+            raise ValueError(f"NAIP tile {ox},{oy} under a building is missing")
+        values = vegetation_features(xy[index], neighbourhood)
+        out.loc[index, VEGETATION_FEATURES] = values[VEGETATION_FEATURES].to_numpy()
+    return out
 
 
 # --------------------------------------------------------------------------- F2 neighbours
@@ -217,5 +284,7 @@ def geometry_features(targets: pd.DataFrame, detections: pd.DataFrame, winds: Wi
 
 
 __all__ = ["R4_FEATURES", "VEGETATION_FEATURES", "NEIGHBOUR_FEATURES", "GEOMETRY_FEATURES",
-           "fetch_naip", "vegetation_features", "neighbour_features", "geometry_features",
-           "RECENT"]
+           "fetch_naip", "naip_catalog", "needed_tiles", "rule_excluding",
+           "vegetation_features",
+           "vegetation_features_tiled", "neighbour_features",
+           "geometry_features", "RECENT"]

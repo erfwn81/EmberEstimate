@@ -134,3 +134,42 @@ def test_geometry_features_before_any_detection():
     out = r4.geometry_features(targets, _detections(), _ConstantWind(), [early])
     assert out.loc[0, "log_fire_points"] == 0 and out.loc[0, "upwind_points_3km"] == 0
     assert out.loc[0, "along_wind_m"] == -FAR_M and out.loc[0, "cross_wind_m"] == FAR_M
+
+
+def test_tiled_vegetation_features_equal_the_full_mosaic(tmp_path):
+    rasterio = pytest.importorskip("rasterio")
+    from rasterio.transform import from_origin
+
+    rng = np.random.default_rng(0)
+    size = int(r4.NAIP_TILE_M / r4.NAIP_RES_M)
+    tiles = {}
+    # A 3 x 2 block of tiles with one hole (absent tile = no data in both versions).
+    for ox in (0.0, 1000.0, 2000.0):
+        for oy in (0.0, 1000.0):
+            if (ox, oy) == (2000.0, 1000.0):
+                continue
+            path = tmp_path / f"t_{int(ox)}_{int(oy)}.tif"
+            data = rng.integers(1, 255, (4, size, size), dtype=np.uint8)
+            with rasterio.open(path, "w", driver="GTiff", width=size, height=size, count=4,
+                               dtype="uint8", crs="EPSG:32611",
+                               transform=from_origin(ox, oy + 1000.0, r4.NAIP_RES_M,
+                                                     r4.NAIP_RES_M)) as dst:
+                dst.write(data)
+            tiles[(ox, oy)] = path
+    xy = np.array([[50.0, 40.0], [990.0, 999.0], [1010.0, 1500.0], [1950.0, 960.0],
+                   [2500.0, 500.0], [1500.0, 1020.0]])
+    full = r4.vegetation_features(xy, list(tiles.values()))
+    tiled = r4.vegetation_features_tiled(xy, tiles)
+    np.testing.assert_allclose(tiled.to_numpy(float), full[r4.VEGETATION_FEATURES]
+                               .to_numpy(float), rtol=1e-4, atol=1e-5)
+    needed = r4.needed_tiles(xy, 150.0)
+    assert (0.0, 0.0) in needed and (2000.0, 1000.0) in needed and (1000.0, 0.0) in needed
+    assert all(abs(x % 1000.0) == 0 for x, _ in needed)
+
+
+def test_rule_excluding_drops_listed_catalogue_items():
+    assert r4.rule_excluding([]) == r4.NAIP_RULE
+    rule = r4.rule_excluding([9376, 9264])
+    assert rule["mosaicMethod"] == r4.NAIP_RULE["mosaicMethod"]
+    assert rule["where"] == f"({r4.NAIP_RULE['where']}) AND OBJECTID NOT IN (9264,9376)"
+    assert r4.NAIP_RULE["where"] == "Name LIKE '%_2024%'"  # the LA rule is untouched

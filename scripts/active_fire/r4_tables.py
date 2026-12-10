@@ -91,7 +91,8 @@ def results_table(sections: dict, title: str, secondary: dict | None = None) -> 
         row = ["R4-LGBM − Distance"]
         for p in present:
             entry = (secondary or {}).get(p) or {}
-            row += [secondary_cell(entry.get("roc_auc")), secondary_cell(entry.get("recall_at_10pct"))]
+            row += [secondary_cell(entry.get("roc_auc")),
+                    secondary_cell(entry.get("recall_at_10pct"))]
         lines.append("| " + " | ".join(row) + " |")
     lines.append("")
     counts = "; ".join(f"{POPULATIONS[p]} {s['at_risk_rows']:,} rows "

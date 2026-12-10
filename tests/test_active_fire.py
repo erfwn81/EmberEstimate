@@ -168,3 +168,90 @@ def test_block_bootstrap_paired_difference_is_zero_for_identical_scores():
     frame["s2"] = frame["s1"]
     boot = modeling.block_bootstrap(frame, ["s1", "s2"], ["a", "b"], reps=50)
     assert boot["s2_minus_s1"]["ci95"] == [0.0, 0.0]
+
+
+# --------------------------------------------------------------------------- revision 5 (Park)
+def test_study_areas_keep_la_paths_and_add_park():
+    from pathlib import Path
+
+    from emberestimate.active_fire import AREAS, fires_in, raw_dir
+
+    assert fires_in("la2025") == ["palisades", "eaton"]
+    assert fires_in("park2024") == ["park"]
+    assert raw_dir("palisades") == raw_dir("eaton") == Path("data/active_fire/raw")
+    assert raw_dir("park") == Path("data/active_fire/raw/park2024")
+    assert AREAS["la2025"]["detections"] == "detections_all.pkl"
+    assert FIRES["park"]["role"] == "test"
+    assert FIRES["park"]["ignition"] == datetime(2024, 7, 24, 21, 52, 43, tzinfo=UTC)
+    assert "park" in dataset.SEEDS_LONLAT
+    issues = dataset.issue_times("park")
+    assert issues[0] == pd.Timestamp("2024-07-24 22:00", tz="UTC")
+    assert issues[-1] == pd.Timestamp("2024-07-26 10:00", tz="UTC") and len(issues) == 37
+
+
+def test_post_event_footprints_are_dropped():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "phase3_sources.py"
+    spec = importlib.util.spec_from_file_location("phase3_sources", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    ignition = FIRES["park"]["ignition"]
+    ms = lambda moment: moment.timestamp() * 1000  # noqa: E731
+    dates = [ms(datetime(2018, 6, 1, tzinfo=UTC)), ms(ignition - timedelta(seconds=1)),
+             ms(ignition), ms(datetime(2024, 9, 10, tzinfo=UTC)), None]
+    features = [{"attributes": {"OBJECTID": i + 1, "IMAGE_DATE": d}}
+                for i, d in enumerate(dates)]
+    kept, dropped = module.drop_post_event(features, ignition.isoformat())
+    assert [f["attributes"]["OBJECTID"] for f in kept] == [1, 2]
+    assert dropped == 3
+    module.configure("park")
+    assert module.FOOTPRINTS_BEFORE == ignition.isoformat() and module.MS_TILES == []
+    module.configure("palisades")
+    assert module.FOOTPRINTS_BEFORE is None and module.EVENT_DATE == "2025-01-07"
+
+
+def test_naip_catalog_parses_flight_dates(monkeypatch):
+    import io
+    import json
+
+    from emberestimate.active_fire import features_r4
+
+    payload = {"features": [{"attributes": {"Name": "m_4012159_sw_10_060_20240711",
+                                            "QQDATE": 0}},
+                            {"attributes": {"Name": "odd_name", "QQDATE": 1722556800000}}]}
+    seen = {}
+
+    def fake_urlopen(request, timeout):
+        seen["url"] = request.full_url
+        return io.BytesIO(json.dumps(payload).encode())
+
+    monkeypatch.setattr(features_r4, "urlopen", fake_urlopen)
+    items = features_r4.naip_catalog((0.0, 0.0, 1000.0, 1000.0))
+    assert items[0]["flown"] == pd.Timestamp("2024-07-11", tz="UTC")
+    assert items[1]["flown"] == pd.Timestamp("2024-08-02", tz="UTC")  # from QQDATE
+    assert "Category" in seen["url"] and "2024" in seen["url"]
+    late = [i["name"] for i in items if i["flown"] >= FIRES["park"]["ignition"]]
+    assert late == ["odd_name"]
+
+
+def test_footprint_free_feature_sets():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[1] / "scripts" / "active_fire"
+    sys.path.insert(0, str(folder))
+    try:
+        spec = importlib.util.spec_from_file_location("park_test", folder / "park_test.py")
+        park = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(park)
+    finally:
+        sys.path.remove(str(folder))
+    assert len(park.FOOTPRINT_DERIVED) == 9
+    assert not set(park.FOOTPRINT_DERIVED) & set(park.R5_NOFP)
+    assert not set(park.FOOTPRINT_DERIVED) & set(park.SD_NOFP)
+    assert len(park.SD_NOFP) == len(park.SD) - 5
+    assert set(park.R5_NOFP) == set(park.R5) - set(park.FOOTPRINT_DERIVED)
+    assert "ndvi_r0_30" in park.R5_NOFP and "log_fire_points" in park.R5_NOFP

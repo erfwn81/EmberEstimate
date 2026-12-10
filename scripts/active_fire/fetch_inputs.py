@@ -8,6 +8,12 @@ Steps (each idempotent, each writes a manifest with URLs, sizes and retrieval ti
   perimeter   WFIGS final perimeters (context and sanity checks only, never a feature)
   terrain     USGS 3DEP 1/3 arc-second DEM windows, resampled to 10 m UTM 11N
   landfire    LANDFIRE LF2024 FBFM40 at 30 m (wildland fuel distance)
+
+    PYTHONPATH=src python scripts/active_fire/fetch_inputs.py goes viirs ... [--area park2024]
+
+The default area is Los Angeles 2025 (the original settings and paths). Protocol revision 5
+adds the Park Fire (park2024): GOES-18 2024-07-24 20:00 -> 07-26 12:00 UTC, VIIRS 24-26 July,
+four 3DEP tiles mosaicked, and LANDFIRE LF2023 because LF2024 already shows the burn scar.
 """
 
 import argparse
@@ -18,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-from emberestimate.active_fire import sources
+from emberestimate.active_fire import AREAS, fires_in, sources
 
 RAW = Path("data/active_fire/raw")
 STUDY_BOX = (-118.72, 33.98, -117.95, 34.30)  # west, south, east, north (both fires)
@@ -37,6 +43,38 @@ DEM = ("/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TI
        "n35w119/USGS_13_n35w119.tif")
 LANDFIRE = ("https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_FBFM40_CONUS/"
             "ImageServer/exportImage")
+DEMS = [DEM]
+HRRR_FIRST, HRRR_INITS = datetime(2025, 1, 7, 17, tzinfo=UTC), 45
+FIRE_NAMES = ("palisades", "eaton")
+PERIMETER_IDS = ("2025-CALFD-000738", "2025-CALAC-009087")
+FOOTPRINTS_BEFORE = None
+DEM_BASE = "/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/"
+# Settings that differ from Los Angeles for each other study area.
+AREA_SETTINGS = {
+    "park2024": {
+        "STUDY_BOX": (-122.35, 39.55, -121.20, 40.60),
+        "GOES_WINDOW": (datetime(2024, 7, 24, 20, tzinfo=UTC),
+                        datetime(2024, 7, 26, 12, tzinfo=UTC)),
+        "VIIRS_DAYS": tuple(datetime(2024, 7, d, tzinfo=UTC) for d in (24, 25, 26)),
+        "HRRR_FIRST": datetime(2024, 7, 24, 18, tzinfo=UTC), "HRRR_INITS": 39,
+        "DEMS": [f"{DEM_BASE}{tile}/USGS_13_{tile}.tif"
+                 for tile in ("n40w123", "n40w122", "n41w123", "n41w122")],
+        "LANDFIRE": ("https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2023/"
+                     "LF2023_FBFM40_CONUS/ImageServer/exportImage"),
+        "PERIMETER_IDS": ("2024-CABTU-013761",),
+        # Revision 5 amendment 1: only footprints traced before the ignition.
+        "FOOTPRINTS_BEFORE": "2024-07-24T21:52:43+00:00",
+    },
+}
+
+
+def configure(area: str):
+    """Point the module settings at one study area (Los Angeles needs no change)."""
+    if area == "la2025":
+        return
+    globals().update(AREA_SETTINGS[area])
+    globals().update(RAW=AREAS[area]["raw"], FIRE_NAMES=tuple(fires_in(area)))
+    AREAS[area]["raw"].mkdir(parents=True, exist_ok=True)
 
 
 def write_manifest(name: str, payload: dict):
@@ -113,8 +151,7 @@ def crop_grib(payload: bytes, box):
 def fetch_hrrr():
     out = RAW / "hrrr"
     out.mkdir(parents=True, exist_ok=True)
-    first = datetime(2025, 1, 7, 17, tzinfo=UTC)
-    inits = [first + timedelta(hours=h) for h in range(45)]
+    inits = [HRRR_FIRST + timedelta(hours=h) for h in range(HRRR_INITS)]
     jobs = [(init, lead) for init in inits for lead in HRRR_LEADS]
 
     def one(job):
@@ -144,7 +181,7 @@ def fetch_hrrr():
 def fetch_footprints():
     from emberestimate.arcgis import page_features
 
-    for fire in ("palisades", "eaton"):
+    for fire in FIRE_NAMES:
         points = np.array([f["geometry"]["coordinates"] for f in json.loads(
             Path(f"data/phase3/{fire}/dins_all.geojson").read_text())["features"]])
         (x0, y0), (x1, y1) = points.min(0) - 600, points.max(0) + 600
@@ -153,11 +190,21 @@ def fetch_footprints():
         params = {"where": "STATE_FIPS='06'", "geometryType": "esriGeometryEnvelope",
                   "geometry": json.dumps(envelope), "inSR": "32611",
                   "spatialRel": "esriSpatialRelIntersects", "outSR": "32611"}
-        result = page_features(USA_LAYER, params, USA_FIELDS, page_size=2000)
+        fields = USA_FIELDS + (["IMAGE_DATE"] if FOOTPRINTS_BEFORE else [])
+        result = page_features(USA_LAYER, params, fields, page_size=2000)
+        dropped = 0
+        if FOOTPRINTS_BEFORE:
+            cutoff = datetime.fromisoformat(FOOTPRINTS_BEFORE).timestamp() * 1000
+            kept = [f for f in result["features"] if f["attributes"].get("IMAGE_DATE")
+                    is not None and f["attributes"]["IMAGE_DATE"] < cutoff]
+            dropped = len(result["features"]) - len(kept)
+            result = result | {"features": kept, "count": len(kept)}
         path = RAW / f"footprints_usa_{fire}.json"
         path.write_text(json.dumps(result))
         write_manifest(f"footprints_usa_{fire}", {"layer": USA_LAYER, "query": params,
-                                                  "features": result["count"]})
+                                                  "features": result["count"],
+                                                  "image_date_before": FOOTPRINTS_BEFORE,
+                                                  "dropped_post_event_or_undated": dropped})
 
 
 def fetch_perimeter():
@@ -165,7 +212,8 @@ def fetch_perimeter():
 
     from emberestimate.arcgis import fetch_json
 
-    params = {"where": "attr_UniqueFireIdentifier IN ('2025-CALFD-000738','2025-CALAC-009087')",
+    ids = ",".join(f"'{unique_id}'" for unique_id in PERIMETER_IDS)
+    params = {"where": f"attr_UniqueFireIdentifier IN ({ids})",
               "outFields": "attr_IncidentName,attr_UniqueFireIdentifier,"
                            "attr_FireDiscoveryDateTime,poly_GISAcres",
               "returnGeometry": "true", "outSR": "32611", "f": "geojson"}
@@ -189,21 +237,27 @@ def fetch_terrain():
     from rasterio.transform import from_origin
     from rasterio.warp import reproject
 
-    for fire in ("palisades", "eaton"):
+    for fire in FIRE_NAMES:
         x0, y0, x1, y1 = fire_bounds(fire, 1500)
         width, height = int((x1 - x0) / 10), int((y1 - y0) / 10)
         transform = from_origin(x0, y1, 10, 10)
         target = np.full((height, width), np.nan, np.float32)
-        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(DEM) as src:
-            reproject(rasterio.band(src, 1), target, dst_transform=transform,
-                      dst_crs="EPSG:32611", resampling=Resampling.bilinear,
-                      dst_nodata=np.nan)
+        for dem in DEMS:  # several tiles: each fills only the cells still empty
+            part = np.full((height, width), np.nan, np.float32)
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), \
+                    rasterio.open(dem) as src:
+                reproject(rasterio.band(src, 1), part, dst_transform=transform,
+                          dst_crs="EPSG:32611", resampling=Resampling.bilinear,
+                          src_nodata=src.nodata, dst_nodata=np.nan)
+            fill = np.isnan(target) & ~np.isnan(part)
+            target[fill] = part[fill]
         path = RAW / f"dem10m_{fire}.tif"
         with rasterio.open(path, "w", driver="GTiff", width=width, height=height, count=1,
                            dtype="float32", crs="EPSG:32611", transform=transform,
                            nodata=np.nan, compress="deflate") as dst:
             dst.write(target, 1)
-        write_manifest(f"dem10m_{fire}", {"source": DEM.removeprefix("/vsicurl/"),
+        write_manifest(f"dem10m_{fire}", {"source": [d.removeprefix("/vsicurl/") for d in DEMS]
+                                          if len(DEMS) > 1 else DEM.removeprefix("/vsicurl/"),
                                           "grid": [width, height, 10], "bounds": [x0, y0, x1, y1],
                                           "nan_fraction": float(np.isnan(target).mean())})
 
@@ -213,7 +267,7 @@ def fetch_landfire():
 
     from emberestimate.provenance import download_small
 
-    for fire in ("palisades", "eaton"):
+    for fire in FIRE_NAMES:
         x0, y0, x1, y1 = fire_bounds(fire, 1500)
         params = {"bbox": f"{x0},{y0},{x1},{y1}", "bboxSR": "32611", "imageSR": "32611",
                   "size": f"{int((x1 - x0) / 30)},{int((y1 - y0) / 30)}", "format": "tiff",
@@ -231,5 +285,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("steps", nargs="+", choices=list(STEPS))
-    for step in parser.parse_args().steps:
+    parser.add_argument("--area", choices=list(AREAS), default="la2025")
+    arguments = parser.parse_args()
+    configure(arguments.area)
+    for step in arguments.steps:
         STEPS[step]()
