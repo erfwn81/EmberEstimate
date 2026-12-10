@@ -27,29 +27,42 @@ import numpy as np
 import pandas as pd
 
 LOCAL_TIME = timezone(timedelta(hours=-8), "PST")  # Los Angeles in January, no DST
+SUMMER_TIME = timezone(timedelta(hours=-7), "PDT")  # Northern California in July
 NOT_REACHED = 255
 
 FIRES = {
     "palisades": {"name": "Palisades", "role": "development",
                   "where": "Pacific Palisades and the Santa Monica Mountains",
-                  "discovered_utc": "2025-01-07T18:30:00+00:00"},
+                  "discovered_utc": "2025-01-07T18:30:00+00:00", "photos": True},
     "eaton": {"name": "Eaton", "role": "test",
               "where": "Altadena and the foothills above Pasadena",
-              "discovered_utc": "2025-01-08T02:18:47+00:00"},
+              "discovered_utc": "2025-01-08T02:18:47+00:00", "photos": True},
+    # Protocol revision 5: shown only after its single registered scoring (park_test.py), so
+    # the app never reads a Park outcome first.
+    "park": {"name": "Park", "role": "test",
+             "where": "Cohasset, Forest Ranch and the foothills north of Chico",
+             "discovered_utc": "2024-07-24T21:52:43+00:00", "photos": False},
 }
+TIME_ZONES = {"park": SUMMER_TIME}
 POPULATIONS = {"dins": "Inspected homes", "regional": "All homes in the area"}
 # Score files written by stage3_dynamic.py (Palisades, out-of-fold) and eaton_test.py.
 SCORE_FILES = {("palisades", "dins"): "oof_palisades",
                ("palisades", "regional"): "oof_regional_palisades",
                ("eaton", "dins"): "test_eaton",
-               ("eaton", "regional"): "test_regional_eaton"}
+               ("eaton", "regional"): "test_regional_eaton",
+               ("park", "dins"): "test_r5_park",
+               ("park", "regional"): "test_r5_regional_park"}
 # Revision-4 scores written by stage_r4.py: Palisades out-of-fold, Eaton from the exploratory
 # second look (tuned on all of Palisades). They also carry SD_hgb, S_hgb and distance_rank, so
 # they stand in for the revision-3 file where that one is missing.
 R4_FILES = {("palisades", "dins"): "oof_r4_palisades",
             ("palisades", "regional"): "oof_r4_regional_palisades",
             ("eaton", "dins"): "test_r4_eaton",
-            ("eaton", "regional"): "test_r4_regional_eaton"}
+            ("eaton", "regional"): "test_r4_regional_eaton",
+            ("park", "dins"): "test_r5_park",
+            ("park", "regional"): "test_r5_regional_park"}
+# The new model's score column: revision 4 (LA) or revision 5 (Park, trained on both LA fires).
+NEW_COLUMN = {"park": "R5_lgbm"}
 RESULT_MODELS = {"R4_lgbm": "New model: tuned boosting with vegetation, neighbours and fire shape",
                  "SD_hgb": "Previous model: buildings, live fire detections and wind",
                  "S_hgb": "Buildings and terrain only",
@@ -99,8 +112,13 @@ def _paths(fire: str, population: str) -> dict[str, Path]:
             "detections": data / f"detections_{fire}.pkl"}
 
 
+def is_visible(fire: str) -> bool:
+    """Park appears only once its registered test has been scored."""
+    return fire != "park" or (reports_dir() / "park_test.json").exists()
+
+
 def is_available(fire: str, population: str) -> bool:
-    return all(path.exists() for path in _paths(fire, population).values())
+    return is_visible(fire) and all(path.exists() for path in _paths(fire, population).values())
 
 
 def score_source(fire: str, population: str) -> str | None:
@@ -110,6 +128,8 @@ def score_source(fire: str, population: str) -> str | None:
     3), ``second_look`` (Eaton scored by the revision-4 models after that test, exploratory),
     or None when nothing is built.
     """
+    if not is_visible(fire):
+        return None
     if FIRES[fire]["role"] == "development":
         return "development" if _score_path(fire, population).exists() else None
     if (data_dir() / f"{SCORE_FILES[(fire, population)]}.parquet").exists():
@@ -117,8 +137,8 @@ def score_source(fire: str, population: str) -> str | None:
     return "second_look" if _r4_path(fire, population).exists() else None
 
 
-def local_label(stamp: pd.Timestamp) -> dict:
-    local = stamp.tz_convert(LOCAL_TIME)
+def local_label(stamp: pd.Timestamp, fire: str | None = None) -> dict:
+    local = stamp.tz_convert(TIME_ZONES.get(fire, LOCAL_TIME))
     return {"utc": stamp.isoformat(),
             "day": local.strftime("%a %-d %b"),
             "time": local.strftime("%-I:%M %p")}
@@ -144,6 +164,8 @@ def _hour_index(times: pd.Series, issues: pd.DatetimeIndex) -> np.ndarray:
 def meta() -> dict:
     fires = []
     for key, info in FIRES.items():
+        if not is_visible(key):
+            continue
         populations = [{"key": p, "label": label, "available": is_available(key, p),
                         "source": score_source(key, p)}
                        for p, label in POPULATIONS.items()]
@@ -155,7 +177,7 @@ def meta() -> dict:
 
 def replay_bundle(fire: str, population: str) -> dict:
     """The replay of one fire and population, rebuilt when any of its input files changes."""
-    if (fire, population) not in SCORE_FILES:
+    if (fire, population) not in SCORE_FILES or not is_visible(fire):
         raise KeyError(f"unknown fire/population {fire}/{population}")
     paths = _paths(fire, population)
     missing = [name for name, path in paths.items() if not path.exists()]
@@ -176,13 +198,17 @@ def _replay_bundle(fire: str, population: str, stamp: tuple) -> dict:
     scores = pd.read_parquet(paths["scores"], columns=["record_id", "issue", "SD_hgb",
                                                         "distance_rank"])
     columns = {"model": "SD_hgb", "distance": "distance_rank"}
-    r4_path = _r4_path(fire, population)
-    if r4_path.exists():
-        r4 = pd.read_parquet(r4_path, columns=["record_id", "issue", "R4_lgbm"])
+    r4_path, new = _r4_path(fire, population), NEW_COLUMN.get(fire, "R4_lgbm")
+    if r4_path == paths["scores"]:  # Park: one file holds every ranking
+        scores = pd.read_parquet(r4_path, columns=["record_id", "issue", "SD_hgb",
+                                                    "distance_rank", new])
+        columns = {"model": new, "previous": "SD_hgb", "distance": "distance_rank"}
+    elif r4_path.exists():
+        r4 = pd.read_parquet(r4_path, columns=["record_id", "issue", new])
         scores["issue"] = pd.to_datetime(scores["issue"], utc=True)
         r4["issue"] = pd.to_datetime(r4["issue"], utc=True)
         scores = scores.merge(r4, on=["record_id", "issue"], how="left", validate="one_to_one")
-        columns = {"model": "R4_lgbm", "previous": "SD_hgb", "distance": "distance_rank"}
+        columns = {"model": new, "previous": "SD_hgb", "distance": "distance_rank"}
     rows = pd.read_parquet(paths["rows"], columns=["record_id", "issue", "reached"])
     building_columns = ["record_id", "x", "y", "destroyed"]
     available = pd.read_parquet(paths["buildings"]).columns
@@ -227,7 +253,8 @@ def _replay_bundle(fire: str, population: str, stamp: tuple) -> dict:
     return {
         "fire": fire, "name": info["name"], "role": info["role"], "population": population,
         "population_label": POPULATIONS[population], "source": score_source(fire, population),
-        "hours": [local_label(issue) for issue in issues],
+        "hours": [local_label(issue, fire) for issue in issues],
+        "photos": bool(info.get("photos", True)),
         "buildings": {"id": buildings["record_id"].astype("int64").tolist(),
                       "lon": lon.tolist(), "lat": lat.tolist(),
                       "destroyed": buildings["destroyed"].astype(int).tolist(),
@@ -325,7 +352,37 @@ def results() -> dict:
     r4 = {p: _r4_section(_read_json(reports / f"r4_{p}.json"),
                          _read_json(reports / f"r4_{p}_secondary.json")) for p in POPULATIONS}
     return {"palisades": palisades, "eaton": eaton, "replication": replication, "r4": r4,
+            "park": _park_section(_read_json(reports / "park_test.json")),
             "demo": (data_dir() / "DEMO").exists()}
+
+
+def _park_section(report: dict | None) -> dict | None:
+    """Protocol revision 5: the Park Fire, scored once by models trained on both LA fires."""
+    if not report:
+        return None
+    out = {"protocol": report.get("protocol"), "scored_at_utc": report.get("scored_at_utc")}
+    for population in POPULATIONS:
+        section = report.get("populations", {}).get(population)
+        if not section:
+            out[population] = None
+            continue
+        models = dict(section.get("models", {}))
+        if "R5_lgbm" in models:  # the UI keys the new model as R4_lgbm (same recipe)
+            models["R4_lgbm"] = models.pop("R5_lgbm")
+        footprint_free = {key: models.get(column, {}).get("macro_roc_auc")
+                          for key, column in (("model", "R5_lgbm_noFP"),
+                                              ("previous", "SD_hgb_noFP"))}
+        out[population] = {
+            "evaluable": bool(section.get("evaluable")),
+            "eligible_hours": len(section.get("eligible_issues", [])),
+            "hours_scored": section.get("issues_scored"),
+            "buildings": section.get("buildings"),
+            "summary": _model_summary(section | {"models": models}) if models else None,
+            "primary": section.get("primary_like"), "vs_distance": section.get("vs_distance"),
+            "footprint_free": section.get("footprint_free"),
+            "footprint_free_auc": footprint_free,
+            "imputed_footprint_share": section.get("imputed_footprint_area_share")}
+    return out
 
 
 def _difference(section: dict, column: str, base: str = "SD_hgb") -> dict | None:
@@ -488,8 +545,8 @@ def _population_summary(fire: str, population: str) -> dict | None:
             "not_destroyed": int(len(labelled) - labelled["destroyed"].sum()),
             "damage": {str(k): int(v) for k, v in damage.items()},
             "blocks": int(buildings["block"].nunique()) if "block" in buildings else 0,
-            "hours": len(issues), "first_hour": local_label(pd.Timestamp(issues[0])),
-            "last_hour": local_label(pd.Timestamp(issues[-1])),
+            "hours": len(issues), "first_hour": local_label(pd.Timestamp(issues[0]), fire),
+            "last_hour": local_label(pd.Timestamp(issues[-1]), fire),
             "at_risk_first_hour": int(len(at_risk)),
             "at_risk_first_hour_destroyed": int(destroyed.reindex(at_risk).fillna(0).sum()),
             "rows": int(len(rows))}
@@ -626,7 +683,7 @@ def _gallery(per_class: int = 3) -> list[dict]:
     picks = []
     for fire in FIRES:
         path = _paths(fire, "dins")["buildings"]
-        if not path.exists():
+        if not path.exists() or not FIRES[fire].get("photos", True) or not is_visible(fire):
             continue
         buildings = pd.read_parquet(path, columns=["record_id", "destroyed"])
         buildings = buildings.sort_values("record_id").reset_index(drop=True)
@@ -644,6 +701,8 @@ def _gallery(per_class: int = 3) -> list[dict]:
 def _data_summary_cached(stamp: tuple) -> dict:
     fires = {}
     for fire, info in FIRES.items():
+        if not is_visible(fire):
+            continue
         fires[fire] = {"name": info["name"], "role": info["role"], "where": info["where"],
                        "populations": {p: _population_summary(fire, p) for p in POPULATIONS}}
     return {"sources": SOURCES, "fires": fires, "split": _split(), "features": _feature_table(),
@@ -654,6 +713,7 @@ def _data_summary_cached(stamp: tuple) -> dict:
 def data_summary() -> dict:
     """Tables for the Data page; recomputed when any input file changes."""
     files = sorted(data_dir().glob("*.parquet")) + [reports_dir() / "stage3_palisades.json",
-                                                    reports_dir() / "r4_dins.json"]
+                                                    reports_dir() / "r4_dins.json",
+                                                    reports_dir() / "park_test.json"]
     stamp = tuple((str(f), f.stat().st_mtime) for f in files if f.exists())
     return _data_summary_cached(stamp)

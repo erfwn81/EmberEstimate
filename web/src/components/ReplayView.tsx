@@ -150,7 +150,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
     return (
       <Notice icon={<LockIcon />} title={`${fireMeta.name} is not built on this computer`}>
         {fireMeta.role === "test"
-          ? "Eaton is the held-out test fire. It is scored once, on the main research computer, so its replay appears here only after that run's outputs are copied over."
+          ? `${fireMeta.name} is a held-out test fire. It is scored once, on the main research computer, so its replay appears here only after that run's outputs are copied over.`
           : "Run the forecasting pipeline (scripts/active_fire) to build this fire's replay."}
       </Notice>
     );
@@ -176,7 +176,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
         onSelect={setSelected}
         popup={
           selected != null && (
-            <HomePopup replay={ready} index={selected} hour={hour} ranking={activeRanking} mode={mode} photos={meta.photos} />
+            <HomePopup replay={ready} index={selected} hour={hour} ranking={activeRanking} mode={mode} photos={meta.photos && ready.photos !== false} />
           )
         }
       />
@@ -307,7 +307,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
                         onChange={setBasemap}
                         options={[
                           { value: "map", label: "Map" },
-                          { value: "satellite", label: "Aerial", title: "USGS aerial imagery (before the fire)" },
+                          { value: "satellite", label: "Aerial", title: "USGS aerial imagery (capture date varies by area)" },
                         ]}
                       />
                     </Field>

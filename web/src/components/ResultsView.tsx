@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { MODEL_COLORS, MODEL_DETAIL, MODEL_SHORT } from "../colors";
 import { fmtAuc, fmtDiff, fmtInt, fmtPct } from "../lib/format";
-import type { Difference, PopulationKey, PopulationResult, R4Result, Results } from "../types";
+import type { Difference, ParkPopulation, PopulationKey, PopulationResult, R4Result, Results } from "../types";
 import { AucChart } from "./AucChart";
 import { Card, CsvButton, Segmented, Spinner } from "./Controls";
 import { LockIcon } from "./Icons";
@@ -127,6 +127,16 @@ export function ResultsView() {
             )}
           </div>
         </Section>
+
+        {results.park && (
+          <Section
+            title="Park fire (2024)"
+            tag="Clean third-fire test"
+            subtitle={results.park[population]?.summary ? summaryLine(results.park[population]!.summary) : undefined}
+          >
+            <ParkSection park={results.park[population] ?? null} registered={registered} />
+          </Section>
+        )}
 
         {r4?.reverse && (
           <Section title="The other way round" tag="Exploratory" subtitle="Trained on Eaton, scored on Palisades">
@@ -474,6 +484,61 @@ function Step({ label, value, base, strong }: { label: string; value: number | n
         <div className="h-full rounded-full" style={{ width: `${share * 100}%`, background: strong ? MODEL_COLORS.R4_lgbm : "#a8a29e" }} />
       </div>
     </li>
+  );
+}
+
+function ParkSection({ park, registered }: { park: ParkPopulation | null; registered: boolean }) {
+  if (!park) return <Missing what="Park results for this population" />;
+  if (!park.evaluable || !park.summary) {
+    return (
+      <Card className="p-5 text-sm leading-relaxed text-stone-600">
+        <div className="font-medium text-stone-900">Not evaluable</div>
+        Fewer than two forecast hours had at least 50 destroyed and 50 surviving homes still ahead of the fire, so
+        the registered comparison cannot be computed ({park.eligible_hours} eligible hour
+        {park.eligible_hours === 1 ? "" : "s"}).
+      </Card>
+    );
+  }
+  const free = park.footprint_free;
+  return (
+    <div className="space-y-4">
+      <p className="max-w-2xl text-sm leading-relaxed text-stone-600">
+        A fire neither model had ever seen: Butte County, July 2024. Both models were trained on all of Palisades and
+        Eaton, frozen with checksums, and run on Park once. Building footprints traced after the fire and aerial photos
+        flown after it were left out before anything was scored.
+      </p>
+      {park.primary && (
+        <Headline
+          diff={park.primary}
+          vsDistance={park.vs_distance}
+          result={park.summary}
+          title={registered ? "Registered test: does the new model rank Park's homes better?" : "Secondary check: all homes in the area"}
+          note={
+            registered
+              ? "Registered on 9-10 Dec 2026 (revision 5 and two amendments), before any Park outcome was read."
+              : "The registered test uses inspected homes; this population is a secondary check."
+          }
+        />
+      )}
+      {free && (
+        <Card className="p-5 text-[13px] leading-relaxed text-stone-600">
+          <div className="text-sm font-medium text-stone-900">Robustness check: without building footprints</div>
+          <p className="mt-1">
+            Most Park homes have no footprint traced before the fire
+            {park.imputed_footprint_share != null && <> ({fmtPct(park.imputed_footprint_share)} of them)</>}, so both
+            models were also refitted without any footprint-based input. New model{" "}
+            <b className="tabular font-semibold text-stone-900">{fmtAuc(park.footprint_free_auc.model)}</b>, previous model{" "}
+            <b className="tabular font-semibold text-stone-900">{fmtAuc(park.footprint_free_auc.previous)}</b>: difference{" "}
+            <b className="tabular font-semibold text-stone-900">{fmtDiff(free.difference)}</b>{" "}
+            <span className="tabular">
+              (95% interval {fmtDiff(free.ci95[0])} to {fmtDiff(free.ci95[1])})
+            </span>
+            .
+          </p>
+        </Card>
+      )}
+      <FireResult result={park.summary} name={`park_${registered ? "dins" : "regional"}`} />
+    </div>
   );
 }
 

@@ -30,7 +30,7 @@ def _arrival_hours(xy: np.ndarray, rng: np.random.Generator) -> np.ndarray:
 
 
 def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
-               seed: int = 7) -> Path:
+               seed: int = 7, park: bool = True) -> Path:
     from sklearn.metrics import roc_auc_score
 
     rng = np.random.default_rng(seed)
@@ -114,7 +114,85 @@ def write_demo(root: Path, n_inspected: int = 2400, n_uninspected: int = 2600,
             json.dumps(_r4_secondary(r4), indent=2))
 
     _detections(arrival, xy, rng).to_pickle(data / "detections_palisades.pkl")
+    if park:
+        _write_park(data, reports, rng, roc_auc_score)
     return root
+
+
+PARK_IGNITION = pd.Timestamp("2024-07-24T21:52:43Z")
+PARK_ORIGIN = np.array([93_000.0, 4_418_000.0])  # fake Park-like ignition point (UTM 11N)
+
+
+def _write_park(data: Path, reports: Path, rng: np.random.Generator, roc_auc_score,
+                n_inspected: int = 1100, n_uninspected: int = 1500):
+    """A made-up third fire in the revision-5 file formats (test_r5_*.parquet, park_test.json)."""
+    n = n_inspected + n_uninspected
+    xy = np.c_[rng.uniform(80_000, 108_000, n), rng.uniform(4_416_000, 4_448_000, n)]
+    offset = xy - PARK_ORIGIN
+    arrival = offset[:, 1] / 1400 + np.abs(offset[:, 0]) / 2200 + rng.gamma(2.0, 1.0, n)
+    inspected = np.arange(n) < n_inspected
+    destroyed = (rng.random(n) < 1 / (1 + np.exp(0.2 * (arrival - 14)))) & inspected
+    buildings = pd.DataFrame({"record_id": np.where(inspected, 200_000 + np.arange(n),
+                                                    20_000_000 + np.arange(n)),
+                              "x": xy[:, 0], "y": xy[:, 1], "destroyed": destroyed.astype(int),
+                              "inspected": inspected})
+    buildings["block"] = [f"{int(x // 937.5)}_{int(y // 937.5)}" for x, y in xy]
+    buildings["damage"] = np.where(destroyed, "Destroyed (>50%)",
+                                   np.where(inspected, "No Damage", None))
+    issues = [PARK_IGNITION.ceil("h") + pd.Timedelta(hours=h) for h in range(37)]
+    rows, scores = [], []
+    for issue in issues:
+        hours = (issue - PARK_IGNITION).total_seconds() / 3600
+        reached = arrival <= hours
+        d_known = np.maximum(0, (arrival - hours) * 900 + rng.normal(0, 300, n))
+        rows.append(pd.DataFrame({"record_id": buildings["record_id"], "issue": issue,
+                                  "reached": reached, "d_known_m": d_known}))
+        risk = ~reached
+        k = int(risk.sum())
+        signal = 0.18 * (arrival[risk] - hours - 8)
+        noise = rng.normal(0, 1.4, k)
+        scores.append(pd.DataFrame({
+            "record_id": buildings["record_id"][risk].to_numpy(), "issue": issue,
+            "block": buildings["block"][risk].to_numpy(),
+            "destroyed": buildings["destroyed"][risk].to_numpy(),
+            "inspected": inspected[risk], "d_known_m": d_known[risk],
+            "hours_to_arrival": arrival[risk] - hours,
+            "SD_hgb": 1 / (1 + np.exp(signal + noise)),
+            "R5_lgbm": 1 / (1 + np.exp(signal + 0.8 * noise)),
+            "S_hgb": rng.random(k), "distance_rank": -d_known[risk],
+            "SD_hgb_noFP": 1 / (1 + np.exp(signal + 1.1 * noise)),
+            "R5_lgbm_noFP": 1 / (1 + np.exp(signal + 0.9 * noise))}))
+    rows, scores = pd.concat(rows, ignore_index=True), pd.concat(scores, ignore_index=True)
+    columns = ("R5_lgbm", "SD_hgb", "S_hgb", "distance_rank", "R5_lgbm_noFP", "SD_hgb_noFP")
+    report = {"fire": "park", "role": "test (DEMO DATA)", "protocol": "revision 5 (DEMO DATA)",
+              "scored_at_utc": "2026-12-10T00:00:00+00:00", "populations": {}}
+    for suffix, keep in (("", inspected), ("_regional", np.ones(n, bool))):
+        ids = set(buildings["record_id"][keep])
+        buildings[keep].to_parquet(data / f"buildings{suffix}_park.parquet")
+        rows[rows["record_id"].isin(ids)].to_parquet(data / f"forecast_rows{suffix}_park.parquet")
+        part = scores[scores["record_id"].isin(ids)]
+        part.to_parquet(data / f"test_r5{suffix}_park.parquet")
+        section = _report(part, roc_auc_score, columns)
+        models = section["models"]
+
+        def gap(plus, minus, models=models):
+            value = models[plus]["macro_roc_auc"] - models[minus]["macro_roc_auc"]
+            return {"difference": value, "ci95": [value - 0.03, value + 0.03],
+                    "share_above_zero": 0.9, "supported": value - 0.03 > 0}
+
+        section |= {"evaluable": True, "issues_scored": 37,
+                    "primary_like": gap("R5_lgbm", "SD_hgb"),
+                    "vs_distance": gap("R5_lgbm", "distance_rank"),
+                    "footprint_free": gap("R5_lgbm_noFP", "SD_hgb_noFP"),
+                    "imputed_footprint_area_share": 0.7}
+        report["populations"]["dins" if suffix == "" else "regional"] = section
+    report["primary_result"] = report["populations"]["dins"]["primary_like"]
+    (reports / "park_test.json").write_text(json.dumps(report, indent=2))
+    detections = _detections(arrival, xy, rng)
+    shift = PARK_IGNITION - IGNITION
+    detections["observed"] += shift
+    detections["available"] += shift
+    detections.to_pickle(data / "detections_park.pkl")
 
 
 def _static_features(n: int, rng: np.random.Generator) -> dict[str, np.ndarray]:
@@ -140,7 +218,8 @@ R4_DEMO_COLUMNS = {"R4_lgbm", *R4_DEMO_FEATURES}
 def _r4_features(k: int, rng: np.random.Generator) -> dict[str, np.ndarray]:
     return {"ndvi_r0_30": rng.normal(0.12, 0.08, k), "ndvi_r30_100": rng.normal(0.13, 0.07, k),
             "veg_r0_30": rng.beta(2, 10, k), "veg_r30_100": rng.beta(2, 9, k),
-            "reached_r100": rng.poisson(2, k).astype(float), "reached_share_r300": rng.beta(1, 3, k),
+            "reached_r100": rng.poisson(2, k).astype(float),
+            "reached_share_r300": rng.beta(1, 3, k),
             "log_d_reached": rng.normal(6, 1, k), "newly_reached_r500": rng.poisson(5, k) * 1.0,
             "log_fire_points": rng.normal(4, 1, k), "upwind_points_3km": rng.poisson(8, k) * 1.0,
             "along_wind_m": rng.normal(0, 800, k), "cross_wind_m": rng.gamma(2, 400, k)}

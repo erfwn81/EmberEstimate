@@ -128,7 +128,8 @@ def test_results_summarise_the_reports(client):
     assert model["per_hour"][0]["utc"].endswith("+00:00")
 
     r4 = results["r4"]["dins"]
-    new, old = r4["palisades"]["models"]["R4_lgbm"]["auc"], r4["palisades"]["models"]["SD_hgb"]["auc"]
+    models = r4["palisades"]["models"]
+    new, old = models["R4_lgbm"]["auc"], models["SD_hgb"]["auc"]
     assert r4["primary"]["difference"] == pytest.approx(new - old)
     assert r4["primary"]["supported"] == (r4["primary"]["ci95"][0] > 0)
     assert [row["family"] for row in r4["ablation"]["rows"]] == ["F1", "F2", "F3"]
@@ -259,3 +260,48 @@ def test_photo_cache_and_tile_names(tmp_path, monkeypatch):
     assert first == second == b"\xff\xd8jpeg" and len(fetched) == 1  # served from disk
     with pytest.raises(ValueError):
         photos.photo(-118.5, 34.05, "during", tmp_path)
+
+
+def test_park_replay_uses_summer_time_and_no_photos(client):
+    meta = client.get("/api/meta").json()
+    fires = {f["key"]: f for f in meta["fires"]}
+    assert fires["park"]["available"] and fires["park"]["role"] == "test"
+    assert {p["key"]: p["source"] for p in fires["park"]["populations"]}["dins"] == "test"
+    bundle = client.get("/api/replay/park?population=dins").json()
+    assert bundle["photos"] is False and bundle["source"] == "test"
+    assert bundle["ranking_models"] == {"model": "R5_lgbm", "previous": "SD_hgb",
+                                        "distance": "distance_rank"}
+    # 22:00 UTC on 24 July 2024 is 3:00 PM Pacific daylight time.
+    assert bundle["hours"][0]["time"] == "3:00 PM" and bundle["hours"][0]["day"] == "Wed 24 Jul"
+    palisades = client.get("/api/replay/palisades?population=dins").json()
+    assert palisades["hours"][0]["time"] == "11:00 AM" and palisades["photos"] is True
+    matrix = _matrix(bundle, "model")
+    assert matrix.max() == 100 and matrix.shape[0] == 37
+
+
+def test_park_results_section(client):
+    park = client.get("/api/results").json()["park"]
+    dins = park["dins"]
+    assert dins["evaluable"] and dins["eligible_hours"] > 0
+    assert set(dins["summary"]["models"]) == {"R4_lgbm", "SD_hgb", "S_hgb", "distance_rank"}
+    new = dins["summary"]["models"]["R4_lgbm"]["auc"]
+    old = dins["summary"]["models"]["SD_hgb"]["auc"]
+    assert dins["primary"]["difference"] == pytest.approx(new - old)
+    assert dins["footprint_free_auc"]["model"] is not None
+    assert dins["imputed_footprint_share"] == pytest.approx(0.7)
+
+
+def test_park_stays_hidden_until_scored(demo_root, tmp_path, monkeypatch):
+    import shutil
+
+    copy = tmp_path / "copy"
+    shutil.copytree(demo_root, copy)
+    (copy / "reports/active_fire/park_test.json").unlink()
+    monkeypatch.setenv("EMBER_ROOT", str(copy))
+    data.replay_bundle.cache_clear()
+    client = TestClient(webapp.app)
+    assert "park" not in {f["key"] for f in client.get("/api/meta").json()["fires"]}
+    assert client.get("/api/replay/park?population=dins").status_code == 404
+    assert client.get("/api/results").json()["park"] is None
+    assert "park" not in client.get("/api/data").json()["fires"]
+    data.replay_bundle.cache_clear()

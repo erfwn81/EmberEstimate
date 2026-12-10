@@ -51,6 +51,8 @@ export interface ReplayPayload {
   population: PopulationKey;
   population_label: string;
   source?: ScoreSource | null;
+  /** False for fires without before/after photos (Park). */
+  photos?: boolean;
   hours: HourLabel[];
   buildings: { id: number[]; lon: number[]; lat: number[]; destroyed: number[]; inspected: number[] };
   reached_at: string;
@@ -141,11 +143,34 @@ export interface R4Result {
   eaton_vs_distance?: Difference | null;
 }
 
+/** Protocol revision 5: the Park Fire (2024), scored once by models trained on both LA fires. */
+export interface ParkPopulation {
+  evaluable: boolean;
+  eligible_hours: number;
+  hours_scored: number | null;
+  buildings: number | null;
+  summary: PopulationResult | null;
+  primary: Difference | null;
+  vs_distance: Difference | null;
+  /** Both models refitted without any footprint-derived input (amendment 1). */
+  footprint_free: Difference | null;
+  footprint_free_auc: { model: number | null; previous: number | null };
+  imputed_footprint_share: number | null;
+}
+
+export interface ParkResult {
+  protocol: string | null;
+  scored_at_utc: string | null;
+  dins?: ParkPopulation | null;
+  regional?: ParkPopulation | null;
+}
+
 export interface Results {
   palisades: Record<PopulationKey, PopulationResult | null>;
   eaton: (Partial<Record<PopulationKey, PopulationResult | null>> & { primary?: PrimaryResult }) | null;
   replication: { ours: number; published: number } | null;
   r4?: Partial<Record<PopulationKey, R4Result | null>>;
+  park?: ParkResult | null;
   demo: boolean;
 }
 
