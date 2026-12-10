@@ -82,17 +82,23 @@ def _ring_area(ring) -> float:
 
 
 # --------------------------------------------------------------------------- static
-def static_features(buildings: pd.DataFrame, footprints_path: Path, dem_path: Path,
+def static_features(buildings: pd.DataFrame, footprints_path, dem_path: Path,
                     fuel_path: Path) -> pd.DataFrame:
-    """Pre-fire features computable identically for any fire (no assessor data)."""
+    """Pre-fire features computable identically for any fire (no assessor data).
+
+    ``footprints_path`` is a USA Structures JSON file, or an (n, 2) array of structure points.
+    """
     import rasterio
     from scipy.ndimage import distance_transform_edt, uniform_filter
     from scipy.spatial import cKDTree
 
     out = buildings.copy()
     xy = out[["x", "y"]].to_numpy()
-    centroids = np.array([np.mean(np.array(f["geometry"]["rings"][0])[:-1], axis=0)
-                          for f in json.loads(footprints_path.read_text())["features"]])
+    if isinstance(footprints_path, np.ndarray):
+        centroids = footprints_path
+    else:
+        centroids = np.array([np.mean(np.array(f["geometry"]["rings"][0])[:-1], axis=0)
+                              for f in json.loads(footprints_path.read_text())["features"]])
     tree = cKDTree(centroids)
     for radius in (30, 100, 300):
         out[f"bld_count_r{radius}"] = [len(v) for v in tree.query_ball_point(xy, radius)]
@@ -143,11 +149,13 @@ def lonlat_to_utm(lon, lat):
     return xs[0], ys[0]
 
 
-def attribute_detections(detections: pd.DataFrame, fire: str) -> pd.DataFrame:
+def attribute_detections(detections: pd.DataFrame, fire: str, ignition=None,
+                         seed_lonlat=None) -> pd.DataFrame:
     """Causal clustering: a detection joins the fire if it is near the seed or near a
     detection of that fire that was available no later than itself."""
-    ignition = FIRES[fire]["ignition"]
-    seed = np.array(lonlat_to_utm(*SEEDS_LONLAT[fire]))
+    ignition = FIRES[fire]["ignition"] if ignition is None else ignition
+    seed = np.array(lonlat_to_utm(*(SEEDS_LONLAT[fire] if seed_lonlat is None
+                                    else seed_lonlat)))
     frame = detections[detections["observed"] >= ignition - timedelta(minutes=30)]
     frame = frame.sort_values("available")
     members: list[np.ndarray] = []
@@ -179,11 +187,13 @@ def attribute_detections(detections: pd.DataFrame, fire: str) -> pd.DataFrame:
 class Winds:
     """HRRR forecast winds cropped on download; earth-relative after rotation."""
 
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, every_hours: int = 1):
         self.runs = {}
         for path in sorted(directory.glob("hrrr_*_f*.npz")):
             with np.load(path) as data:
                 init = pd.Timestamp(str(data["init"]))
+                if init.hour % every_hours:
+                    continue  # revision 4 uses even-hour runs for every fire
                 self.runs.setdefault(init, {})[int(data["lead_hours"])] = {
                     "u": data["ugrd"], "v": data["vgrd"], "gust": data["gust"],
                     "transform": tuple(data["transform"]), "crs": str(data["crs_wkt"])}
@@ -224,6 +234,11 @@ def rotate_to_earth(u_grid, v_grid, lon):
 
 
 # --------------------------------------------------------------------------- dynamic
+def is_goes(frame: pd.DataFrame) -> np.ndarray:
+    """GOES pixels (any satellite: goes16, goes17, goes18) as opposed to VIIRS points."""
+    return frame["source"].astype(str).str.startswith("goes").to_numpy()
+
+
 def known_fire(detections: pd.DataFrame, issue: pd.Timestamp) -> pd.DataFrame:
     return detections[detections["available"] <= issue]
 
@@ -235,12 +250,12 @@ def distance_to_known(xy: np.ndarray, known: pd.DataFrame) -> np.ndarray:
     from scipy.spatial import cKDTree
 
     best = np.full(len(xy), FAR_M)
-    goes = known[known["source"] == "goes18"]
+    goes = known[is_goes(known)]
     if len(goes):
         unique = {tuple(map(tuple, f)) for f in goes["footprint"]}
         area = shapely.union_all([shapely.Polygon(f) for f in unique])
         best = np.minimum(best, shapely.distance(shapely.points(xy), area))
-    viirs = known[known["source"] != "goes18"]
+    viirs = known[~is_goes(known)]
     if len(viirs):
         tree = cKDTree(viirs[["x", "y"]].to_numpy())
         k = min(8, len(viirs))
@@ -252,7 +267,7 @@ def distance_to_known(xy: np.ndarray, known: pd.DataFrame) -> np.ndarray:
 
 
 def dynamic_features(buildings: pd.DataFrame, detections: pd.DataFrame, winds: Winds,
-                     issue: pd.Timestamp, fire: str) -> pd.DataFrame:
+                     issue: pd.Timestamp, fire: str, ignition=None) -> pd.DataFrame:
     """Forecast-time features at ``issue`` for every building (reached ones flagged)."""
     from scipy.spatial import cKDTree
 
@@ -269,8 +284,9 @@ def dynamic_features(buildings: pd.DataFrame, detections: pd.DataFrame, winds: W
     out["approach_m_per_h"] = (d_before - d_known) / 3.0
     out["log_d_known"] = np.log1p(d_known)
     out["log_d_recent"] = np.log1p(out["d_recent_m"].to_numpy())
-    out["has_viirs"] = float((known["source"] != "goes18").any())
-    hours = (issue - FIRES[fire]["ignition"]).total_seconds() / 3600
+    out["has_viirs"] = float((~is_goes(known)).any())
+    ignition = FIRES[fire]["ignition"] if ignition is None else ignition
+    hours = (issue - ignition).total_seconds() / 3600
     out["hours_since_ignition"] = hours
 
     front = recent if len(recent) else known
@@ -384,7 +400,7 @@ def assemble_rows(fire: str, data: Path = Path("data/active_fire"),
 
 def viirs_only_reached(frame: pd.DataFrame, detections: pd.DataFrame) -> np.ndarray:
     """Sensitivity at-risk rule: reached only by VIIRS pixels known at the issue time."""
-    viirs = detections[detections["source"] != "goes18"]
+    viirs = detections[~is_goes(detections)]
     reached = np.zeros(len(frame), bool)
     for issue, part in frame.groupby("issue"):
         known = known_fire(viirs, issue)

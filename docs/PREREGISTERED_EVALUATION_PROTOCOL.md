@@ -184,3 +184,64 @@ population is added; the primary analysis is unchanged.
 - Same issue times, information rule, at-risk rule, features, fixed models, folds and
   metrics. The regional analysis is reported next to the primary result for Palisades
   (development, out-of-fold) and Eaton (test, scored once).
+
+# Revision 4 — multi-fire active-fire forecasting (registered 2026-12-10)
+
+Registered after the fire list and inputs were chosen and **before** any revision 4 feature
+table was built or any model was fitted. Revision 3 and its Eaton test are complete and are
+not rescored or changed; this revision adds fires and features. Decisions D037–D039.
+
+- **Question.** At an issue time *t*, does a model trained on many California fires rank the
+  residential buildings not yet reached by the fire better than (a) the distance to the known
+  fire and (b) the revision 3 model trained on Palisades alone?
+- **Fires.** The `REGISTRY` in `src/emberestimate/active_fire/fires.py`: 20 Southern
+  California (and Kern County) fires from 2018-11 to 2025-01 with ≥ 20 destroyed DINS
+  structures; a fire is kept if it has ≥ 20 destroyed and ≥ 20 not-destroyed residential
+  records. **Test fire: Mountain (Ventura County, 2024-11-06)**, chosen before any feature was
+  built because it is the largest wind-driven Santa Ana fire not yet used; it is built but
+  never inspected, and scored **once** with a lock (as Eaton in revision 3). Every other fire
+  is development data, including Eaton, whose revision 3 test is complete. Eaton numbers in
+  revision 4 are therefore not blind.
+- **Populations.** Primary: the regional population of revision 3 amendment 1 (DINS
+  residential records plus uninspected residential USA Structures footprints ≥ 60 m², > 15 m
+  from any DINS point, in the DINS extent + 600 m, labelled not destroyed). Revision 3 showed
+  that the DINS-only population is conditioned on the eventual burn area (distance ranks
+  below chance there), so the regional population is the practical forecasting question.
+  Secondary: the inspected (DINS-only) population. Labels as in revision 3.
+- **Information rule.** As revision 3, generalised: GOES-16 FDC before 2019-02-12, GOES-17
+  until 2023-01-04, GOES-18 after; VIIRS I-band where the NOAA archive exists (2024-02 on);
+  HRRR runs initialised at even UTC hours ≤ *t* − 2 h (leads 3/5/7 h; even hours for every
+  fire, Palisades and Eaton included, to keep downloads under the 10 GB rule). Discovery time
+  and origin from WFIGS Incident Locations. LANDFIRE FBFM40 from the last release mapping
+  fuels before the fire (LF2016 for 2018–2022, LF2023 for 2023, LF2024 for 2024–2025).
+- **Features.** Revision 3 static and dynamic features, with building densities counted over
+  every footprint centroid plus every DINS point without a footprint within 20 m. Revision 4
+  set `V4`: static = nearest-building distance, building counts (30/100/300 m), slope, 100 m
+  slope, 300 m TPI, distance to wildland fuel, wildland fuel shares (absolute elevation,
+  aspect and footprint area are dropped as not portable across fires: footprint layers drawn
+  after older fires miss destroyed homes); dynamic = the revision 3 dynamic features plus
+  downwind and crosswind distance from the nearest recent detection (km, wind at that
+  detection), wind push (front wind speed × downwind cosine), log known fire area (GOES
+  pixels), log 3-hour area growth ratio, log fire radiative power within 5 km per GOES scan in
+  the last 2 h, share of structures within 300 m already inside the known fire area, and the
+  terrain slope from the nearest recent detection to the building.
+- **Models (fixed, no tuning).** `distance` (unfitted, −distance to the known fire area);
+  `R3_palisades` (revision 3 SD gradient boosting fitted on Palisades only); `R3_pooled`
+  (revision 3 SD features, gradient boosting, pooled fires); `V4_logistic`, `V4_hgb`
+  (revision 3 hyperparameters; monotone: decreasing in log distance and log recent distance,
+  increasing in log ember exposure and the reached share) and `V4_ensemble` (mean of the two
+  probabilities). Pooled fits weight each row by 1/√(at-risk rows of its fire) and use at most
+  100,000 at-risk rows per fire (random, seed 0); evaluation uses every row.
+- **Development evaluation.** Leave-one-fire-out over development fires: each fire is scored
+  by models fitted on the other development fires (`R3_palisades` on Palisades uses the
+  revision 3 block out-of-fold scores). Per fire: mean ROC-AUC over eligible issue times
+  (≥ 10 destroyed and ≥ 10 not destroyed in the at-risk set). Summary: mean over fires with at
+  least one eligible issue, with 500 resamples of 937.5 m blocks stratified by fire.
+  **Selection rule:** the `V4_*` model with the highest summary AUC in the primary population
+  becomes the final model. Also reported: Palisades within-fire block cross-validation with
+  the other fires added to every training fold.
+- **Primary test (Mountain, once).** Final model refitted on all development fires. Mean
+  ROC-AUC over Mountain's eligible issue times, final model minus `distance`, regional
+  population, 95% interval from 1,000 block resamples; supported if the interval is above 0.
+  Secondary: final minus `R3_palisades`; the inspected population; Recall@10%; Brier and
+  calibration slope. Every number is reported, including a null or negative result.

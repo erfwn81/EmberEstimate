@@ -1,7 +1,7 @@
 """Public, account-free sources of time-stamped fire and weather information.
 
-* GOES-18 ABI L2 Fire Detection and Characterization, CONUS, every 5 minutes
-  (``noaa-goes18`` on AWS Open Data). File names carry scan start and creation times.
+* GOES-16/17/18 ABI L2 Fire Detection and Characterization, CONUS, every 5 minutes
+  (``noaa-goes18`` etc. on AWS Open Data). File names carry scan start and creation times.
 * VIIRS enterprise active fires, I-band 375 m (``noaa-nesdis-{snpp,n20,n21}-pds``).
   Granule headers carry a footprint polygon, so granules over the study area are found
   with small range reads before any full download.
@@ -89,10 +89,11 @@ def download(url: str, path: Path) -> int:
     return len(payload)
 
 
-def goes_keys(start: datetime, end: datetime, product: str = "ABI-L2-FDCC") -> list[dict]:
+def goes_keys(start: datetime, end: datetime, product: str = "ABI-L2-FDCC",
+              bucket: str = GOES_BUCKET) -> list[dict]:
     keys, hour = [], start.replace(minute=0, second=0, microsecond=0)
     while hour <= end:
-        keys += s3_list(GOES_BUCKET, f"{product}/{hour:%Y/%j/%H}/")
+        keys += s3_list(bucket, f"{product}/{hour:%Y/%j/%H}/")
         hour += timedelta(hours=1)
     return [k for k in keys if start <= file_times(k["key"], calendar=False)["start"] <= end]
 

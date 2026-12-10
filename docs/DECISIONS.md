@@ -481,3 +481,33 @@ distance (+0.06, interval −0.03 to +0.15). Probabilities do not transfer (cali
 0.2–0.4), so the forecast replay shows rankings. All numbers are reported in
 ACTIVE_FIRE_RESULTS.md. Predictions, maps and app views stay local, because DINS terms
 remain unconfirmed.
+
+## D037: Revision 4 — more fires, one held-out test fire
+
+On 2026-12-10 the user asked for more fires, "especially Southern California", and a more
+accurate model. The CAL FIRE DINS statewide share lists every inspected fire since 2013.
+Fires before 2018-11 are excluded because no fire-detection archive covers them (GOES-16 was
+moving to 75.2 W during the December 2017 fires; GOES-17 data start in late 2018), and the
+public VIIRS enterprise archive starts in February 2024, so older fires are GOES-only. The
+rule (Southern California counties plus Kern, discovered 2018-11 or later, ≥ 20 destroyed
+structures) gives 20 fires. Mountain (Ventura, November 2024) is the new held-out test fire,
+picked before any feature table was built as the largest Santa Ana fire not yet used; Eaton,
+already tested once under revision 3, becomes development data. Revision 4 of the protocol
+was committed before any multi-fire model was fitted.
+
+## D038: Portable features only, and density from footprints plus DINS points
+
+Footprint layers are drawn from imagery of varying dates. For a fire before that imagery, a
+destroyed and not-rebuilt home can be missing, which would leak the outcome through
+footprint area or local density. Revision 4 therefore drops footprint area, counts density
+over footprints plus every DINS point with no footprint within 20 m, and reports the
+footprint match rate of destroyed and surviving records for every development fire. Absolute
+elevation and aspect are dropped from the new feature set because they encode where one fire
+burned rather than why (in revision 3, static models reversed on Eaton).
+
+## D039: Primary population for revision 4 is regional
+
+Revision 3 showed that inside the DINS-only population distance to the fire ranks below
+chance, because inspection follows the eventual burn area. A forecaster ranks every home in
+the area, so revision 4 makes the regional population primary and keeps DINS-only as
+secondary. This choice is disclosed as informed by revision 3 results.

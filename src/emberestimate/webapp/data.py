@@ -185,7 +185,8 @@ def _detections(detections: pd.DataFrame, issues: pd.DatetimeIndex) -> tuple[lis
     frame["hour"] = _hour_index(pd.to_datetime(frame["available"], utc=True), issues)
     frame = frame[frame["hour"] >= 0].sort_values("hour")
 
-    goes = frame[frame["source"] == "goes18"]
+    is_goes = frame["source"].astype(str).str.startswith("goes")
+    goes = frame[is_goes]
     seen, rings = set(), []
     for footprint, hour in zip(goes["footprint"], goes["hour"], strict=True):
         key = tuple(map(tuple, footprint))
@@ -205,7 +206,7 @@ def _detections(detections: pd.DataFrame, issues: pd.DatetimeIndex) -> tuple[lis
                                                  zip(lon[start:end], lat[start:end], strict=True)]})
             start = end
 
-    points = frame[frame["source"] != "goes18"]
+    points = frame[~is_goes]
     if len(points):
         lon, lat = to_lonlat(points["x"], points["y"])
     else:

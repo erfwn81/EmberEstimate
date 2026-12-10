@@ -1,10 +1,11 @@
 """Fire detections with observation and availability times, in EPSG:32611.
 
-GOES-18 FDC pixels (~2 x 3 km at Los Angeles) are kept as footprint polygons; VIIRS I-band
-pixels (375 m at nadir) as points with an approximate radius. ``available`` is the file
+GOES-16/17/18 FDC pixels (~2 x 3 km at Los Angeles from GOES-West) are kept as footprint
+polygons; VIIRS I-band pixels (375 m at nadir) as points with an approximate radius. ``available`` is the file
 creation time in the NOAA archive, i.e. the earliest time a forecaster could have read it.
 """
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,8 @@ def goes_detections(path: Path, box_utm) -> list[dict]:
 
     times = file_times(path.name, calendar=False)
     observed = times["start"] + (times["end"] - times["start"]) / 2
+    satellite = re.search(r"_G(\d\d)_", path.name)
+    source = f"goes{satellite.group(1)}" if satellite else "goes18"
     with rasterio.open(f"netcdf:{path}:Mask") as mask_source:
         crs, affine = mask_source.crs, mask_source.transform
         x0, y0, x1, y1 = box_utm
@@ -53,7 +56,7 @@ def goes_detections(path: Path, box_utm) -> list[dict]:
         if not (x0 <= centre_x <= x1 and y0 <= centre_y <= y1):
             continue
         detections.append({
-            "source": "goes18", "observed": observed, "available": times["created"],
+            "source": source, "observed": observed, "available": times["created"],
             "x": centre_x, "y": centre_y,
             "footprint": [(float(a), float(b)) for a, b in zip(cx, cy, strict=True)],
             "radius_m": float(np.sqrt(abs(_area(cx, cy)) / np.pi)),
