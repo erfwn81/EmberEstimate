@@ -187,9 +187,95 @@ straight from those files.
   learner given the new features is level (+0.003, −0.012 to +0.017) and catches more of the
   destroyed homes in its top 10% (+0.035, +0.007 to +0.054). The tuned learner's extra
   flexibility fits patterns of Palisades that do not carry over to Eaton. Against distance it
-  is level: +0.002 (−0.074 to +0.061). <!-- REVERSE_REGIONAL -->
+  is level: +0.002 (−0.074 to +0.061).
+- **Reverse transfer, all homes (exploratory).** Trained on Eaton (inner cross-validated AUC 0.957) and scored on Palisades, every trained model ranks the area *below* chance: tuned 0.479, revision-3 0.444, static only 0.265, while distance alone reaches 0.622. The tuned model is slightly ahead of the revision-3 model (+0.035, +0.004 to +0.067), but with both below a coin flip the difference has no practical meaning. Even the "which part of the region burns" signal, strong within a fire, did not carry over from Eaton to Palisades; Park (revision 5, trained on both fires) is the first test where it did.
 
-<!-- R4_TABLES -->
+The tables below are printed by `scripts/active_fire/r4_tables.py` from `r4_dins.json` and `r4_regional.json`.
+
+### Palisades development (out-of-fold)
+
+| Model | Inspected: AUC [95% CI] | Inspected: Recall@10% | Regional: AUC [95% CI] | Regional: Recall@10% |
+|---|---|---|---|---|
+| Tuned LightGBM, all features (R4-LGBM) | 0.665 [0.61, 0.73] | 0.134 | 0.947 [0.92, 0.97] | 0.506 |
+| Boosted, SD + new features (R4-HGB) | 0.636 [0.58, 0.71] | 0.128 | 0.941 [0.91, 0.96] | 0.486 |
+| Boosted, static + dynamic (SD, revision 3) | 0.629 [0.57, 0.71] | 0.114 | 0.938 [0.91, 0.96] | 0.477 |
+| Boosted, static only (S) | 0.635 | 0.131 | 0.912 | 0.453 |
+| Distance to known fire (unfitted) | 0.466 [0.41, 0.51] | 0.082 | 0.622 [0.49, 0.72] | 0.137 |
+| **Primary: R4-LGBM − SD** | +0.036 [-0.002, +0.072] (P>0 0.97) | +0.020 [-0.015, +0.037] (P>0 0.85) | +0.008 [+0.004, +0.014] (P>0 1.00) ✔ | +0.029 [+0.012, +0.058] (P>0 1.00) ✔ |
+| R4-HGB − SD | +0.007 [-0.016, +0.027] (P>0 0.78) | +0.014 [-0.007, +0.022] (P>0 0.82) | +0.003 [-0.003, +0.010] (P>0 0.84) | +0.009 [-0.018, +0.038] (P>0 0.78) |
+| Distance − SD | -0.163 [-0.284, -0.095] (P>0 0.00) | -0.032 [-0.096, -0.011] (P>0 0.00) | -0.317 [-0.452, -0.209] (P>0 0.00) | -0.340 [-0.599, -0.180] (P>0 0.00) |
+| R4-LGBM − Distance | +0.199 [+0.135, +0.312] (P>0 1.00) ✔ | +0.052 [+0.034, +0.096] (P>0 1.00) ✔ | +0.325 [+0.217, +0.459] (P>0 1.00) ✔ | +0.368 [+0.208, +0.633] (P>0 1.00) ✔ |
+
+Rows: Inspected 41,536 rows (8,300 buildings, 17 eligible issue times); Regional 205,720 rows (19,524 buildings, 17 eligible issue times). ✔ marks an interval whose lower bound is above zero.
+
+### Ablation (revision-3 HGB settings, one family removed at a time)
+
+| R4-HGB variant | Inspected: AUC | Inspected: change vs all | Regional: AUC | Regional: change vs all |
+|---|---|---|---|---|
+| All new features | 0.636 | — | 0.941 | — |
+| Without F1 vegetation | 0.636 | -0.000 | 0.938 | -0.003 |
+| Without F2 neighbours | 0.637 | +0.001 | 0.940 | -0.001 |
+| Without F3 fire geometry | 0.645 | +0.009 | 0.940 | -0.001 |
+| Revision-3 SD (no new features) | 0.629 | -0.007 | 0.938 | -0.003 |
+
+A negative change means the family helped (removing it lowered the AUC).
+
+### Tuned settings per outer fold (25 TPE trials, inner GroupKFold(3))
+
+| Population | Fold | Inner AUC | Leaves | Learning rate | Trees | Min leaf | Subsample | Column share | L2 |
+|---|---|---|---|---|---|---|---|---|---|
+| Inspected | 1 | 0.650 | 62 | 0.011 | 541 | 163 | 0.80 | 0.94 | 8.29 |
+| Inspected | 2 | 0.682 | 45 | 0.018 | 426 | 41 | 0.66 | 0.56 | 6.56 |
+| Inspected | 3 | 0.628 | 53 | 0.029 | 647 | 28 | 0.86 | 0.57 | 9.45 |
+| Inspected | 4 | 0.664 | 60 | 0.080 | 776 | 285 | 0.85 | 0.67 | 3.97 |
+| Inspected | 5 | 0.632 | 28 | 0.037 | 407 | 387 | 0.64 | 0.60 | 1.61 |
+| Regional | 1 | 0.938 | 47 | 0.044 | 504 | 55 | 0.66 | 0.52 | 4.24 |
+| Regional | 2 | 0.947 | 47 | 0.027 | 752 | 91 | 0.87 | 0.54 | 8.28 |
+| Regional | 3 | 0.940 | 54 | 0.045 | 616 | 69 | 0.82 | 0.59 | 9.83 |
+| Regional | 4 | 0.934 | 43 | 0.041 | 532 | 338 | 0.87 | 0.68 | 4.37 |
+| Regional | 5 | 0.956 | 55 | 0.020 | 422 | 324 | 0.67 | 0.62 | 0.57 |
+
+### Pooled AUC by hours until the building was inside the detected area
+
+| Population | Hours | Rows | R4-LGBM | SD | Distance |
+|---|---|---|---|---|---|
+| Inspected | 0-3h | 16,839 | 0.756 | 0.723 | 0.474 |
+| Inspected | 3-12h | 17,787 | 0.681 | 0.646 | 0.526 |
+| Inspected | >12h_or_never | 5,679 | 0.630 | 0.588 | 0.537 |
+| Regional | 0-3h | 39,990 | 0.918 | 0.899 | 0.583 |
+| Regional | 3-12h | 45,281 | 0.906 | 0.896 | 0.582 |
+| Regional | >12h_or_never | 62,411 | 0.982 | 0.976 | 0.509 |
+
+### Eaton second look (exploratory: trained on all Palisades)
+
+| Model | Inspected: AUC [95% CI] | Inspected: Recall@10% | Regional: AUC [95% CI] | Regional: Recall@10% |
+|---|---|---|---|---|
+| Tuned LightGBM, all features (R4-LGBM) | 0.594 [0.52, 0.64] | 0.117 | 0.660 [0.60, 0.71] | 0.206 |
+| Boosted, SD + new features (R4-HGB) | 0.597 [0.53, 0.64] | 0.123 | 0.713 [0.65, 0.80] | 0.241 |
+| Boosted, static + dynamic (SD, revision 3) | 0.583 [0.52, 0.63] | 0.125 | 0.710 [0.64, 0.80] | 0.206 |
+| Boosted, static only (S) | 0.589 | 0.134 | 0.330 | 0.043 |
+| Distance to known fire (unfitted) | 0.565 [0.50, 0.64] | 0.094 | 0.657 [0.58, 0.75] | 0.166 |
+| **Primary: R4-LGBM − SD** | +0.010 [-0.024, +0.043] (P>0 0.70) | -0.008 [-0.038, +0.013] (P>0 0.20) | -0.050 [-0.132, -0.010] (P>0 0.01) | +0.000 [-0.064, +0.041] (P>0 0.51) |
+| R4-HGB − SD | +0.014 [-0.023, +0.045] (P>0 0.74) | -0.002 [-0.026, +0.016] (P>0 0.38) | +0.003 [-0.012, +0.017] (P>0 0.65) | +0.035 [+0.007, +0.054] (P>0 0.98) ✔ |
+| Distance − SD | -0.018 [-0.091, +0.094] (P>0 0.43) | -0.031 [-0.059, +0.048] (P>0 0.12) | -0.052 [-0.145, +0.036] (P>0 0.14) | -0.040 [-0.134, +0.126] (P>0 0.37) |
+| R4-LGBM − Distance | +0.029 [-0.075, +0.088] (P>0 0.65) | +0.023 [-0.058, +0.043] (P>0 0.77) | +0.002 [-0.074, +0.061] (P>0 0.43) | +0.040 [-0.124, +0.123] (P>0 0.64) |
+
+Rows: Inspected 55,264 rows (10,256 buildings, 10 eligible issue times); Regional 421,042 rows (34,009 buildings, 10 eligible issue times). ✔ marks an interval whose lower bound is above zero.
+
+### Reverse transfer (exploratory: trained on Eaton, scored on Palisades)
+
+| Model | Inspected: AUC [95% CI] | Inspected: Recall@10% | Regional: AUC [95% CI] | Regional: Recall@10% |
+|---|---|---|---|---|
+| Tuned LightGBM, all features (R4-LGBM) | 0.431 [0.38, 0.49] | 0.074 | 0.479 [0.36, 0.60] | 0.063 |
+| Boosted, SD + new features (R4-HGB) | 0.452 [0.40, 0.51] | 0.074 | 0.430 [0.33, 0.54] | 0.053 |
+| Boosted, static + dynamic (SD, revision 3) | 0.463 [0.39, 0.54] | 0.079 | 0.444 [0.35, 0.55] | 0.057 |
+| Boosted, static only (S) | 0.471 | 0.078 | 0.265 | 0.043 |
+| Distance to known fire (unfitted) | 0.466 [0.41, 0.51] | 0.082 | 0.622 [0.49, 0.72] | 0.137 |
+| **Primary: R4-LGBM − SD** | -0.032 [-0.087, +0.019] (P>0 0.13) | -0.004 [-0.013, +0.005] (P>0 0.16) | +0.035 [+0.004, +0.067] (P>0 0.99) ✔ | +0.007 [-0.000, +0.017] (P>0 0.97) |
+| R4-HGB − SD | -0.012 [-0.063, +0.036] (P>0 0.32) | -0.004 [-0.009, +0.003] (P>0 0.13) | -0.014 [-0.044, +0.006] (P>0 0.10) | -0.004 [-0.011, -0.001] (P>0 0.01) |
+| Distance − SD | +0.003 [-0.111, +0.089] (P>0 0.47) | +0.003 [-0.034, +0.021] (P>0 0.50) | +0.178 [-0.046, +0.356] (P>0 0.94) | +0.081 [-0.014, +0.152] (P>0 0.94) |
+
+Rows: Inspected 41,536 rows (8,300 buildings, 17 eligible issue times); Regional 205,720 rows (19,524 buildings, 17 eligible issue times). ✔ marks an interval whose lower bound is above zero.
 
 **Rebuild notes.**
 
