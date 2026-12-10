@@ -225,7 +225,7 @@ def test_new_model_leads_only_after_a_supported_camp_test(v7_client):
     _camp_result(test, supported=False)
     bundle = client.get(f"/api/replay/{FIRE}?population=regional").json()
     assert bundle["ranking_short"]["model"] == "Last round's model"
-    assert "did not rank homes better" in bundle["ranking_note"]
+    assert "not clearly better" in bundle["ranking_note"]
 
 
 def _v7_metrics(auc):

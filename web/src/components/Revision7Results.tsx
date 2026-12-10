@@ -26,7 +26,7 @@ const DETAIL: Record<string, string> = {
 };
 
 function signed(value: number | null | undefined) {
-  return value == null ? "–" : `${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
+  return value == null ? "–" : `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(3)}`;
 }
 
 function interval(ci: Interval | { ci95: [number, number] } | null | undefined) {
@@ -179,6 +179,18 @@ function CampTest({ test, population }: { test: R7Test; population: PopulationKe
         Against distance only: <b className="tabular font-semibold text-stone-900">{signed(test.vs_distance.difference)}</b>
         <span className="tabular"> ({interval(test.vs_distance)})</span>.
       </Card>
+      {entry && (entry.models.distance?.weighted ?? 0) > (entry.models.V7_ensemble?.weighted ?? 1) && (
+        <Card className="border-amber-200 bg-amber-50/60 p-5 text-sm leading-relaxed text-amber-950">
+          <div className="font-medium">When most homes were lost, distance did better</div>
+          The average above gives every hour the same weight, and most of Camp's scored hours come late, when few
+          destroyed homes were still ahead of the fire. Weighted by the homes lost, distance only scores{" "}
+          <b className="tabular">{fmtAuc(entry.models.distance.weighted)}</b> against{" "}
+          <b className="tabular">{fmtAuc(entry.models.V7_ensemble.weighted)}</b> for the new model and{" "}
+          <b className="tabular">{fmtAuc(entry.models.V4_ensemble?.weighted)}</b> for last round&apos;s. In the first hours,
+          as the fire reached Paradise, both models ranked homes no better than chance: they favoured isolated homes in
+          steep brush, while the dense town burned (exploratory, after the test).
+        </Card>
+      )}
       {entry ? (
         <>
           <div className="grid gap-4 sm:grid-cols-3">

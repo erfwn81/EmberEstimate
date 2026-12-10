@@ -9,7 +9,7 @@ const HI = 1.0;
 const pos = (auc: number) => `${((Math.min(HI, Math.max(LO, auc)) - LO) / (HI - LO)) * 100}%`;
 
 function signed(value: number | null | undefined) {
-  return value == null ? "–" : `${value >= 0 ? "+" : ""}${value.toFixed(3)}`;
+  return value == null ? "–" : `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(3)}`;
 }
 
 function intervalText(interval: Interval | null | undefined) {

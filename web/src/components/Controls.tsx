@@ -14,17 +14,21 @@ interface SegmentedProps<T extends string> {
   label: string;
   /** Stretch to the parent's width with equal segments. */
   block?: boolean;
+  /** With ``block``: segments per row; more options wrap onto further rows. */
+  columns?: number;
   size?: "sm" | "md";
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label, block, size = "md" }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ value, options, onChange, label, block, columns, size = "md" }: SegmentedProps<T>) {
   const pad = size === "sm" ? "px-3 py-1 text-[13px]" : "px-4 py-1.5 text-sm";
+  const perRow = block ? Math.min(columns ?? options.length, options.length) : options.length;
+  const rows = Math.ceil(options.length / perRow);
   return (
     <div
       role="group"
       aria-label={label}
-      className={`${block ? "grid w-full" : "inline-flex"} rounded-full bg-stone-100 p-1`}
-      style={block ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
+      className={`${block ? "grid w-full" : "inline-flex"} ${rows > 1 ? "gap-0.5 rounded-2xl" : "rounded-full"} bg-stone-100 p-1`}
+      style={block ? { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` } : undefined}
     >
       {options.map((option) => {
         const selected = option.value === value;

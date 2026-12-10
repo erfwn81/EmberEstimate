@@ -337,8 +337,8 @@ def _ranking_choice(fire: str, rankings_columns: dict[str, str]) -> dict:
             labels[key] = POOLED_LABELS[rankings_columns[key]]
             short[key] = POOLED_SHORT[rankings_columns[key]]
         if v7_supported() is False:
-            note = ("Last round's model stays the default: on the Camp test the new model did "
-                    "not rank homes better (see Results). Both are one click away.")
+            note = ("Last round's model stays the default: on the Camp test the new model was "
+                    "not clearly better (see Results). Both are one click away.")
     if fire == EARLIER_TRAINED_ON and "earlier" in rankings_columns:
         labels["earlier"] = ("Earlier model, trained on other neighbourhoods of this fire "
                              "(scored out of fold)")

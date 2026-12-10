@@ -183,6 +183,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
                 <Field label="Rank homes by">
                   <Segmented
                     block
+                    columns={ready.availableRankings.length > 3 ? 2 : undefined}
                     size="sm"
                     label="Rank homes by"
                     value={ranking}
