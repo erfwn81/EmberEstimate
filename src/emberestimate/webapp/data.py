@@ -60,6 +60,13 @@ MULTI_LABELS = {"distance": "Distance to the fire only",
                 "V4_logistic": "New model, logistic",
                 "V4_hgb": "New model, boosted trees",
                 "V4_ensemble": "New model (average of both)"}
+# The earlier (revision 3) model, trained on Palisades alone: on Palisades its scores are out of
+# fold (neighbourhood blocks), on every other fire it never saw the fire.
+EARLIER = "R3_palisades"
+EARLIER_TRAINED_ON = "palisades"
+RANKING_LABELS = {"model": "New model, trained on other fires (it never saw this one)",
+                  "earlier": "Earlier model, trained on the Palisades fire only",
+                  "distance": "Distance to the fire only"}
 RESULT_MODELS = {"SD_hgb": "Warning model (buildings + fire + wind)",
                  "S_hgb": "Buildings and terrain only",
                  "distance_rank": "Distance to the fire only"}
@@ -181,8 +188,10 @@ def meta() -> dict:
                 == "multi" for f in fires)
     model_label = (MULTI_LABELS.get(selected_model(), "New model") + ", trained on other fires"
                    if multi else RESULT_MODELS["SD_hgb"])
-    return {"fires": fires, "demo": (data_dir() / "DEMO").exists(),
-            "rankings": {"model": model_label, "distance": RESULT_MODELS["distance_rank"]}}
+    rankings = {"model": model_label, "distance": RESULT_MODELS["distance_rank"]}
+    if multi:
+        rankings["earlier"] = RANKING_LABELS["earlier"]
+    return {"fires": fires, "demo": (data_dir() / "DEMO").exists(), "rankings": rankings}
 
 
 @lru_cache(maxsize=6)
@@ -199,6 +208,9 @@ def replay_bundle(fire: str, population: str) -> dict:
     if mode == "multi":
         paths = _multi_paths(fire, population)
         rankings_columns = {"model": selected_model(), "distance": "distance"}
+        if EARLIER in _parquet_columns(paths["scores"]):
+            rankings_columns = {"model": selected_model(), "earlier": EARLIER,
+                                "distance": "distance"}
     else:
         paths = _paths(fire, population)
         rankings_columns = RANKINGS
@@ -252,6 +264,7 @@ def replay_bundle(fire: str, population: str) -> dict:
         "fire": fire, "name": info["name"], "role": info["role"], "population": population,
         "population_label": POPULATIONS[population], "source": mode,
         "model_label": MULTI_LABELS.get(rankings_columns["model"], RESULT_MODELS["SD_hgb"]),
+        **_ranking_choice(fire, rankings_columns),
         "hours": [local_label(issue) for issue in issues],
         "buildings": {"id": buildings["record_id"].astype("int64").tolist(),
                       "lon": lon.tolist(), "lat": lat.tolist(),
@@ -264,6 +277,35 @@ def replay_bundle(fire: str, population: str) -> dict:
         "detections": {"goes": goes, "viirs": viirs, "known": known_counts},
         "bounds": [float(lon.min()), float(lat.min()), float(lon.max()), float(lat.max())],
     }
+
+
+def _parquet_columns(path: Path) -> list[str]:
+    import pyarrow.parquet as pq
+
+    return pq.read_schema(path).names
+
+
+def _ranking_choice(fire: str, rankings_columns: dict[str, str]) -> dict:
+    """Labels of the rankings a bundle carries and the one the pages open on.
+
+    A fire opens on the model that learned from that fire when there is one (the earlier model
+    on Palisades, scored out of fold by neighbourhood), otherwise on the new multi-fire model,
+    which never saw the fire it is shown on (D045).
+    """
+    if "earlier" not in rankings_columns:
+        return {}
+    labels = dict(RANKING_LABELS)
+    note = None
+    default = "model"
+    if fire == EARLIER_TRAINED_ON:
+        labels["earlier"] = ("Earlier model, trained on other neighbourhoods of this fire "
+                             "(scored out of fold)")
+        default = "earlier"
+        note = ("Palisades opens on the earlier model: it learned from other neighbourhoods "
+                "of this fire. The new model never saw Palisades and ranks its homes much "
+                "worse here, though it does better on every other fire and on the Mountain "
+                "test (see Results).")
+    return {"ranking_labels": labels, "default_ranking": default, "ranking_note": note}
 
 
 def _damage_codes(buildings: pd.DataFrame) -> np.ndarray:

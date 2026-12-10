@@ -1,4 +1,6 @@
-export type RankingKey = "model" | "distance";
+/** "model" = the forecast model; "earlier" = the revision 3 model (multi-fire bundles only). */
+export type RankingKey = "model" | "earlier" | "distance";
+type RankingLabels = Partial<Record<RankingKey, string>> & Record<"model" | "distance", string>;
 export type PopulationKey = "dins" | "regional";
 
 export interface HourLabel {
@@ -29,7 +31,7 @@ export interface FireMeta {
 export interface Meta {
   fires: FireMeta[];
   demo: boolean;
-  rankings: Record<RankingKey, string>;
+  rankings: RankingLabels;
 }
 
 /** The /api/replay payload as it travels (matrices are base64). */
@@ -42,6 +44,10 @@ export interface ReplayPayload {
   /** "multi" = leave-one-fire-out scores of the multi-fire model; "legacy" = revision 3. */
   source?: string;
   model_label?: string;
+  /** Multi-fire bundles: a label per ranking, the ranking the pages open on and a note. */
+  ranking_labels?: Partial<Record<RankingKey, string>>;
+  default_ranking?: RankingKey;
+  ranking_note?: string | null;
   hours: HourLabel[];
   buildings: {
     id: number[];
@@ -54,7 +60,7 @@ export interface ReplayPayload {
   };
   damage_labels?: Record<string, string>;
   reached_at: string;
-  rankings: Record<RankingKey, string>;
+  rankings: RankingLabels;
   detections: {
     goes: { t: number; ring: [number, number][] }[];
     viirs: { t: number[]; lon: number[]; lat: number[] };
@@ -70,6 +76,8 @@ export interface Replay extends Omit<ReplayPayload, "reached_at" | "rankings"> {
   reachedAt: Uint8Array;
   /** hours x homes risk percentile (1-100, 0 = not ranked), row-major. */
   rankings: Record<RankingKey, Uint8Array>;
+  /** Rankings the bundle carries (a missing one falls back to "model" and is never offered). */
+  availableRankings: RankingKey[];
   /** Homes reached by each hour (cumulative). */
   reachedByHour: number[];
 }

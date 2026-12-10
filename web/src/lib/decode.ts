@@ -1,4 +1,4 @@
-import type { Replay, ReplayPayload } from "../types";
+import type { RankingKey, Replay, ReplayPayload } from "../types";
 
 export const NOT_REACHED = 255;
 /** Percentiles are ceil(rank * 100), so the top 10% of homes are 91-100. */
@@ -24,7 +24,27 @@ export function decodeReplay(payload: ReplayPayload): Replay {
     ...rest,
     n,
     reachedAt,
-    rankings: { model: base64ToBytes(rankings.model), distance: base64ToBytes(rankings.distance) },
+    rankings: {
+      model: base64ToBytes(rankings.model),
+      earlier: rankings.earlier ? base64ToBytes(rankings.earlier) : base64ToBytes(rankings.model),
+      distance: base64ToBytes(rankings.distance),
+    },
+    availableRankings: (["model", "earlier", "distance"] as RankingKey[]).filter((k) => rankings[k] !== undefined),
     reachedByHour,
   };
+}
+
+/** The ranking to show: the user's choice if this fire has it, else the fire's default. */
+export function pickRanking(replay: Replay, choice: RankingKey | null): RankingKey {
+  const available = replay.availableRankings;
+  if (choice && available.includes(choice)) return choice;
+  const fallback = replay.default_ranking;
+  return fallback && available.includes(fallback) ? fallback : "model";
+}
+
+/** Short button label of a ranking ("model" is the new model only in multi-fire bundles). */
+export function rankingShort(replay: Replay, key: RankingKey, legacyModel = "Our model"): string {
+  if (key === "distance") return "Distance only";
+  if (key === "earlier") return "Earlier model";
+  return replay.source === "multi" ? "New model" : legacyModel;
 }

@@ -15,6 +15,15 @@ categories wherever reliable data exist.
 
 ## Current status
 
+**Phase 4, revision 4 (2026-12-10): active-fire forecasting on many fires.** A model trained on
+ten Southern California fires (2018–2025) and tested once on the held-out Mountain fire ranks
+every home in the area much better than distance to the fire: ranking score 0.950 against
+0.705, a difference of +0.244 (95% interval +0.137 to +0.399). The registered hypothesis is
+supported. It is also better than the model trained on Palisades alone (0.862). Inside the
+burn area, which inspected home is lost is still not predictable. On Palisades itself, the
+earlier Palisades-trained model remains the most accurate. Details:
+[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md) and [D040–D045](docs/DECISIONS.md).
+
 **Phase 3 (2026-11-05): real classifiers trained and evaluated.** All 12,081 Palisades DINS
 records were turned into a versioned dataset (`emberestimate-palisades-v0.3`: NAIP 2024 pre,
 Maxar January 2025 post, 224 px crops, automated QC tiers, 937.5 m block splits), and 49
@@ -180,8 +189,9 @@ EMBER_FORECAST=1 PYTHONPATH=src .venv/bin/python -m streamlit run app.py --serve
 
 ## EmberEstimate web app (forecast replay and results)
 
-A simpler front end for the Phase 4 outputs: a full-screen map with a play/pause timeline,
-a Results page in plain language and an About page, with no side menu. FastAPI backend
+A simpler front end for the Phase 4 outputs: a full-screen map with a play/pause timeline, a
+Compare page that sets what the inspectors found beside what the model predicted (new model,
+earlier model or distance), a Results page in plain language and an About page. FastAPI backend
 (`src/emberestimate/webapp`) and React + MapLibre front end (`web/`); loopback-only.
 
 ```bash

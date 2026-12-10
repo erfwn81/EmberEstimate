@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { COMPARE, RISK_BANDS } from "../colors";
 import { AGREEMENT, compareView, damageCodes, lastForecastHours, NOT_INSPECTED, type Timing } from "../lib/compare";
+import { pickRanking, rankingShort } from "../lib/decode";
 import { fmtElapsed, fmtInt, fmtPct } from "../lib/format";
 import type { FireMeta, Meta, PopulationKey, RankingKey, Replay } from "../types";
 import { Card, Notice, Segmented, Spinner } from "./Controls";
@@ -35,7 +36,7 @@ const DAMAGE_TEXT: Record<number, string> = {
 export function CompareView({ meta, fire, active }: Props) {
   const fireMeta = meta.fires.find((f) => f.key === fire) as FireMeta;
   const [population, setPopulation] = useState<PopulationKey>("dins");
-  const [ranking, setRanking] = useState<RankingKey>("model");
+  const [rankingChoice, setRanking] = useState<RankingKey | null>(null);
   const [share, setShare] = useState("25");
   const [timing, setTiming] = useState<Timing>("arrival");
   const [rightMode, setRightMode] = useState<"prediction" | "agreement">("prediction");
@@ -63,6 +64,7 @@ export function CompareView({ meta, fire, active }: Props) {
         if (loadedFire.current !== next.fire) {
           setHour(0);
           setPlaying(false);
+          setRanking(null); // each fire opens on its own default ranking
         } else {
           setHour((h) => Math.min(h, next.hours.length - 1));
         }
@@ -78,6 +80,7 @@ export function CompareView({ meta, fire, active }: Props) {
   }, [fire, effectivePopulation, fireMeta.available]);
 
   const ready = replay && replay.fire === fire && replay.population === effectivePopulation ? replay : null;
+  const ranking: RankingKey = ready ? pickRanking(ready, rankingChoice) : "model";
   const lastHour = ready ? ready.hours.length - 1 : 0;
 
   useEffect(() => {
@@ -147,7 +150,12 @@ export function CompareView({ meta, fire, active }: Props) {
 
   const now = ready.hours[hour];
   const arrival = timing === "arrival";
-  const modelName = ranking === "model" ? "our model" : "the distance-only ranking";
+  const multi = ready.source === "multi";
+  const modelName = ranking === "distance" ? "the distance-only ranking"
+    : ranking === "earlier" ? "the earlier model" : multi ? "the new model" : "our model";
+  const rightTitle = ranking === "distance" ? "What distance alone predicted"
+    : ranking === "earlier" ? "What our earlier model predicted"
+    : multi ? "What our new model predicted" : "What our model predicted";
   const leftPopup = selected == null ? null : popupTruth(damage[selected], ready.buildings.inspected[selected] === 1);
   const rightPopup = selected == null ? null : popupModel(ready, selected, fireMeta, view, Number(share), arrival, modelName);
 
@@ -206,10 +214,11 @@ export function CompareView({ meta, fire, active }: Props) {
               label="Ranking"
               value={ranking}
               onChange={setRanking}
-              options={[
-                { value: "model", label: "Our model", title: ready.model_label ?? meta.rankings.model },
-                { value: "distance", label: "Distance only", title: meta.rankings.distance },
-              ]}
+              options={ready.availableRankings.map((key) => ({
+                value: key,
+                label: rankingShort(ready, key),
+                title: ready.ranking_labels?.[key] ?? (key === "model" ? ready.model_label : undefined) ?? meta.rankings[key],
+              }))}
             />
           </Option>
         </div>
@@ -219,7 +228,13 @@ export function CompareView({ meta, fire, active }: Props) {
             satellites saw the fire reach it (for homes the fire never reached, the last hour of the replay). Choose{" "}
             <i>At a chosen hour</i> to step through the fire hour by hour.
           </p>
-        ) : (
+        ) : null}
+        {ready.ranking_note && (
+          <p className="mt-2 max-w-4xl rounded-md bg-amber-50 px-2.5 py-1.5 text-[12.5px] leading-relaxed text-amber-900">
+            {ready.ranking_note}
+          </p>
+        )}
+        {arrival ? null : (
           <div className="mt-3 max-w-4xl">
             <Timeline
               hours={ready.hours}
@@ -260,7 +275,7 @@ export function CompareView({ meta, fire, active }: Props) {
         </MapPanel>
         <MapPanel
           kicker={arrival ? "Forecast before the fire arrived" : `Forecast at ${now.time}, ${now.day}`}
-          title="What our model predicted"
+          title={rightTitle}
           subtitle={arrival
             ? "Only the satellite fire detections and wind forecasts known at that hour were used."
             : `Made with only the satellite fire detections and wind forecasts available at ${now.time}.`}

@@ -1,6 +1,25 @@
 # Project status
 
-Updated: 2026-11-30 (America/Los_Angeles).
+Updated: 2026-12-10 (America/Los_Angeles).
+
+## Active-fire forecasting — revision 4 complete (2026-12-10)
+
+Protocol revision 4 added fires from the same public sources. Of the 20 registry fires, 7 fail
+the residential size rule and 2 have no at-risk homes at the first forecast, which leaves ten
+development fires; Mountain was tested once. The final model was selected on the development
+fires: the average of logistic and boosted trees on the new features, leave-one-fire-out mean
+0.827 against 0.729 for distance and 0.712 for the Palisades-only model.
+
+- **Mountain, primary (all homes in the area).** 0.950 against 0.705 for distance: +0.244,
+  interval +0.137 to +0.399. **Supported.**
+- **Mountain, secondary.** Against the Palisades-only model, +0.088 (+0.044 to +0.151).
+  Inspected homes: no model beats distance.
+- **Palisades.** The new model, which never saw Palisades, ranks its early hours near chance.
+  The web app therefore opens Palisades on the earlier model and offers both models
+  everywhere (D045).
+
+The Compare page shows each home's last forecast before the fire reached it. Details:
+ACTIVE_FIRE_RESULTS.md and D040–D045.
 
 ## Active-fire forecasting — Stages 1–5 complete (2026-11-30)
 

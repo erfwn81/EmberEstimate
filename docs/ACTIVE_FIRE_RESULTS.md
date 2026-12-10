@@ -1,11 +1,227 @@
 # Phase 4 — active-fire building-risk forecasting: results
 
-Date: 2026-11-30. Branch `codex/active-fire-forecasting-app`. Protocol: revision 3 plus
-amendment 1 (docs/PREREGISTERED_EVALUATION_PROTOCOL.md), committed before any Phase 4 model
-was fitted (`29738d6`) and before any Eaton score (`d5ac273`). Palisades is development; Eaton
-was scored once (`scripts/active_fire/eaton_test.py`, lock file in `reports/active_fire/`).
-Raw outputs are local: `reports/active_fire/*.json` (git-ignored by the repository rule) and
-`data/active_fire/` (data, predictions, models).
+Branch `codex/active-fire-forecasting-app`. Two registered studies, newest first:
+**revision 4** (2026-12-10: ten development fires, Mountain tested once) and **revision 3**
+(2026-11-30: Palisades development, Eaton tested once), both in
+docs/PREREGISTERED_EVALUATION_PROTOCOL.md. Raw outputs are local: `reports/active_fire/*.json`
+(git-ignored by the repository rule) and `data/active_fire/` (data, predictions, models).
+
+# Revision 4 — ten development fires, tested once on Mountain (2026-12-10)
+
+Protocol revision 4 was registered in `787eb86` before any revision 4 feature was built. The
+model selection (D044) was committed in `e0cc4de` before Mountain was scored. Mountain was
+scored once at 2026-12-10 16:23 UTC (`scripts/active_fire/mountain_test.py`; the lock is
+`reports/active_fire/mountain_test.json`). Development outputs:
+`reports/active_fire/multifire_development_{regional,inspected}.json`.
+
+## Answer in one paragraph
+
+A model trained on many Southern California fires ranks the homes of a fire it has never seen
+much better than distance to the fire, and better than the model trained on Palisades alone.
+This holds when **every home in the area** is counted, which is the primary population.
+
+- **Mountain (held-out test, scored once).** New model 0.950, distance 0.705. The difference
+  is +0.244, with a 95% interval of +0.137 to +0.399. **The primary hypothesis is supported.**
+  - Against the Palisades-only model (0.862), the difference is +0.088 (+0.044 to +0.151).
+  - The riskiest 10% of the list held 83% of the destroyed homes, against 46% for the
+    Palisades-only model and 29% for distance.
+- **Development fires (leave-one-fire-out).** Mean 0.827 (0.803–0.852), against 0.729 for
+  distance and 0.712 for the Palisades-only model. The new model leads the Palisades-only
+  model on 9 of 10 fires. Most of the gain comes from training on many fires: the revision 3
+  features pooled over the same fires reach 0.802.
+- **Still unsolved: which inspected home in the burn area is lost.** Among inspected homes, no
+  model beats distance on new fires. On Mountain the new model scores 0.531 against 0.600 for
+  distance; the development mean is 0.501 against 0.564.
+- **Palisades is the exception.** The new model never saw Palisades. In Palisades' first 12
+  hours, when most homes were lost, its ranking is near chance: 0.63, against 0.94 for the
+  model trained on Palisades (exploratory, after the test). Trained on Palisades itself, the
+  new features only match the earlier model: 0.963 against 0.957, with the difference's
+  interval from −0.007 to +0.035. Adding the other fires to that training does not help
+  (0.940).
+
+## Fires
+
+- **Registry.** 20 Southern California and Kern County fires from 2018-11 to 2025-01 with at
+  least 20 destroyed DINS structures.
+- **Excluded before the heavy downloads (D040).** Seven fires fail the 20 / 20 residential
+  rule: Saddleridge, Lake, Bond, Border 32, Highland, Nixon and Franklin.
+- **Dropped with no at-risk rows (D043).** Sandalwood and Coastal pass the rule, but every
+  building was inside the detected fire area at the first forecast, so there is nothing to
+  forecast.
+- **What remains.** Ten development fires and the Mountain test fire. All inputs total
+  7.91 GB, under the 10 GB rule.
+
+## Development: leave-one-fire-out, all homes in the area
+
+Each fire is scored by models fitted on the other development fires. The value per fire is the
+mean ROC-AUC over its eligible issue times: hours with at least 10 destroyed and 10 not
+destroyed homes still ahead of the fire.
+
+| Fire | Homes | Destroyed | Hours | Distance | Earlier (Palisades only) | Revision 3 features, all fires | New, logistic | New, boosted | **New, average** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Woolsey 2018 | 65,645 | 1,187 | 37 | 0.480 | 0.713 | 0.850 | 0.795 | 0.736 | 0.779 |
+| Tick 2019 | 36,930 | 15 | 1 | 0.833 | 0.836 | 0.906 | 0.885 | 0.936 | 0.937 |
+| Valley 2020 | 667 | 20 | 1 | 0.800 | 0.414 | 0.500 | 0.777 | 0.691 | 0.760 |
+| Bobcat 2020 | 1,065 | 86 | 37 | 0.602 | 0.582 | 0.720 | 0.611 | 0.619 | 0.618 |
+| Fairview 2022 | 7,073 | 16 | 1 | 0.561 | 0.815 | 0.956 | 0.968 | 0.913 | 0.966 |
+| Borel 2024 | 2,160 | 118 | 36 | 0.791 | 0.639 | 0.862 | 0.888 | 0.826 | 0.854 |
+| Bridge 2024 | 1,475 | 41 | 36 | 0.844 | 0.754 | 0.927 | 0.905 | 0.861 | 0.892 |
+| Airport 2024 | 5,973 | 118 | 24 | 0.913 | 0.723 | 0.962 | 0.679 | 0.949 | 0.935 |
+| Palisades 2025 | 19,506 | 5,024 | 37 | 0.805 | 0.957* | 0.745 | 0.787 | 0.804 | 0.798 |
+| Eaton 2025 | 33,994 | 5,832 | 10 | 0.658 | 0.682 | 0.591 | 0.604 | 0.757 | 0.735 |
+| **Mean over fires** | | | | 0.729 | 0.712 | 0.802 | 0.790 | 0.809 | **0.827** |
+| 95% interval | | | | 0.664–0.772 | 0.677–0.742 | 0.779–0.826 | 0.761–0.817 | 0.784–0.836 | 0.803–0.852 |
+| Top 10% caught (mean) | | | | 40% | 29% | 51% | 49% | 44% | 52% |
+
+\* On Palisades the earlier model is scored out of fold by neighbourhood block, so it learned
+from other neighbourhoods of the same fire.
+
+- **Selection.** By the registered rule (highest mean among the new models), the average of
+  logistic and boosted (`V4_ensemble`) is the final model (D044).
+- **Against distance.** New average minus distance: +0.053 to +0.160 (500 block resamples
+  stratified by fire). Boosted: +0.033 to +0.146; logistic: +0.017 to +0.122; revision 3
+  features pooled: +0.026 to +0.133; Palisades-only model: −0.063 to +0.044.
+- **Against the Palisades-only model.** New average minus Palisades-only: +0.084 to +0.151.
+- **Inspected homes (secondary).**
+  - Means: distance 0.564 (0.490–0.615), Palisades-only 0.477, revision 3 pooled 0.506,
+    logistic 0.499, boosted 0.500, average 0.501 (0.454–0.554).
+  - New average minus distance: −0.135 to +0.034.
+
+### Palisades: does adding the other fires help inside Palisades?
+
+The same Palisades homes and hours, scored five ways. Where Palisades data are used for
+training, scoring is out of fold by 937.5 m block.
+
+| Method | All homes | Top 10% caught | Inspected homes |
+|---|---:|---:|---:|
+| Distance to the fire only | 0.805 | 55% | 0.493 |
+| Earlier model, trained on Palisades only | 0.957 | 72% | 0.626 |
+| New features, trained on Palisades only | 0.963 | 75% | 0.505 |
+| New model, trained on the other fires only (never saw Palisades) | 0.798 | 47% | 0.559 |
+| New model, trained on Palisades and the other fires | 0.940 | 69% | 0.462 |
+
+Differences from the earlier model (all homes, 500 block resamples):
+
+| Method | Interval of the difference |
+|---|---|
+| New features, Palisades only | −0.007 to +0.035 |
+| Palisades and the other fires | −0.034 to +0.008 |
+| Other fires only | −0.253 to −0.107 |
+
+On Palisades, the most accurate ranking is a model that learned from Palisades. More fires did
+not make it better there.
+
+## Mountain test, scored once
+
+The final model was refitted on the ten development fires: 774,119 rows in the primary
+population. It scored 24,907 Mountain homes, 175 of them destroyed (0.7%), over 3 eligible
+issue times: 17:00–19:00 UTC on 2024-11-06, which is 9–11 AM in Los Angeles. After the third
+hour, fewer than 10 destroyed homes were still ahead of the detected fire. The test therefore
+measures the first three hours, when the fire made its main run.
+
+| Model | All homes: ranking score | Top 10% caught | Inspected homes: ranking score | Top 10% caught |
+|---|---:|---:|---:|---:|
+| **New model (average, selected)** | **0.950** | **83%** | 0.531 | 10% |
+| New, logistic | 0.938 | 77% | 0.489 | 12% |
+| New, boosted | 0.957 | 87% | 0.540 | 10% |
+| Earlier model, Palisades only | 0.862 | 46% | 0.576 | 13% |
+| Distance to the fire only | 0.705 | 29% | 0.600 | 10% |
+
+- **Primary (registered).** New model minus distance, all homes: **+0.244 (95% interval +0.137
+  to +0.399, 1,000 block resamples). Supported.**
+- **Secondary.**
+  - Against the earlier model: +0.088 (+0.044 to +0.151).
+  - Earlier model minus distance: +0.058 to +0.297.
+  - Inspected homes (1,169 homes, 175 destroyed): new minus distance −0.258 to +0.169; new
+    minus earlier −0.208 to +0.103. Not supported.
+- **Probabilities are not calibrated across fires.**
+  - The ensemble's mean predicted probability is 4.7% against an observed 0.7%. Its Brier
+    score is 0.0107, against 0.0066 for always predicting the base rate; calibration slope
+    1.28, intercept −1.56.
+  - The boosted model alone is close: Brier 0.0062, mean 0.8%. The logistic half pulls the
+    average up.
+  - Use the output as a ranking, not as a chance of loss.
+
+## Exploratory, after the test: judged just before the fire arrived
+
+The Compare page judges each home on its **last forecast before the detected fire reached
+it**. For homes never reached, that is the last hour of the replay. The warning list is the
+top 25% of the homes still ahead at that hour. This is not the registered metric: it weights
+homes rather than hours, so it follows when homes were actually lost.
+
+The table gives the share of destroyed homes the list caught, with the share of warned homes
+that were destroyed in brackets.
+
+| Fire | Homes | Base rate | New model | Earlier model | Distance |
+|---|---|---:|---:|---:|---:|
+| Palisades | all | 26% | 15% (16%) | **84% (53%)** | 60% (33%) |
+| Palisades | inspected | 61% | 13% (57%) | **41% (81%)** | 38% (58%) |
+| Eaton | all | 17% | **65% (27%)** | 62% (27%) | 31% (17%) |
+| Eaton | inspected | 57% | 31% (66%) | 26% (61%) | 31% (56%) |
+| Mountain | all | 0.7% | **100% (2%)** | 83% (2%) | 89% (2%) |
+| Mountain | inspected | 15% | 12% (9%) | 30% (20%) | **50% (18%)** |
+
+- **Palisades, hour by hour (all homes).** In Palisades' first 12 hours the new model's mean
+  ranking score is 0.63. The earlier model scores 0.94 and distance 0.62. The new model
+  trained on Palisades and the other fires scores 0.88.
+  - In the very first hour, the homes the fire reached next sat at the new model's 41st
+    percentile on average, against the 78th for distance.
+  - The registered metric gives every eligible hour the same weight. Later hours, when only
+    19–41 of the homes still ahead were destroyed, lift the new model's Palisades average to
+    0.80.
+  - Mountain's three eligible hours are all early, so the test result reflects the early
+    phase.
+- **A likely reason.** Under the registered weighting, each fire's weight grows with √(at-risk
+  rows). Woolsey and Tick therefore carry the most weight, and in both, scattered homes at the
+  wildland edge were lost: Tick has 1.16 million rows but 15 destroyed homes. Palisades and
+  Eaton were dense-neighbourhood fires. Weighting fires by destroyed homes is a candidate for
+  a next registered revision. It cannot be tested blind on Mountain again.
+
+## Interpretation and limits
+
+1. **On a new fire, across a whole area, the multi-fire model is the best ranking tested.**
+   This is the practical question: which part of the area to warn first.
+2. **Inside the burn area, which inspected home is lost is still not predictable** from
+   public, time-stamped fire and wind data. This holds on Mountain, on Eaton (revision 3) and
+   on the development fires.
+3. **The Mountain interval is wide** (+0.137 to +0.399). The result rests on 175 destroyed
+   homes and three hours. Eaton is not blind in revision 4, because its revision 3 test is
+   complete. Tick, Valley and Fairview add one eligible hour each.
+4. **For Palisades, the earlier model is the better description.** The web app opens
+   Palisades on it, with the new model and distance one click away (D045).
+5. **Labels and rights are unchanged.** Labels are DINS inspection categories. Predictions,
+   maps and app screenshots stay local.
+
+## Reproduce revision 4
+
+Each heavy step runs under the memory cap. Mountain's test refuses to run again once its
+report exists.
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/fetch_multifire.py
+```
+
+```bash
+PYTHONPATH=src systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G .venv/bin/python scripts/active_fire/build_multifire.py
+```
+
+```bash
+PYTHONPATH=src systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G .venv/bin/python scripts/active_fire/multifire_models.py --population regional
+```
+
+```bash
+PYTHONPATH=src systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G .venv/bin/python scripts/active_fire/multifire_models.py --population inspected --selected V4_ensemble
+```
+
+```bash
+PYTHONPATH=src systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G .venv/bin/python scripts/active_fire/mountain_test.py --selected V4_ensemble
+```
+
+# Revision 3 — Palisades development, Eaton test (2026-11-30)
+
+Protocol: revision 3 plus amendment 1, committed before any Phase 4 model was fitted
+(`29738d6`) and before any Eaton score (`d5ac273`). Palisades is development; Eaton was scored
+once (`scripts/active_fire/eaton_test.py`, lock file in `reports/active_fire/`).
 
 ## Answer in one paragraph
 

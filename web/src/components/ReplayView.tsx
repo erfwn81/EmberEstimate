@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api } from "../api";
+import { pickRanking, rankingShort } from "../lib/decode";
 import { fmtElapsed, fmtInt, fmtPct } from "../lib/format";
 import { hourView } from "../lib/hour";
 import type { FireMeta, Meta, PopulationKey, RankingKey, Replay } from "../types";
@@ -24,7 +25,7 @@ const STEP_MS = 900;
 export function ReplayView({ meta, fire, onFire, active }: Props) {
   const fireMeta = meta.fires.find((f) => f.key === fire) as FireMeta;
   const [population, setPopulation] = useState<PopulationKey>("dins");
-  const [ranking, setRanking] = useState<RankingKey>("model");
+  const [rankingChoice, setRanking] = useState<RankingKey | null>(null);
   const [hindsight, setHindsight] = useState(false);
   const [hour, setHour] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -50,6 +51,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
         if (loadedFire.current !== next.fire) {
           setHour(0);
           setPlaying(false);
+          setRanking(null); // each fire opens on its own default ranking
         } else {
           setHour((h) => Math.min(h, next.hours.length - 1));
         }
@@ -65,6 +67,7 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
   }, [fire, effectivePopulation, fireMeta.available]);
 
   const ready = replay && replay.fire === fire && replay.population === effectivePopulation ? replay : null;
+  const ranking: RankingKey = ready ? pickRanking(ready, rankingChoice) : "model";
   const lastHour = ready ? ready.hours.length - 1 : 0;
 
   // Playback: one forecast hour every STEP_MS / speed.
@@ -184,11 +187,17 @@ export function ReplayView({ meta, fire, onFire, active }: Props) {
                     label="Rank homes by"
                     value={ranking}
                     onChange={setRanking}
-                    options={[
-                      { value: "model", label: "Warning model", title: meta.rankings.model },
-                      { value: "distance", label: "Distance only", title: meta.rankings.distance },
-                    ]}
+                    options={ready.availableRankings.map((key) => ({
+                      value: key,
+                      label: rankingShort(ready, key, "Warning model"),
+                      title: ready.ranking_labels?.[key] ?? (key === "model" ? ready.model_label : undefined) ?? meta.rankings[key],
+                    }))}
                   />
+                  {ready.ranking_note && (
+                    <p className="mt-2 rounded-md bg-amber-50 px-2.5 py-1.5 text-[12px] leading-relaxed text-amber-900">
+                      {ready.ranking_note}
+                    </p>
+                  )}
                 </Field>
                 <Field label="Homes">
                   <Segmented

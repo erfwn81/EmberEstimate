@@ -6,16 +6,26 @@ Streamlit forecast page with four top-level pages:
 | Page | What it shows |
 |---|---|
 | **Replay** | Full-screen map. Each forecast hour shows the fire area known from GOES and VIIRS, the homes already reached, and the warning list (the top 10% of homes still ahead of the fire). *Show what happened* recolours homes by the DINS outcome and compares the list with what happened. A timeline at the bottom plays the fire hour by hour. |
-| **Compare** | Two linked maps side by side. Left, **"What the inspectors found"**: every home coloured by the CAL FIRE damage inspection (destroyed, damaged, no damage; homes not inspected in grey when *All in the area* is chosen). Right, **"What our model predicted"**: by default each home's **last forecast before the fire reached it** (a warning only helps before the fire arrives; homes never reached use the last hour of the replay), or, with *At a chosen hour*, every home's forecast at the hour on the timeline, with the fire area detected so far. *Risk* shades each home by its rank among the homes still ahead of the fire (top 10%, top 25%, top 50%, 25–50%, bottom 25%; grey when the fire was already there); *Right or wrong* marks each home as a correct warning, false alarm, miss or correctly calm home for the chosen warning list (top 10/25/50%). Panning or zooming one map moves the other; clicking a home opens its inspection result on the left and the forecast (its hour, risk rank and whether it was right) on the right. A scorecard counts the four outcomes and states precision against the base rate, the share of destroyed homes caught and the random baseline. |
+| **Compare** | Two linked maps side by side. Left, **"What the inspectors found"**: every home coloured by the CAL FIRE damage inspection (destroyed, damaged, no damage; homes not inspected in grey when *All in the area* is chosen). Right, **"What our new model predicted"** (or the earlier model, or distance alone, as chosen under *Ranking*): by default each home's **last forecast before the fire reached it** (a warning only helps before the fire arrives; homes never reached use the last hour of the replay), or, with *At a chosen hour*, every home's forecast at the hour on the timeline, with the fire area detected so far. *Risk* shades each home by its rank among the homes still ahead of the fire (top 10%, top 25%, top 50%, 25–50%, bottom 25%; grey when the fire was already there); *Right or wrong* marks each home as a correct warning, false alarm, miss or correctly calm home for the chosen warning list (top 10/25/50%). Panning or zooming one map moves the other; clicking a home opens its inspection result on the left and the forecast (its hour, risk rank and whether it was right) on the right. A scorecard counts the four outcomes and states precision against the base rate, the share of destroyed homes caught and the random baseline. |
 | **Results** | Revision 4 (many fires): average ranking score over fires the model never saw for the new model, the Palisades-only model and distance, with 95% intervals; a fire-by-fire table; the Palisades experiment; the Mountain test card. The revision 3 Palisades/Eaton results follow as "The first study". |
 | **About** | What the app is, how to read it, data sources and the local-only notice. |
 
 A fire picker (grouped *January 2025*, *Held-out test fire*, *Earlier fires*) sits in the top
 bar on the Replay and Compare pages. When the revision 4 outputs exist
 (`data/active_fire/multi/<fire>/scores_<population>.parquet`, written by
-`scripts/active_fire/multifire_models.py`), every registry fire is listed and the model ranking
-is the model selected on the development fires, scored on each fire by a model fitted on the
-other fires (leave-one-fire-out); otherwise the app falls back to the revision 3 files.
+`scripts/active_fire/multifire_models.py`), the fires with forecasts are listed (plus Mountain,
+locked until its one test has run) and three rankings are offered on the Replay and Compare
+pages:
+
+* **New model**: the model selected on the development fires, scored on each fire by a model
+  fitted on the other fires (leave-one-fire-out), so it never saw the fire it is shown on;
+* **Earlier model**: the revision 3 model trained on Palisades alone (out of fold by
+  neighbourhood block on Palisades itself);
+* **Distance only**: homes closest to the detected fire first.
+
+A fire opens on the model that learned from that fire when there is one, otherwise on the new
+model: Palisades opens on the earlier model, with a note saying why, and every other fire on
+the new model (D045). Without the revision 4 outputs the app falls back to the revision 3 files.
 
 ## Run it
 
@@ -52,7 +62,9 @@ cd web && npm run dev                                      # UI on :5173, proxie
   another request and updates only the homes whose state changed (MapLibre feature state).
   Revision 4 bundles add `damage` (0 no damage .. 4 destroyed, 9 not inspected), which the
   Compare page colours by; its right map recomputes the warning list, agreement and scorecard
-  in the browser (`web/src/lib/compare.ts`).
+  in the browser (`web/src/lib/compare.ts`). When the scores carry the earlier model's column
+  they also add an `earlier` ranking matrix, `ranking_labels`, `default_ranking` and a
+  `ranking_note` (Palisades).
 * `GET /api/results`: summaries of `stage3_palisades[_regional].json`, `eaton_test.json`,
   `stage1_static.json`, and under `multifire` the revision 4 reports
   `multifire_development_{regional,inspected}.json` and `mountain_test.json`.

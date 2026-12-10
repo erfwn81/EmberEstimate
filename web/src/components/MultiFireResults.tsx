@@ -94,8 +94,9 @@ function Development({ result }: { result: MultiPopulation }) {
       <Card className="p-5">
         <div className="mb-1 text-sm font-medium text-stone-900">Fire by fire</div>
         <div className="mb-3 text-[13px] text-stone-500">
-          Ranking score on each fire, from a model that never saw that fire. Dots further right are better; the dashed line is a
-          coin flip.
+          Ranking score on each fire, from a model that never saw that fire. The one exception is the earlier model on
+          Palisades: it was trained on other neighbourhoods of that same fire, which is why it leads there. Dots further right
+          are better; the dashed line is a coin flip.
         </div>
         <FireTable result={result} order={order} />
       </Card>

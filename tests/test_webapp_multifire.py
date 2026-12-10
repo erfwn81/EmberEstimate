@@ -43,8 +43,10 @@ def _write_multi(root):
     ahead["V4_hgb"] = rng.uniform(size=len(ahead))
     ahead["V4_ensemble"] = rng.uniform(size=len(ahead))
     ahead["distance"] = -rng.uniform(0, 5000, len(ahead))
+    ahead["R3_palisades"] = rng.uniform(size=len(ahead))
     columns = ["record_id", "issue", "V4_hgb", "V4_ensemble", "distance"]
-    ahead[columns].to_parquet(directory / "scores_regional.parquet")
+    # The earlier model's column only in the regional file: the inspected one shows the fallback.
+    ahead[[*columns, "R3_palisades"]].to_parquet(directory / "scores_regional.parquet")
     ahead[ahead["record_id"] <= N_INSPECTED][columns].to_parquet(
         directory / "scores_inspected.parquet")
     ring = [[334_000, 3_780_000], [336_000, 3_780_000], [336_000, 3_782_000],
@@ -119,6 +121,34 @@ def test_regional_bundle_uses_the_selected_model_and_damage_codes(client, multi_
     top = first.loc[first["V4_hgb"].idxmax(), "record_id"]
     assert model[0][bundle["buildings"]["id"].index(int(top))] == 100
     assert bundle["detections"]["goes"] and bundle["detections"]["goes"][0]["t"] == 0
+
+
+def test_earlier_model_is_offered_when_its_scores_exist(client, multi_root):
+    regional = client.get(f"/api/replay/{FIRE}?population=regional").json()
+    assert set(regional["rankings"]) == {"model", "earlier", "distance"}
+    assert regional["default_ranking"] == "model" and regional["ranking_note"] is None
+    assert regional["ranking_labels"]["earlier"].startswith("Earlier model")
+    n = len(regional["buildings"]["id"])
+    earlier = np.frombuffer(base64.b64decode(regional["rankings"]["earlier"]),
+                            dtype=np.uint8).reshape(HOURS, n)
+    scores = pd.read_parquet(multi_root / f"data/active_fire/multi/{FIRE}/scores_regional.parquet")
+    first = scores[scores["issue"] == scores["issue"].min()]
+    top = first.loc[first["R3_palisades"].idxmax(), "record_id"]
+    assert earlier[0][regional["buildings"]["id"].index(int(top))] == 100
+
+    inspected = client.get(f"/api/replay/{FIRE}?population=dins").json()
+    assert set(inspected["rankings"]) == {"model", "distance"}
+    assert "default_ranking" not in inspected
+    assert client.get("/api/meta").json()["rankings"]["earlier"].startswith("Earlier model")
+
+
+def test_palisades_opens_on_the_model_trained_on_it():
+    columns = {"model": "V4_ensemble", "earlier": "R3_palisades", "distance": "distance"}
+    palisades = data._ranking_choice("palisades", columns)
+    assert palisades["default_ranking"] == "earlier" and "Palisades" in palisades["ranking_note"]
+    assert "neighbourhoods of this fire" in palisades["ranking_labels"]["earlier"]
+    assert data._ranking_choice("eaton", columns)["default_ranking"] == "model"
+    assert data._ranking_choice("palisades", {"model": "V4_ensemble", "distance": "d"}) == {}
 
 
 def test_inspected_bundle_keeps_inspected_homes_only(client):

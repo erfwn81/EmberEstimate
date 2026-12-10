@@ -576,3 +576,22 @@ to 0.034). Within Palisades (block cross-validation, regional) the new features 
 Palisades alone score 0.963 against 0.957 for the revision 3 model (interval −0.007 to
 0.035); adding the other fires gives 0.940 (−0.034 to 0.008). Recorded before Mountain was
 scored.
+
+## D045: The app offers the earlier model and opens Palisades on it
+
+After Mountain was scored (2026-12-10 16:23 UTC), an exploratory check of the Compare page's
+scorecard (each home judged on its last forecast before the detected fire reached it, warning
+list = top 25%) showed that on Palisades the new model, which never saw Palisades, caught 15%
+of destroyed homes among all homes (13% among inspected homes), below a random list, while
+the earlier model, trained on other Palisades neighbourhoods and scored out of fold, caught
+84% (41%). Hour by hour, the new model's ranking in Palisades' first 12 hours averages 0.63
+against 0.94 for the earlier model and 0.62 for distance; its 0.80 Palisades average comes from
+later hours in which only 19–41 of the homes still ahead were destroyed. On every other fire and on Mountain the new model ranks better.
+
+Decision: every multi-fire bundle carries three rankings (new model, earlier model, distance)
+with labels. A fire opens on the model that learned from that fire when one exists (only
+Palisades, through the earlier model's out-of-fold scores), otherwise on the new model; the
+Palisades page says so in a note and the other two rankings are one click away. The rule
+depends on how each model was trained, not on its score on the fire shown. The registered
+results are unchanged; the scorecard numbers are exploratory and reported as such in
+ACTIVE_FIRE_RESULTS.md.
