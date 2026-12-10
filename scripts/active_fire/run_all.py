@@ -9,7 +9,9 @@
   6. stage 4   Eaton test - runs only once; skipped when its lock/report already exists
   7. rev. 4    vegetation (NAIP 2024), neighbour and fire-shape features   [skip: --skip-r4]
   8. rev. 4    tuned new model, out-of-fold on Palisades + exploratory Eaton second look
-  9. app       the local web app (FastAPI + React)                   [--serve]
+  9. rev. 5    Park Fire 2024 (clean third-fire test): labels, inputs, datasets, features,
+               models frozen on both LA fires, then a single Park score   [skip: --skip-park]
+ 10. app       the local web app (FastAPI + React)                   [--serve]
 
 Each step runs in a subprocess under `systemd-run --user --scope -p MemoryMax=12G
 -p MemorySwapMax=4G` when systemd-run is available (the repository's memory-cap rule).
@@ -32,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "scripts/active_fire"
 EATON_LOCK = ROOT / "reports/active_fire/eaton_test.json"
+PARK_LOCK = ROOT / "reports/active_fire/park_test.json"
+PARK_MODELS = ROOT / "outputs/active_fire/models_r5/manifest.json"
 PUBLISHED_TABLE = ROOT / "data/active_fire/external/farajpoor/structure_features.parquet"
 FETCH_STEPS = ["goes", "viirs", "hrrr", "footprints", "perimeter", "terrain", "landfire"]
 
@@ -59,6 +63,8 @@ def main():
                         help="skip the stages and only start the app on existing outputs")
     parser.add_argument("--skip-r4", action="store_true",
                         help="skip the revision-4 features and models (steps 7-8)")
+    parser.add_argument("--skip-park", action="store_true",
+                        help="skip the Park Fire test (revision 5, step 9)")
     parser.add_argument("--trials", type=int, default=25,
                         help="tuning trials per fold for the new model (registered: 25)")
     parser.add_argument("--port", type=int, default=8600)
@@ -72,33 +78,59 @@ def main():
 
 def run_stages(arguments):
     if not arguments.skip_fetch:
-        run("1/7 fetch public inputs", [str(SCRIPTS / "fetch_inputs.py"), *FETCH_STEPS],
+        run("1/10 fetch public inputs", [str(SCRIPTS / "fetch_inputs.py"), *FETCH_STEPS],
             cap=False)
-    run("2/7 build dataset (inspected) + timing audit", [str(SCRIPTS / "build_dataset.py")])
-    run("3/7 build dataset (regional)",
+    run("2/10 build dataset (inspected) + timing audit", [str(SCRIPTS / "build_dataset.py")])
+    run("3/10 build dataset (regional)",
         [str(SCRIPTS / "build_dataset.py"), "--population", "regional"])
     if PUBLISHED_TABLE.exists():
-        run("4/9 stage 1 static baseline", [str(SCRIPTS / "stage1_static.py")])
+        run("4/10 stage 1 static baseline", [str(SCRIPTS / "stage1_static.py")])
     else:
-        print(f"\n=== 4/9 stage 1 skipped: {PUBLISHED_TABLE.relative_to(ROOT)} is missing "
+        print(f"\n=== 4/10 stage 1 skipped: {PUBLISHED_TABLE.relative_to(ROOT)} is missing "
               "(the published replication is on record in docs/ACTIVE_FIRE_RESULTS.md)")
-    run("5/9 stage 3 Palisades (inspected)",
+    run("5/10 stage 3 Palisades (inspected)",
         [str(SCRIPTS / "stage3_dynamic.py"), "--population", "dins"])
-    run("5/9 stage 3 Palisades (regional)",
+    run("5/10 stage 3 Palisades (regional)",
         [str(SCRIPTS / "stage3_dynamic.py"), "--population", "regional"])
     if EATON_LOCK.exists():
-        print(f"\n=== 6/9 Eaton test skipped: already scored once ({EATON_LOCK.name} exists; "
+        print(f"\n=== 6/10 Eaton test skipped: already scored once ({EATON_LOCK.name} exists; "
               "protocol revision 3 allows a single scoring)")
     else:
-        run("6/9 Eaton test (single scoring)", [str(SCRIPTS / "eaton_test.py")])
+        run("6/10 Eaton test (single scoring)", [str(SCRIPTS / "eaton_test.py")])
     if not arguments.skip_r4:
-        run("7/9 revision-4 features (NAIP vegetation, neighbours, fire shape)",
+        run("7/10 revision-4 features (NAIP vegetation, neighbours, fire shape)",
             [str(SCRIPTS / "build_r4_features.py")])
         for population in ("dins", "regional"):
-            run(f"8/9 revision-4 new model ({population})",
+            run(f"8/10 revision-4 new model ({population})",
                 [str(SCRIPTS / "stage_r4.py"), "--population", population,
                  "--trials", str(arguments.trials)])
+    if not arguments.skip_park:
+        run_park(arguments)
     print("\nReports: reports/active_fire/*.json   Write-up: docs/ACTIVE_FIRE_RESULTS.md")
+
+
+def run_park(arguments):
+    """Revision 5: the Park Fire as a clean test. The score step runs once, ever."""
+    if PARK_LOCK.exists():
+        print(f"\n=== 9/10 Park test skipped: already scored once ({PARK_LOCK.name} exists; "
+              "protocol revision 5 allows a single scoring)")
+        return
+    run("9/10 Park labels and pre-fire footprints",
+        [str(ROOT / "scripts/phase3_sources.py"), "dins", "footprints", "associate", "fallback",
+         "--event", "park"], cap=False)
+    if not arguments.skip_fetch:
+        run("9/10 Park public inputs",
+            [str(SCRIPTS / "fetch_inputs.py"), *FETCH_STEPS, "--area", "park2024"], cap=False)
+    for population in ("dins", "regional"):
+        run(f"9/10 Park dataset ({population})",
+            [str(SCRIPTS / "build_dataset.py"), "--population", population,
+             "--area", "park2024"])
+    run("9/10 Park revision-4 features", [str(SCRIPTS / "build_r4_features.py"),
+                                         "--fires", "park"])
+    if not PARK_MODELS.exists():
+        run("9/10 Park models (fitted on Palisades + Eaton only, then frozen)",
+            [str(SCRIPTS / "park_test.py"), "fit", "--trials", str(arguments.trials)])
+    run("9/10 Park test (single scoring)", [str(SCRIPTS / "park_test.py"), "score"])
 
 
 def free_port(port: int, tries: int = 20) -> int:
@@ -121,7 +153,8 @@ def serve(arguments):
         arguments.port = port
     app = [sys.executable, str(ROOT / "scripts/run_app.py"), "--port", str(arguments.port)]
     if arguments.serve:
-        print(f"\n=== 9/9 web app: http://127.0.0.1:{arguments.port} (Ctrl+C to stop)", flush=True)
+        print(f"\n=== 10/10 web app: http://127.0.0.1:{arguments.port} (Ctrl+C to stop)",
+              flush=True)
         environment = os.environ | {"PYTHONPATH": str(ROOT / "src")}
         os.chdir(ROOT)
         os.execvpe(app[0], app, environment)

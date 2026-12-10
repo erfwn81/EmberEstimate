@@ -255,3 +255,35 @@ def test_footprint_free_feature_sets():
     assert len(park.SD_NOFP) == len(park.SD) - 5
     assert set(park.R5_NOFP) == set(park.R5) - set(park.FOOTPRINT_DERIVED)
     assert "ndvi_r0_30" in park.R5_NOFP and "log_fire_points" in park.R5_NOFP
+
+
+def test_runner_scores_park_only_once(tmp_path, monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    path = Path(__file__).resolve().parents[1] / "scripts/active_fire/run_all.py"
+    spec = importlib.util.spec_from_file_location("run_all", path)
+    runner = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(runner)
+    calls = []
+    monkeypatch.setattr(runner, "run", lambda label, arguments, cap=True: calls.append(arguments))
+    options = SimpleNamespace(skip_fetch=True, trials=25)
+
+    lock, models = tmp_path / "park_test.json", tmp_path / "manifest.json"
+    monkeypatch.setattr(runner, "PARK_LOCK", lock)
+    monkeypatch.setattr(runner, "PARK_MODELS", models)
+    runner.run_park(options)
+    steps = [Path(arguments[0]).name + " " + " ".join(arguments[1:2]) for arguments in calls]
+    assert "park_test.py fit" in steps and steps[-1] == "park_test.py score"
+    assert not any("fetch_inputs" in step for step in steps)  # --skip-fetch is honoured
+
+    calls.clear()
+    models.write_text("{}")  # frozen models are reused, never refitted
+    runner.run_park(options)
+    assert [Path(arguments[0]).name for arguments in calls].count("park_test.py") == 1
+
+    calls.clear()
+    lock.write_text("{}")  # once scored, nothing about Park runs again
+    runner.run_park(options)
+    assert calls == []

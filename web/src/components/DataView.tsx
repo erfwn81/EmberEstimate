@@ -64,8 +64,17 @@ export function DataView() {
           </div>
         </nav>
 
-        <Section id="fires" title="Two fires, two roles" intro="The models are built and tuned on Palisades only. Eaton is kept aside as the test fire: it was scored once for the registered test with the models frozen, and the new model's Eaton numbers are labelled as an exploratory second look.">
-          <div className="grid gap-4 md:grid-cols-2">
+        <Section
+          id="fires"
+          title={summary.fires.park ? "Three fires, three roles" : "Two fires, two roles"}
+          intro={
+            "The models are built and tuned on Palisades only. Eaton is kept aside as the test fire: it was scored once for the registered test with the models frozen, and the new model's Eaton numbers are labelled as an exploratory second look." +
+            (summary.fires.park
+              ? " Park (Butte County, July 2024) is a clean third test: models trained on both Los Angeles fires were frozen and run on it once."
+              : "")
+          }
+        >
+          <div className={`grid gap-4 md:grid-cols-2 ${summary.fires.park ? "xl:grid-cols-3" : ""}`}>
             {Object.entries(summary.fires).map(([key, fire]) => (
               <FireCard key={key} fire={fire} />
             ))}

@@ -52,6 +52,15 @@ export function ResultsView() {
           <Segmented value={population} onChange={setPopulation} options={POPULATIONS} label="Homes" size="sm" />
         </div>
 
+        <AtAGlance
+          population={population}
+          rows={[
+            { label: "Palisades", tag: "development", diff: r4?.primary ?? null },
+            { label: "Eaton", tag: "second look", diff: r4?.eaton_primary ?? null },
+            { label: "Park", tag: "clean test", diff: results.park?.[population]?.primary ?? null },
+          ]}
+        />
+
         <Section title="Palisades fire" tag="Development fire" subtitle={summaryLine(palisades)}>
           {palisades ? (
             <div className="space-y-4">
@@ -484,6 +493,85 @@ function Step({ label, value, base, strong }: { label: string; value: number | n
         <div className="h-full rounded-full" style={{ width: `${share * 100}%`, background: strong ? MODEL_COLORS.R4_lgbm : "#a8a29e" }} />
       </div>
     </li>
+  );
+}
+
+/** Forest plot: new model minus previous model (mean AUC) with its 95% interval, per fire. */
+function AtAGlance({ rows, population }: {
+  rows: { label: string; tag: string; diff: Difference | null }[];
+  population: PopulationKey;
+}) {
+  const shown = rows.filter((r) => r.diff);
+  if (shown.length < 2) return null;
+  const extent = Math.max(0.1, ...shown.flatMap((r) => r.diff!.ci95.map((v) => Math.abs(v))));
+  const span = Math.ceil(extent * 20) / 20; // round up to 0.05
+  const pos = (v: number) => `${((Math.max(-span, Math.min(span, v)) + span) / (2 * span)) * 100}%`;
+  const ticks = [-span, -span / 2, 0, span / 2, span];
+  return (
+    <Card className="mt-8 p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="text-sm font-medium text-stone-900">At a glance: new model minus previous model</div>
+        <div className="text-[12px] text-stone-500">
+          {population === "dins" ? "Inspected homes" : "All homes in the area"} · mean ranking score (AUC), 95% interval
+        </div>
+      </div>
+      <div className="mt-4 space-y-1">
+        {shown.map((row) => {
+          const d = row.diff!;
+          return (
+            <div key={row.label} className="grid grid-cols-[7.5rem_1fr_4.5rem] items-center gap-3 sm:grid-cols-[11rem_1fr_6rem]">
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium text-stone-900">{row.label}</div>
+                <div className="truncate text-[11px] text-stone-500">{row.tag}</div>
+              </div>
+              <div
+                className="relative h-9"
+                role="img"
+                aria-label={`${row.label}: ${fmtDiff(d.difference)}, 95% interval ${fmtDiff(d.ci95[0])} to ${fmtDiff(d.ci95[1])}`}
+                title={`${row.label}: ${fmtDiff(d.difference)} (95% interval ${fmtDiff(d.ci95[0])} to ${fmtDiff(d.ci95[1])})`}
+              >
+                {ticks.map((t) => (
+                  <div key={t} className={`absolute top-0 bottom-0 w-px ${t === 0 ? "bg-stone-400" : "bg-stone-100"}`} style={{ left: pos(t) }} />
+                ))}
+                <div
+                  className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full"
+                  style={{ left: pos(d.ci95[0]), width: `calc(${pos(d.ci95[1])} - ${pos(d.ci95[0])})`, background: MODEL_COLORS.R4_lgbm, opacity: 0.35 }}
+                />
+                <div
+                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
+                  style={{ left: pos(d.difference), background: MODEL_COLORS.R4_lgbm }}
+                />
+              </div>
+              <div className="text-right">
+                <div className="tabular text-[13px] font-semibold text-stone-900">{fmtDiff(d.difference)}</div>
+                <div className={`text-[11px] ${d.supported ? "font-medium text-emerald-700" : "text-stone-500"}`}>
+                  {d.supported ? "clearly better" : d.ci95[1] < 0 ? "clearly worse" : "not clear"}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-[7.5rem_1fr_4.5rem] gap-3 sm:grid-cols-[11rem_1fr_6rem]">
+        <div />
+        <div className="relative h-4 text-[11px] text-stone-400">
+          {ticks.map((t, i) => (
+            <span
+              key={t}
+              className={`tabular absolute -translate-x-1/2 ${i % 2 === 1 ? "hidden sm:inline" : ""}`}
+              style={{ left: pos(t) }}
+            >
+              {t === 0 ? "0" : `${t > 0 ? "+" : "\u2212"}${Math.abs(t).toFixed(2)}`}
+            </span>
+          ))}
+        </div>
+        <div />
+      </div>
+      <p className="mt-3 text-[12px] leading-relaxed text-stone-500">
+        Right of the line: the new model ranked the homes that were later destroyed higher. "Clearly better" means the
+        whole interval is above zero. Eaton was already used once for an earlier test, so its row is a second look.
+      </p>
+    </Card>
   );
 }
 
