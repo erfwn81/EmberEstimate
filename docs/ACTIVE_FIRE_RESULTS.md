@@ -1,10 +1,174 @@
 # Phase 4 — active-fire building-risk forecasting: results
 
-Branch `codex/active-fire-forecasting-app`. Two registered studies, newest first:
-**revision 4** (2026-12-10: ten development fires, Mountain tested once) and **revision 3**
-(2026-11-30: Palisades development, Eaton tested once), both in
-docs/PREREGISTERED_EVALUATION_PROTOCOL.md. Raw outputs are local: `reports/active_fire/*.json`
+Branch `codex/active-fire-forecasting-app`. Three registered studies, newest first:
+**revision 7** (2026-12-10: class-balanced pooled model, Camp tested once), **revision 4**
+(2026-12-10: ten development fires, Mountain tested once) and **revision 3** (2026-11-30:
+Palisades development, Eaton tested once), all in docs/PREREGISTERED_EVALUATION_PROTOCOL.md. Raw outputs are local: `reports/active_fire/*.json`
 (git-ignored by the repository rule) and `data/active_fire/` (data, predictions, models).
+
+# Revision 7 — class-balanced pooled model, tested once on Camp (2026-12-10)
+
+Protocol revision 7 was registered in `d382fd8` before any Camp input was downloaded.
+Amendment 1 (detection attribution, D047) was committed in `505d262` and the development
+results (D048) in `d397a22`, both before Camp was scored. Camp was scored once at
+2026-12-10 19:04 UTC (`scripts/active_fire/camp_test.py`; the lock is
+`reports/active_fire/camp_test.json`). Development outputs:
+`reports/active_fire/v7_development_{regional,inspected}.json`.
+
+## Answer in one paragraph
+
+The new model beats last round's model on the fires it was chosen on, but the lead did not
+hold up clearly on a new fire from a new region. On Camp, both learned models failed in the
+hours when the town of Paradise burned, and distance to the fire did much better then.
+
+- **Camp (held-out test, scored once).** New model 0.828, last round's model 0.817. The
+  difference is +0.011, with a 95% interval of −0.011 to +0.035. **The primary hypothesis is
+  not supported.** Distance alone scores 0.793.
+- **The registered average hides when the models fail.** It gives every hour the same weight,
+  and 15 of Camp's 27 scored hours come late on the first day, when only 10–18 destroyed homes
+  were still ahead of the fire. There the models beat distance. In the first two hours, when
+  13,861 of the 25,318 homes ahead were about to be destroyed, the new model scored 0.50 and
+  last round's 0.54, against 0.76 for distance. Weighted by homes lost, the scores are 0.548,
+  0.576 and 0.782.
+- **Development fires (leave-one-fire-out, not blind).** New model 0.855 (0.831–0.876), last
+  round's 0.832 (0.811–0.855). The difference is +0.009 to +0.034, and the new model leads on 9
+  of 11 fires. It was chosen on these fires, so this lead is optimistic.
+- **Inspected homes are still close to chance.** On Camp: new 0.562, last round's 0.557,
+  distance 0.496.
+- **The app** keeps last round's model as the default, as registered, and offers the new one
+  beside it.
+
+## What changed from revision 4
+
+Chosen after four pilots on the development fires (D046):
+
+- **Training weights.** Inside each fire, destroyed and not-destroyed homes carry the same
+  weight, and every fire carries the same total. Revision 4 used random rows, weighted fires
+  by the square root of their rows and kept the natural class ratio.
+- **Within-hour ranks.** The boosted trees also get each home's percentile among the homes
+  still ahead of the fire, for 11 inputs (distance to the known and the recent fire, ember
+  exposure, reached share, wind push, downwind distance, gust, fire power nearby, approach
+  speed, buildings within 100 m, distance to wildland), monotone where the direction is known.
+- **Unchanged.** Inputs, the logistic model, and the final average of logistic and boosted
+  trees.
+
+## Amendment 1: following the fire at Camp (D047)
+
+The Camp build audit, which carries no outcome counts, showed only 1,005 of 7,304 GOES-16
+detections attributed to the fire, and only 260 of 25,328 homes reached in 36 hours. At Camp
+the satellite views the fire at a slant: neighbouring pixels are 3.9 km apart east to west,
+more than the 3.5 km link radius set on the Los Angeles fires. A detection now also joins
+when its pixel shares an edge with a pixel already in the fire. Camp then gets all 7,304
+detections, and 16,525 homes are reached within three hours of the first forecast. Woolsey
+gains 10 early scans; every other fire is unchanged. Woolsey and Camp were rebuilt and the
+development evaluation rerun before Camp was scored.
+
+## Development: leave-one-fire-out, all homes in the area
+
+Mean ROC-AUC over each fire's eligible hours, from models fitted on the other 10 fires.
+
+| Fire | Homes | Destroyed | Hours | Distance | Earlier (Palisades only) | Last round's model | **New model** |
+|---|---|---|---|---|---|---|---|
+| Woolsey 2018 | 65,645 | 1,187 | 37 | 0.479 | 0.716 | 0.779 | **0.871** |
+| Tick 2019 | 36,930 | 15 | 1 | 0.833 | 0.836 | 0.913 | **0.944** |
+| Valley 2020 | 667 | 20 | 1 | 0.800 | 0.414 | 0.760 | **0.778** |
+| Bobcat 2020 | 1,065 | 86 | 37 | 0.602 | 0.582 | 0.602 | **0.604** |
+| Fairview 2022 | 7,073 | 16 | 1 | 0.561 | 0.815 | 0.964 | **0.957** |
+| Borel 2024 | 2,160 | 118 | 36 | 0.791 | 0.639 | 0.831 | **0.879** |
+| Bridge 2024 | 1,475 | 41 | 36 | 0.844 | 0.754 | 0.878 | **0.920** |
+| Airport 2024 | 5,973 | 118 | 24 | 0.913 | 0.723 | 0.934 | **0.951** |
+| Palisades 2025 | 19,506 | 5,024 | 37 | 0.805 | 0.957 | 0.796 | **0.826** |
+| Eaton 2025 | 33,994 | 5,832 | 10 | 0.658 | 0.682 | 0.748 | **0.722** |
+| Mountain 2024 | 24,907 | 175 | 3 | 0.705 | 0.862 | 0.944 | **0.950** |
+| **Mean over fires** | | | | 0.726 | 0.725 | 0.832 | **0.855** |
+
+- **Difference.** New minus last round's: +0.009 to +0.034 (500 fire-stratified block
+  resamples). New minus distance: +0.086 to +0.177.
+- **Other measures.** Weighted by homes lost: 0.830 against 0.804 (distance 0.686). First 12
+  hours: 0.836 against 0.799. Top 10% caught 58.8% of destroyed homes against 51.2%.
+- **Inspected homes.** New 0.580, last round's 0.502, distance 0.567. New minus distance:
+  −0.028 to +0.072.
+- **The big urban fires were already weak.** Weighted by homes lost, Palisades scores 0.661
+  (new), 0.606 (last round's) and 0.643 (distance); Eaton 0.643, 0.704 and 0.573. On Woolsey,
+  distance is inverted (0.297), because the fire made a long run to Malibu.
+
+## Camp test, scored once
+
+25,318 homes in the area (17,395 inspected), 13,861 destroyed, 27 eligible hours from
+07:00 on 8 November to 09:00 on 9 November 2018 (local time). Both models were refitted on all
+11 development fires.
+
+| All homes in the area | New model | Last round's model | Distance only | Earlier (Palisades only) |
+|---|---|---|---|---|
+| Mean over hours (registered) | **0.828** | 0.817 | 0.793 | 0.764 |
+| Top 10% caught | 42.5% | 33.9% | 21.9% | 37.8% |
+| Weighted by homes lost | 0.548 | 0.576 | **0.782** | 0.671 |
+| First 12 hours | 0.767 | 0.744 | **0.873** | 0.735 |
+| Caught just before arrival (top 25%) | 18.1% | 20.3% | **42.9%** | 35.3% |
+
+- **Primary.** New minus last round's: +0.011 (−0.011 to +0.035; 1,000 block resamples).
+  Not supported.
+- **Against distance.** New: +0.035 (−0.089 to +0.146). Last round's: +0.024 (−0.087 to
+  +0.132).
+- **Inspected homes.** New 0.562, last round's 0.557, distance 0.496, earlier 0.531. New
+  minus last round's: −0.052 to +0.069.
+- **Probabilities.** The new model's Brier score is 0.184, worse than the base rate's 0.177
+  (calibration slope 0.53). The class-balanced model ranks; it does not give usable
+  probabilities.
+
+## Exploratory, after the test: the first hours
+
+From `scripts/active_fire/camp_exploratory.py`. Nothing here changes the registered result.
+
+| Local time | Homes ahead | Destroyed | New model | Last round's | Distance |
+|---|---|---|---|---|---|
+| 11-08 07:00 | 25,318 | 13,861 | 0.501 | 0.538 | 0.758 |
+| 11-08 08:00 | 25,314 | 13,861 | 0.505 | 0.532 | 0.738 |
+| 11-08 09:00 | 15,647 | 6,810 | 0.619 | 0.661 | 0.868 |
+| 11-08 10:00 | 8,803 | 1,371 | 0.717 | 0.681 | 0.904 |
+| 11-08 11:00 | 7,013 | 378 | 0.844 | 0.772 | 0.908 |
+| 11-08 12:00 | 6,800 | 365 | 0.840 | 0.787 | 0.895 |
+
+Distance led until 6 p.m. on the first day. From 7 p.m. on, with 10–18 destroyed homes left
+ahead, both models beat it. At 07:00 the fire-based inputs barely vary, and both models follow
+static inputs instead: slope over 100 m (Spearman 0.80), wildland fuel 100–300 m away (0.77)
+and buildings within 300 m (−0.67). They put isolated homes in steep brush first, the pattern
+of the smaller fires in training. At Camp the dense town burned: buildings within 300 m alone
+score 0.72, and gust 0.75.
+
+## Interpretation and limits
+
+- **Weighting.** Equal weight per fire gives a fire with 15 destroyed homes the same say as one
+  with 5,000. The selection measure, the mean over fires of the mean over hours, rewards small
+  fires and late hours in the same way. Both pull the model towards rural fringe fires rather
+  than urban conflagrations.
+- **One fire.** An interval that includes zero means the improvement is not demonstrated on
+  Camp. It does not show that the two models are equal.
+- **Camp's inputs.** GOES-16 pixels at Camp are larger than at any development fire except
+  Woolsey. The pipeline works in UTM zone 11 (Camp lies in zone 10). LANDFIRE is the 2016
+  edition. 19% of Camp's inspected homes have no footprint within the match distance, against
+  0.3–5% on the development fires, so the footprint layer may partly postdate the fire. The
+  pooled models do not use footprint area, and the building counts include every inspected
+  home. The earlier model does use footprint area, and homes added from footprints may include
+  some built after the fire.
+- **Next round (not registered).** Select and test on what a warning needs: the hours when
+  homes are lost (destruction-weighted AUC, first hours). Give large urban fires more weight
+  (Camp can now join the development set). Keep static rural priors from overriding proximity
+  when the fire-based inputs carry little information.
+
+## Reproduce revision 7
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/active_fire/v7_pilot.py --population regional  # pilots; variants and runs in D046
+PYTHONPATH=src .venv/bin/python scripts/active_fire/fetch_multifire.py --fires camp
+PYTHONPATH=src .venv/bin/python scripts/active_fire/build_multifire.py --fires woolsey camp --force
+PYTHONPATH=src .venv/bin/python scripts/active_fire/v7_models.py --population regional
+PYTHONPATH=src .venv/bin/python scripts/active_fire/v7_models.py --population inspected
+PYTHONPATH=src .venv/bin/python scripts/active_fire/camp_test.py   # once; refuses to run again
+PYTHONPATH=src .venv/bin/python scripts/active_fire/camp_exploratory.py
+```
+
+Heavy steps ran under `systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=4G`.
 
 # Revision 4 — ten development fires, tested once on Mountain (2026-12-10)
 

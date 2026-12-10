@@ -15,6 +15,17 @@ categories wherever reliable data exist.
 
 ## Current status
 
+**Phase 4, revision 7 (2026-12-10): a retrained model, tested once on the Camp Fire.** A
+class-balanced model that gives every fire equal weight beats last round's model on the 11
+fires it was chosen on (ranking score 0.855 against 0.832). On Camp (2018, Butte County),
+a fire from a region no model had seen, the lead was too small to be sure of: 0.828 against
+0.817, a difference of +0.011 (95% interval −0.011 to +0.035). The registered hypothesis is
+not supported, so the app keeps last round's model as the default and offers the new one
+beside it. More important: in Camp's first two hours, when most of Paradise's homes were
+still ahead of the fire, both models ranked homes at chance, while distance to the fire scored
+0.76. The registered average, which weights every hour equally, hid this. Details:
+[ACTIVE_FIRE_RESULTS.md](docs/ACTIVE_FIRE_RESULTS.md) and [D046–D049](docs/DECISIONS.md).
+
 **Phase 4, revision 4 (2026-12-10): active-fire forecasting on many fires.** A model trained on
 ten Southern California fires (2018–2025) and tested once on the held-out Mountain fire ranks
 every home in the area much better than distance to the fire: ranking score 0.950 against

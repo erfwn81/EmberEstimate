@@ -2,27 +2,21 @@
 
 Updated: 2026-12-10 (America/Los_Angeles).
 
-## Active-fire forecasting — revision 7 in progress (2026-12-10)
+## Active-fire forecasting — revision 7 complete (2026-12-10)
 
-Registered (protocol revision 7, D046) after four pilots on the 11 development fires: a
-class-balanced, equal-fire-weight average of a logistic model and boosted trees with
-within-issue rank features (`V7_ensemble`), leave-one-fire-out 0.855 against 0.832 for
-revision 4's model refitted the same way (D048; not blind: chosen on those fires). Test fire:
-Camp (2018, Butte County), scored once against revision 4's model.
+Protocol revision 7 (D046): a class-balanced, equal-fire-weight average of a logistic model and
+boosted trees with within-hour rank features (`V7_ensemble`), chosen after four pilots on the
+11 development fires. Amendment 1 (D047) fixed the detection attribution after the Camp build
+audit; Woolsey and Camp were rebuilt. Development (D048, not blind): 0.855 against 0.832 for
+revision 4's model refitted the same way. **Camp test (D049): 0.828 against 0.817, difference
++0.011 (−0.011 to +0.035); not supported.** The app keeps revision 4's model as the default and
+offers the new one beside it. Exploratory: in Camp's first two hours both models were at chance
+(0.50 and 0.54) against 0.76 for distance; the registered mean over hours hid it.
 
-Checkpoint (resume from the first unchecked step):
-- [x] pilots, registration, Camp added to the registry (role "test")
-- [x] Camp inputs: `scripts/active_fire/fetch_multifire.py --fires camp` (ledger 8.37 GB);
-      build: `scripts/active_fire/build_multifire.py --fires camp`
-- [x] amendment 1 (D047): the build audit showed the detection attribution failing at Camp;
-      shared-pixel-edge link added; Woolsey and Camp rebuilt
-      (`build_multifire.py --fires woolsey camp --force`)
-- [x] web app: both pooled models, revision 7 Results section (Camp locked), tests
-- [x] development run on the rebuilt Woolsey (D048): `scripts/active_fire/v7_models.py
-      --population regional`, then `--population inspected` (first run, before D047, kept as
-      `reports/active_fire/v7_development_*_before_D047.json`)
-- [ ] the single test: `scripts/active_fire/camp_test.py`
-- [ ] results docs (ACTIVE_FIRE_RESULTS, README, D048–D049)
+Next round (not registered; needs a new test fire): select on the hours when homes are lost
+(destruction-weighted AUC, first hours), give large urban fires more weight with Camp in the
+development set, and keep static rural priors from overriding proximity early in a fire.
+Reconciliation with main (its revisions 4 and 5) is still pending the user's decision.
 
 ## Active-fire forecasting — revision 4 complete (2026-12-10)
 

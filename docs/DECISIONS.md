@@ -686,3 +686,46 @@ Web app (as registered): bundles built from `scores_v7_<population>.parquet` car
 models ("New model" = V7_ensemble, "Last round's model" = V4_ensemble). Until the Camp test is
 scored, last round's model stays the default; the Results page shows the development table
 with the warning that its lead is optimistic, and Camp locked.
+
+## D049: Camp test (revision 7): primary hypothesis not supported
+
+Scored once at 2026-12-10 19:04 UTC (`scripts/active_fire/camp_test.py`; lock
+`reports/active_fire/camp_test.json`), both models refitted on the 11 development fires.
+Regional population: 25,318 homes, 13,861 destroyed, 27 eligible issue times
+(2018-11-08 07:00 to 2018-11-09 09:00 local time).
+
+| Regional | V7_ensemble | V4_ensemble | distance | R3_palisades |
+|---|---|---|---|---|
+| Mean AUC over issue times (registered) | 0.828 | 0.817 | 0.793 | 0.764 |
+| Recall@10% | 42.5% | 33.9% | 21.9% | 37.8% |
+| Destruction-weighted AUC | 0.548 | 0.576 | 0.782 | 0.671 |
+| First 12 issue times | 0.767 | 0.744 | 0.873 | 0.735 |
+| Arrival scorecard, top 25% (recall) | 18.1% | 20.3% | 42.9% | 35.3% |
+
+- **Primary:** V7_ensemble − V4_ensemble = +0.011, 95% interval −0.011 to +0.035 (82% of
+  resamples above 0). **Not supported.**
+- **Secondary:** V7_ensemble − distance = +0.035 (−0.089 to +0.146); V4_ensemble − distance
+  +0.024 (−0.087 to +0.132). Inspected population: V7 0.562, V4 0.557, distance 0.496,
+  R3 0.531; V7 − V4 −0.052 to +0.069. Brier score 0.184 against 0.177 for the base rate
+  (calibration slope 0.53): the class-balanced probabilities are not usable as probabilities.
+- **Web app (registered rule):** last round's model (V4_ensemble) stays the default; the
+  revision 7 model is offered beside it, with a note.
+
+**Exploratory, after the test** (`scripts/active_fire/camp_exploratory.py`,
+`reports/active_fire/camp_exploratory.json`): the registered mean gives every issue time the
+same weight, and 15 of the 27 come after 7 p.m. on the first day, when only 10–18 destroyed
+homes were still ahead of the fire; there both models beat distance (about 0.85–0.93 against
+0.70–0.75). In the first two issue times (07:00 and 08:00), 25,318 homes were ahead and 13,861
+of them were about to be destroyed: V7 0.501, V4 0.538, distance 0.758. Distance led until
+6 p.m. At 07:00 both models follow static inputs (Spearman with slope over 100 m 0.80,
+wildland fuel 100–300 m 0.77, buildings within 300 m −0.67): they rank isolated homes in steep
+brush first, the pattern of the smaller fires in training, while the dense town burned
+(buildings within 300 m alone 0.72, gust 0.75). The fire-based inputs barely vary that early.
+On the development fires the same hours were weak for every method on Palisades and Eaton
+(destruction-weighted 0.61–0.70), and distance was inverted on Woolsey (0.30).
+
+Consequence for the next round (not registered): select and test on what a warning needs,
+the destruction-weighted AUC or the first hours, rather than the mean over issue times; give
+large urban fires more than an equal share of the training weight (Camp can join the
+development set); and do not let static rural priors override proximity when the fire-based
+inputs carry little information.
