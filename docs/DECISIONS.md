@@ -659,3 +659,30 @@ Camp rebuilt; the revision 7 development evaluation rerun (D048). Revision 4 (in
 Mountain test), revision 3 and the revision 7 pilots are not rerun: their fires other than
 Woolsey are unchanged and Woolsey's change is 10 early scans. Recorded as protocol revision 7,
 amendment 1, before any Camp score.
+
+## D048: Revision 7 development results (after amendment 1, before the Camp test)
+
+Leave-one-fire-out over the 11 development fires with the rebuilt Woolsey
+(`scripts/active_fire/v7_models.py`, 500 fire-stratified block resamples), recorded before
+any Camp score. Not blind: the model was chosen on these fires (D046).
+
+| Population | V7_ensemble | V4_ensemble | distance | V7 − V4 (95% interval) | V7 − distance |
+|---|---|---|---|---|---|
+| Regional (primary) | 0.855 (0.831–0.876) | 0.832 (0.811–0.855) | 0.726 | +0.009 to +0.034 | +0.086 to +0.177 |
+| Inspected | 0.580 (0.539–0.620) | 0.502 (0.456–0.557) | 0.567 | +0.032 to +0.119 | −0.028 to +0.072 |
+
+Regional, also: Recall@10% 58.8% against 51.2% (distance 38.8%), destruction-weighted AUC
+0.830 against 0.804, first 12 hours 0.836 against 0.799, arrival scorecard 78% against 77%.
+V7_ensemble leads V4_ensemble on 9 of 11 fires (behind on Fairview, 0.957 against 0.964, and
+Eaton, 0.722 against 0.748). Members: V7_logistic 0.822, V7_hgb 0.847.
+
+The first run, before amendment 1, gave V7_ensemble 0.856 and V4_ensemble 0.837 (V7 − V4
++0.006 to +0.030; kept as `reports/active_fire/v7_development_*_before_D047.json`). Woolsey
+itself barely moved (V7 0.870 → 0.871, V4 0.779 → 0.780); the other fires moved by up to a few
+thousandths because revision 4's random training sample depends on Woolsey's rows. Fits of
+these pooled models therefore jitter by about 0.005 from small data changes.
+
+Web app (as registered): bundles built from `scores_v7_<population>.parquet` carry both pooled
+models ("New model" = V7_ensemble, "Last round's model" = V4_ensemble). Until the Camp test is
+scored, last round's model stays the default; the Results page shows the development table
+with the warning that its lead is optimistic, and Camp locked.

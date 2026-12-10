@@ -6,18 +6,23 @@ Updated: 2026-12-10 (America/Los_Angeles).
 
 Registered (protocol revision 7, D046) after four pilots on the 11 development fires: a
 class-balanced, equal-fire-weight average of a logistic model and boosted trees with
-within-issue rank features (`V7_ensemble`), leave-one-fire-out 0.856 against 0.837 for
-revision 4's model refitted the same way (not blind: chosen on those fires). Test fire: Camp
-(2018, Butte County), scored once against revision 4's model.
+within-issue rank features (`V7_ensemble`), leave-one-fire-out 0.855 against 0.832 for
+revision 4's model refitted the same way (D048; not blind: chosen on those fires). Test fire:
+Camp (2018, Butte County), scored once against revision 4's model.
 
 Checkpoint (resume from the first unchecked step):
 - [x] pilots, registration, Camp added to the registry (role "test")
-- [ ] development run: `scripts/active_fire/v7_models.py --population regional`, then
-      `--population inspected`
-- [ ] Camp inputs: `scripts/active_fire/fetch_multifire.py --fires camp`; build:
-      `scripts/active_fire/build_multifire.py --fires camp`
+- [x] Camp inputs: `scripts/active_fire/fetch_multifire.py --fires camp` (ledger 8.37 GB);
+      build: `scripts/active_fire/build_multifire.py --fires camp`
+- [x] amendment 1 (D047): the build audit showed the detection attribution failing at Camp;
+      shared-pixel-edge link added; Woolsey and Camp rebuilt
+      (`build_multifire.py --fires woolsey camp --force`)
+- [x] web app: both pooled models, revision 7 Results section (Camp locked), tests
+- [x] development run on the rebuilt Woolsey (D048): `scripts/active_fire/v7_models.py
+      --population regional`, then `--population inspected` (first run, before D047, kept as
+      `reports/active_fire/v7_development_*_before_D047.json`)
 - [ ] the single test: `scripts/active_fire/camp_test.py`
-- [ ] web app (Camp, both models), results docs, tests
+- [ ] results docs (ACTIVE_FIRE_RESULTS, README, D048–D049)
 
 ## Active-fire forecasting — revision 4 complete (2026-12-10)
 
