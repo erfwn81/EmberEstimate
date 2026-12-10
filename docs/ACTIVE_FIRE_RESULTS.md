@@ -3,11 +3,13 @@
 Date: 2026-11-30, with revision 4 added on 2026-12-09 ([below](#revision-4--new-data-and-a-tuned-model-2026-12-09)).
 Protocol: revision 3 plus amendment 1 (docs/PREREGISTERED_EVALUATION_PROTOCOL.md), committed
 before any Phase 4 model was fitted (`29738d6`) and before any Eaton score (`d5ac273`);
-revision 4 was committed (`1e1720c`) before any of its features or models existed. Palisades is
+revision 4 was committed (`cbc1188`) before any of its features or models existed. Palisades is
 development; Eaton was scored once (`scripts/active_fire/eaton_test.py`, lock file in
 `reports/active_fire/`), so every later Eaton number is exploratory. Raw outputs are local:
 `reports/active_fire/*.json` (git-ignored by the repository rule) and `data/active_fire/`
-(data, predictions, models).
+(data, predictions, models). Commit IDs from 3 December 2026 onward were re-issued on
+10 December 2026 when the commit author name was corrected; contents and commit dates are
+unchanged, so the registration order can still be checked with `git log`.
 
 ## Answer in one paragraph
 
@@ -124,7 +126,7 @@ negative regionally. Use rankings, not probabilities.
 
 ## Revision 4 — new data and a tuned model (2026-12-09)
 
-Registered in docs/PREREGISTERED_EVALUATION_PROTOCOL.md (revision 4, commit `1e1720c`) before
+Registered in docs/PREREGISTERED_EVALUATION_PROTOCOL.md (revision 4, commit `cbc1188`) before
 any of its features were computed or models fitted. Every input was re-downloaded on a fresh
 machine, and the revision-3 models were refitted on the same rebuild, so both arms see
 identical data. Outputs: `reports/active_fire/r4_dins.json`, `r4_regional.json` and
@@ -201,7 +203,7 @@ straight from those files.
 ## Revision 5 — the Park Fire as a clean third test (2026-12-10)
 
 Registered in docs/PREREGISTERED_EVALUATION_PROTOCOL.md (revision 5, 2026-12-09; amendment 1
-`32e88b2`, amendment 2 `8225547`) before any Park input was processed and before any Park
+`53b3685`, amendment 2 `36d08c5`) before any Park input was processed and before any Park
 outcome was computed. Models were fitted on the at-risk rows of Palisades and Eaton only
 (issue key = fire and hour), frozen under `outputs/active_fire/models_r5/` with SHA-256
 checksums, and `scripts/active_fire/park_test.py score` scored Park once; it refuses to run

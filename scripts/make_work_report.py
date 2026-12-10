@@ -277,8 +277,8 @@ Eaton fires.</p>
 {table(["Commit", "Date", "Change"], commit_rows)}
 <h3>Where things live (Linux workstation)</h3>
 {table(["What", "Path or location", "In Git?"], [
-    ["Worktree with the branch checked out",
-     "<code>~/Documents/Projects/EmberEstimate/.claude/worktrees/palisades-fire-dataset-3de8a5</code>",
+    ["Repository checkout",
+     "<code>~/Documents/Projects/EmberEstimate</code>",
      "—"],
     ["Python environment", "<code>~/Documents/Projects/EmberEstimate/.venv</code> (Python 3.14)",
      "no"],
@@ -559,7 +559,7 @@ probabilities.</p>
     html.append("""
 <h2>8. How to run and reproduce</h2>
 <pre># On the Linux workstation (data present)
-cd ~/Documents/Projects/EmberEstimate/.claude/worktrees/palisades-fire-dataset-3de8a5
+cd ~/Documents/Projects/EmberEstimate
 ~/Documents/Projects/EmberEstimate/.venv/bin/python scripts/run_explorer.py           # Explorer
 ~/Documents/Projects/EmberEstimate/.venv/bin/python scripts/active_fire/run_all.py --app-only
 ~/Documents/Projects/EmberEstimate/.venv/bin/python scripts/active_fire/run_all.py --skip-fetch --serve
