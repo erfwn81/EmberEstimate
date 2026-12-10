@@ -41,6 +41,7 @@ export function FoldMap({ blocks, round }: Props) {
           attributionControl: { compact: true },
           dragRotate: false,
           cooperativeGestures: true,
+          preserveDrawingBuffer: true, // keeps the canvas content for Print / Save as PDF
         });
         map.on("load", () => {
           const m = map as maplibregl.Map;

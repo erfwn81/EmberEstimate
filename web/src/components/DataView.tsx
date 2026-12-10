@@ -513,7 +513,7 @@ function FeatureTable({ rows: all }: { rows: FeatureRow[] }) {
         </div>
       )}
       <div className="thin-scroll overflow-x-auto">
-        <table className="w-full min-w-[820px] text-[13px]">
+        <table className="w-full min-w-[820px] print:min-w-0 text-[13px]">
           <thead className="bg-stone-50 text-left text-[11.5px] uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-4 py-2 font-semibold">Feature</th>
@@ -587,7 +587,7 @@ function HourTable({ rows }: { rows: DataSummary["hours"] }) {
   return (
     <Card className="overflow-hidden">
       <div className="thin-scroll max-h-[440px] overflow-auto">
-        <table className="w-full min-w-[640px] text-[13px]">
+        <table className="w-full min-w-[640px] print:min-w-0 text-[13px]">
           <thead className="sticky top-0 bg-stone-50 text-left text-[11.5px] uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-4 py-2 font-semibold">Forecast (LA time)</th>
@@ -732,7 +732,7 @@ function SourcesTable({ rows }: { rows: DataSummary["sources"] }) {
   return (
     <Card className="overflow-hidden">
       <div className="thin-scroll overflow-x-auto">
-        <table className="w-full min-w-[860px] text-[13px]">
+        <table className="w-full min-w-[860px] print:min-w-0 text-[13px]">
           <thead className="bg-stone-50 text-left text-[11.5px] uppercase tracking-wide text-stone-500">
             <tr>
               <th className="px-4 py-2 font-semibold">Source</th>

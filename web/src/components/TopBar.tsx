@@ -1,6 +1,6 @@
 import type { FireMeta } from "../types";
 import { Segmented } from "./Controls";
-import { FlameIcon } from "./Icons";
+import { FlameIcon, PrinterIcon } from "./Icons";
 
 export type Tab = "replay" | "results" | "data" | "about";
 
@@ -28,7 +28,7 @@ export function TopBar({ tab, onTab, fires, fire, onFire, demo }: Props) {
     title: f.available ? `${f.name} fire` : `${f.name} is not built on this computer yet`,
   }));
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-stone-200 bg-white px-4 sm:px-6">
+    <header className="relative z-20 flex h-14 print:hidden shrink-0 items-center gap-3 border-b border-stone-200 bg-white px-4 sm:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ember-50 text-ember-600">
           <FlameIcon width={18} height={18} />
@@ -53,6 +53,17 @@ export function TopBar({ tab, onTab, fires, fire, onFire, demo }: Props) {
           <div className="hidden sm:block">
             <Segmented value={fire} options={fireOptions} onChange={onFire} label="Fire" size="sm" />
           </div>
+        )}
+        {tab !== "replay" && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500/40 sm:inline-flex"
+            title="Print this page or save it as a PDF (choose 'Save as PDF' in the print dialog)"
+          >
+            <PrinterIcon width={16} height={16} />
+            Save as PDF
+          </button>
         )}
       </div>
     </header>

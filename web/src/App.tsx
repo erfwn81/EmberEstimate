@@ -41,7 +41,7 @@ export default function App() {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col print:block print:h-auto">
       <TopBar tab={tab} onTab={changeTab} fires={meta?.fires ?? []} fire={fire} onFire={setFire} demo={meta?.demo ?? false} />
       <main className="relative min-h-0 flex-1">
         {error ? (

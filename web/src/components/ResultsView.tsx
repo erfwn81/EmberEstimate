@@ -441,7 +441,7 @@ function R4Details({ r4 }: { r4: R4Result }) {
             3 ways), so the held-out blocks never influenced the choice.
           </p>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[440px] text-left text-[12.5px]">
+            <table className="w-full min-w-[440px] print:min-w-0 text-left text-[12.5px]">
               <thead className="text-stone-500">
                 <tr>
                   <th className="pb-2 font-medium">Round</th>

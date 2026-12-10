@@ -89,3 +89,49 @@ input[type="range"].timeline:focus-visible {
 .maplibregl-ctrl-attrib {
   font-size: 10px;
 }
+
+/* Print / Save as PDF: the Results, Data and About pages flow onto paper as one long page. */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  html,
+  body,
+  #root {
+    height: auto;
+    background: #fff;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main,
+  main .overflow-y-auto {
+    overflow: visible !important;
+    height: auto !important;
+  }
+  main .shadow-card,
+  main table,
+  main figure {
+    break-inside: avoid;
+  }
+  main h2,
+  main h3 {
+    break-after: avoid;
+  }
+  main .shadow-card {
+    box-shadow: none !important;
+  }
+  /* Wide tables shrink to the paper width instead of being cut off at the right edge. */
+  main table {
+    font-size: 9.5px;
+  }
+  main table th,
+  main table td {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+  main .overflow-x-auto {
+    overflow: visible !important;
+  }
+}
