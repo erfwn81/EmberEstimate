@@ -8,6 +8,7 @@ import { AucChart } from "./AucChart";
 import { Card, Segmented, Spinner } from "./Controls";
 import { LockIcon } from "./Icons";
 import { MultiFireResults } from "./MultiFireResults";
+import { Revision7Results } from "./Revision7Results";
 
 const ORDER = ["SD_hgb", "S_hgb", "distance_rank"];
 const POPULATIONS = [
@@ -24,7 +25,7 @@ export function ResultsView() {
     api.results().then((r) => {
       setResults(r);
       // The multi-fire study's primary population is all homes in the area.
-      if (r.multifire) setPopulation("regional");
+      if (r.multifire || r.revision7) setPopulation("regional");
     }, (reason: Error) => setError(reason.message));
   }, []);
 
@@ -54,7 +55,11 @@ export function ResultsView() {
           <Segmented value={population} onChange={setPopulation} options={POPULATIONS} label="Homes" size="sm" />
         </div>
 
-        {results.multifire && <MultiFireResults multi={results.multifire} population={population} />}
+        {results.revision7 && <Revision7Results r7={results.revision7} population={population} />}
+
+        {results.multifire && (
+          <MultiFireResults multi={results.multifire} population={population} lastRound={Boolean(results.revision7)} />
+        )}
 
         {results.multifire && (
           <div className="mt-14 border-t border-stone-200 pt-8">

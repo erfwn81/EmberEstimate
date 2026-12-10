@@ -26,10 +26,13 @@ export function decodeReplay(payload: ReplayPayload): Replay {
     reachedAt,
     rankings: {
       model: base64ToBytes(rankings.model),
-      earlier: rankings.earlier ? base64ToBytes(rankings.earlier) : base64ToBytes(rankings.model),
+      alternative: base64ToBytes(rankings.alternative ?? rankings.model),
+      earlier: base64ToBytes(rankings.earlier ?? rankings.model),
       distance: base64ToBytes(rankings.distance),
     },
-    availableRankings: (["model", "earlier", "distance"] as RankingKey[]).filter((k) => rankings[k] !== undefined),
+    availableRankings: (["model", "alternative", "earlier", "distance"] as RankingKey[]).filter(
+      (k) => rankings[k] !== undefined,
+    ),
     reachedByHour,
   };
 }
@@ -44,6 +47,8 @@ export function pickRanking(replay: Replay, choice: RankingKey | null): RankingK
 
 /** Short button label of a ranking ("model" is the new model only in multi-fire bundles). */
 export function rankingShort(replay: Replay, key: RankingKey, legacyModel = "Our model"): string {
+  const named = replay.ranking_short?.[key];
+  if (named) return named;
   if (key === "distance") return "Distance only";
   if (key === "earlier") return "Earlier model";
   return replay.source === "multi" ? "New model" : legacyModel;

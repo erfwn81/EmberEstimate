@@ -1,5 +1,6 @@
-/** "model" = the forecast model; "earlier" = the revision 3 model (multi-fire bundles only). */
-export type RankingKey = "model" | "earlier" | "distance";
+/** "model" = the default forecast model; "alternative" = the other pooled model (revision 7
+ * bundles carry both); "earlier" = the revision 3 model (multi-fire bundles only). */
+export type RankingKey = "model" | "alternative" | "earlier" | "distance";
 type RankingLabels = Partial<Record<RankingKey, string>> & Record<"model" | "distance", string>;
 export type PopulationKey = "dins" | "regional";
 
@@ -46,6 +47,8 @@ export interface ReplayPayload {
   model_label?: string;
   /** Multi-fire bundles: a label per ranking, the ranking the pages open on and a note. */
   ranking_labels?: Partial<Record<RankingKey, string>>;
+  /** Short button names ("New model", "Last round's model") where the bundle sets them. */
+  ranking_short?: Partial<Record<RankingKey, string>>;
   default_ranking?: RankingKey;
   ranking_note?: string | null;
   hours: HourLabel[];
@@ -149,10 +152,45 @@ export interface MultiResults {
   test: MultiTest | null;
 }
 
+/** Revision 7: the class-balanced model against last round's model and distance. */
+export interface R7Metrics {
+  short?: string;
+  auc: number | null;
+  recall10: number | null;
+  weighted: number | null;
+  early: number | null;
+  arrival_recall: number | null;
+}
+
+export interface R7Population {
+  fires: number;
+  summary: Record<string, R7Metrics>;
+  per_fire: { key: string; name: string; year: number; destroyed: number; hours: number; auc: Record<string, number | null | undefined> }[];
+  vs_previous: Interval | null;
+  vs_distance: Interval | null;
+}
+
+export interface R7Test {
+  fire: string;
+  name: string;
+  primary: { difference: number; ci95: [number, number]; supported: boolean };
+  vs_distance: { difference: number; ci95: [number, number]; supported: boolean };
+  populations: Partial<
+    Record<PopulationKey, { buildings: number; destroyed: number; hours: number; models: Record<string, R7Metrics>; vs_previous: Interval | null }>
+  >;
+}
+
+export interface R7Results {
+  supported: boolean | null;
+  populations: Partial<Record<PopulationKey, R7Population | null>>;
+  test: R7Test | null;
+}
+
 export interface Results {
   palisades: Record<PopulationKey, PopulationResult | null>;
   eaton: (Partial<Record<PopulationKey, PopulationResult | null>> & { primary?: PrimaryResult }) | null;
   replication: { ours: number; published: number } | null;
   multifire?: MultiResults | null;
+  revision7?: R7Results | null;
   demo: boolean;
 }

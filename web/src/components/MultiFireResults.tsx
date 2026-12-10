@@ -17,22 +17,45 @@ function intervalText(interval: Interval | null | undefined) {
   return `95% interval ${signed(interval.ci95[0])} to ${signed(interval.ci95[1])}`;
 }
 
-export function MultiFireResults({ multi, population }: { multi: MultiResults; population: PopulationKey }) {
+const LAST_ROUND_SHORT: Record<string, string> = {
+  ...MULTI_SHORT,
+  V4_ensemble: "Last round's model",
+  V4_hgb: "Last round's model",
+  V4_logistic: "Last round's model",
+};
+
+export function MultiFireResults({
+  multi,
+  population,
+  lastRound = false,
+}: {
+  multi: MultiResults;
+  population: PopulationKey;
+  /** Revision 7 results exist: this section is last round's model (revision 4). */
+  lastRound?: boolean;
+}) {
   const result = multi.populations[population];
   const test = multi.test;
+  const names = lastRound ? LAST_ROUND_SHORT : MULTI_SHORT;
   return (
     <>
       <section className="mt-10">
         <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-lg font-semibold text-stone-900">Tested on fires it never saw</h2>
-          <span className="rounded-full bg-ember-50 px-2 py-0.5 text-[11px] font-medium text-ember-700">New: many fires</span>
+          <h2 className="text-lg font-semibold text-stone-900">
+            {lastRound ? "Last round's model, tested on fires it never saw" : "Tested on fires it never saw"}
+          </h2>
+          {lastRound ? (
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">Revision 4</span>
+          ) : (
+            <span className="rounded-full bg-ember-50 px-2 py-0.5 text-[11px] font-medium text-ember-700">New: many fires</span>
+          )}
           {result && (
             <span className="text-[13px] text-stone-500">
               {result.fires} Southern California fires, 2018–2025 · each scored by a model trained on the others
             </span>
           )}
         </div>
-        {result ? <Development result={result} /> : <Card className="p-5 text-sm text-stone-600">Not built yet for these homes.</Card>}
+        {result ? <Development result={result} names={names} /> : <Card className="p-5 text-sm text-stone-600">Not built yet for these homes.</Card>}
       </section>
 
       <section className="mt-12">
@@ -41,13 +64,13 @@ export function MultiFireResults({ multi, population }: { multi: MultiResults; p
           <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-600">Held-out test fire</span>
           <span className="text-[13px] text-stone-500">Ventura County, November 2024 · scored once, after every choice was fixed</span>
         </div>
-        {test ? <TestResult test={test} population={population} selected={multi.selected} /> : <Locked />}
+        {test ? <TestResult test={test} population={population} selected={multi.selected} names={names} /> : <Locked />}
       </section>
     </>
   );
 }
 
-function Development({ result }: { result: MultiPopulation }) {
+function Development({ result, names }: { result: MultiPopulation; names: Record<string, string> }) {
   const order = [result.columns[2], "R3_palisades", "distance"];
   return (
     <div className="space-y-4">
@@ -58,7 +81,7 @@ function Development({ result }: { result: MultiPopulation }) {
             <Card key={key} className={`p-5 ${key === order[0] ? "ring-2 ring-warn-500/30" : ""}`}>
               <div className="flex items-center gap-2 text-[13px] font-medium text-stone-700">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: MULTI_COLORS[key] }} />
-                {MULTI_SHORT[key]}
+                {names[key]}
               </div>
               <div className="mt-0.5 text-[12px] text-stone-500">{MULTI_DETAIL[key] ?? model.label}</div>
               <div className="mt-4 flex items-baseline gap-2">
@@ -80,11 +103,11 @@ function Development({ result }: { result: MultiPopulation }) {
 
       <Card className="p-5 text-[13.5px] leading-relaxed text-stone-600">
         <div className="font-medium text-stone-900">Is the difference real?</div>
-        New model minus distance only: <b className="tabular font-semibold text-stone-900">
+        {names[order[0]]} minus distance only: <b className="tabular font-semibold text-stone-900">
           {signed(result.summary[order[0]].auc != null && result.summary.distance.auc != null
             ? result.summary[order[0]].auc! - result.summary.distance.auc! : null)}
         </b>{result.vs_distance && <span className="tabular"> ({intervalText(result.vs_distance)})</span>}.{" "}
-        New model minus the earlier Palisades-only model: <b className="tabular font-semibold text-stone-900">
+        {names[order[0]]} minus the earlier Palisades-only model: <b className="tabular font-semibold text-stone-900">
           {signed(result.summary[order[0]].auc != null && result.summary.R3_palisades.auc != null
             ? result.summary[order[0]].auc! - result.summary.R3_palisades.auc! : null)}
         </b>{result.vs_earlier && <span className="tabular"> ({intervalText(result.vs_earlier)})</span>}. An interval that stays
@@ -98,7 +121,7 @@ function Development({ result }: { result: MultiPopulation }) {
           Palisades: it was trained on other neighbourhoods of that same fire, which is why it leads there. Dots further right
           are better; the dashed line is a coin flip.
         </div>
-        <FireTable result={result} order={order} />
+        <FireTable result={result} order={order} names={names} />
       </Card>
 
       {result.palisades.length > 0 && (
@@ -119,7 +142,7 @@ function Development({ result }: { result: MultiPopulation }) {
             <tbody className="tabular text-stone-800">
               {result.palisades.map((row) => (
                 <tr key={row.key} className="border-t border-stone-100">
-                  <td className="py-1.5 pr-4 text-stone-700">{row.label}</td>
+                  <td className="py-1.5 pr-4 text-stone-700">{row.label.replace(/^New model/, names.V4_ensemble)}</td>
                   <td className="py-1.5 pr-4 text-right font-semibold">{fmtAuc(row.auc)}</td>
                   <td className="py-1.5 text-right">{fmtPct(row.recall10)}</td>
                 </tr>
@@ -132,7 +155,7 @@ function Development({ result }: { result: MultiPopulation }) {
   );
 }
 
-function FireTable({ result, order }: { result: MultiPopulation; order: string[] }) {
+function FireTable({ result, order, names }: { result: MultiPopulation; order: string[]; names: Record<string, string> }) {
   const rows = [...result.per_fire].sort((a, b) => b.year - a.year || b.buildings - a.buildings);
   return (
     <div className="overflow-x-auto">
@@ -150,7 +173,7 @@ function FireTable({ result, order }: { result: MultiPopulation; order: string[]
               </div>
             </th>
             {order.map((k) => (
-              <th key={k} className="py-1.5 pl-2 text-right font-medium">{MULTI_SHORT[k]}</th>
+              <th key={k} className="py-1.5 pl-2 text-right font-medium">{names[k]}</th>
             ))}
           </tr>
         </thead>
@@ -172,7 +195,7 @@ function FireTable({ result, order }: { result: MultiPopulation; order: string[]
                     {[...order].reverse().map((k) => {
                       const auc = row.auc[k];
                       return auc == null ? null : (
-                        <span key={k} title={`${MULTI_SHORT[k]}: ${auc.toFixed(2)}`}
+                        <span key={k} title={`${names[k]}: ${auc.toFixed(2)}`}
                               className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
                               style={{ left: pos(auc), background: MULTI_COLORS[k] }} />
                       );
@@ -193,7 +216,7 @@ function FireTable({ result, order }: { result: MultiPopulation; order: string[]
   );
 }
 
-function TestResult({ test, population, selected }: { test: NonNullable<MultiResults["test"]>; population: PopulationKey; selected: string | null }) {
+function TestResult({ test, population, selected, names }: { test: NonNullable<MultiResults["test"]>; population: PopulationKey; selected: string | null; names: Record<string, string> }) {
   const entry = test.populations[population];
   const primary = test.primary;
   const order = [selected ?? "V4_ensemble", "R3_palisades", "distance"];
@@ -201,8 +224,8 @@ function TestResult({ test, population, selected }: { test: NonNullable<MultiRes
     <div className="space-y-4">
       {primary && (
         <Card className="p-5 text-sm text-stone-600">
-          <div className="font-medium text-stone-900">Registered test: is the new model better than distance on a new fire?</div>
-          New model minus distance only, all homes in the area not yet reached, Mountain fire. Difference in ranking score:{" "}
+          <div className="font-medium text-stone-900">Registered test: is {names.V4_ensemble === "New model" ? "the new model" : "last round's model"} better than distance on a new fire?</div>
+          {names.V4_ensemble} minus distance only, all homes in the area not yet reached, Mountain fire. Difference in ranking score:{" "}
           <b className="tabular font-semibold text-stone-900">{signed(primary.difference)}</b>
           {primary.ci95 && <span className="tabular"> (95% interval {signed(primary.ci95[0])} to {signed(primary.ci95[1])})</span>}.{" "}
           {primary.supported == null ? null : primary.supported ? (
@@ -218,7 +241,7 @@ function TestResult({ test, population, selected }: { test: NonNullable<MultiRes
             <Card key={k} className={`p-5 ${k === order[0] ? "ring-2 ring-warn-500/30" : ""}`}>
               <div className="flex items-center gap-2 text-[13px] font-medium text-stone-700">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: MULTI_COLORS[k] }} />
-                {MULTI_SHORT[k]}
+                {names[k]}
               </div>
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="tabular text-4xl font-semibold tracking-tight text-stone-900">{fmtAuc(entry.models[k].auc)}</span>

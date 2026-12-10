@@ -167,3 +167,111 @@ def test_results_include_the_multifire_summary(client):
     assert regional["vs_distance"]["ci95"] == [0.04, 0.16]
     assert regional["per_fire"][0]["hours"] == 0
     assert multi["populations"]["dins"] is None and multi["test"] is None
+
+
+# --------------------------------------------------------------------------- revision 7
+@pytest.fixture(scope="module")
+def v7_root(tmp_path_factory):
+    """The revision 4 layout plus revision 7 score files (both pooled models)."""
+    root = _write_multi(tmp_path_factory.mktemp("v7"))
+    directory = root / "data/active_fire/multi" / FIRE
+    rng = np.random.default_rng(1)
+    for population in ("regional", "inspected"):
+        scores = pd.read_parquet(directory / f"scores_{population}.parquet",
+                                 columns=["record_id", "issue", "distance"])
+        scores["V4_ensemble"] = rng.uniform(size=len(scores))
+        scores["V7_ensemble"] = rng.uniform(size=len(scores))
+        scores["R3_palisades"] = rng.uniform(size=len(scores))
+        scores.to_parquet(directory / f"scores_v7_{population}.parquet")
+    return root
+
+
+@pytest.fixture
+def v7_client(v7_root, monkeypatch):
+    monkeypatch.setenv("EMBER_ROOT", str(v7_root))
+    test = v7_root / "reports/active_fire/camp_test.json"
+    test.unlink(missing_ok=True)
+    data.replay_bundle.cache_clear()
+    yield TestClient(webapp.app), test
+    test.unlink(missing_ok=True)
+    data.replay_bundle.cache_clear()
+
+
+def _camp_result(path, supported: bool):
+    path.write_text(json.dumps({"primary_result": {"difference": 0.02 if supported else -0.01,
+                                                   "ci95": [0.01, 0.03] if supported
+                                                   else [-0.03, 0.01],
+                                                   "supported": supported}}))
+    data.replay_bundle.cache_clear()
+
+
+def test_revision7_bundles_carry_both_pooled_models(v7_client):
+    client, _ = v7_client
+    bundle = client.get(f"/api/replay/{FIRE}?population=regional").json()
+    assert list(bundle["rankings"]) == ["model", "alternative", "earlier", "distance"]
+    # Before the Camp test, last round's model stays the default (registered rule).
+    assert bundle["ranking_short"] == {"model": "Last round's model",
+                                       "alternative": "New model"}
+    assert bundle["default_ranking"] == "model" and bundle["ranking_note"] is None
+    assert client.get("/api/meta").json()["rankings"]["alternative"].startswith("New model")
+
+
+def test_new_model_leads_only_after_a_supported_camp_test(v7_client):
+    client, test = v7_client
+    _camp_result(test, supported=True)
+    bundle = client.get(f"/api/replay/{FIRE}?population=regional").json()
+    assert bundle["ranking_short"]["model"] == "New model"
+    assert bundle["model_label"].startswith("New model (revision 7)")
+    _camp_result(test, supported=False)
+    bundle = client.get(f"/api/replay/{FIRE}?population=regional").json()
+    assert bundle["ranking_short"]["model"] == "Last round's model"
+    assert "did not rank homes better" in bundle["ranking_note"]
+
+
+def _v7_metrics(auc):
+    return {"macro_roc_auc": auc, "macro_recall_at_10pct": 0.4,
+            "destruction_weighted_auc": auc - 0.01, "early_auc": auc - 0.02,
+            "arrival_recall": 0.7, "arrival_precision": 0.1, "arrival_base_rate": 0.05,
+            "per_issue_auc": [auc]}
+
+
+def test_results_carry_revision7_development_and_the_camp_test(v7_client, v7_root):
+    client, test = v7_client
+    aucs = {"V7_ensemble": 0.86, "V4_ensemble": 0.84, "distance": 0.73, "R3_palisades": 0.72}
+    report = {
+        "fires": [FIRE, "mountain"],
+        "summary": {c: {"mean_auc_over_fires": a, "mean_recall10_over_fires": 0.5,
+                        "mean_destruction_weighted_auc": a - 0.01, "mean_early_auc": a - 0.02,
+                        "mean_arrival_recall": 0.75} for c, a in aucs.items()},
+        "per_fire": {FIRE: {"name": "Woolsey", "year": 2018, "destroyed_buildings": 1187,
+                            "eligible_issues": 37, **{c: _v7_metrics(a) for c, a in aucs.items()}}},
+        "bootstrap_vs_V4_ensemble": {"V7_ensemble_minus_V4_ensemble": {"ci95": [0.006, 0.03]}},
+        "bootstrap_vs_distance": {"V7_ensemble_minus_distance": {"ci95": [0.09, 0.18]}}}
+    path = v7_root / "reports/active_fire/v7_development_regional.json"
+    path.write_text(json.dumps(report))
+    try:
+        r7 = client.get("/api/results").json()["revision7"]
+        assert r7["supported"] is None and r7["test"] is None
+        assert r7["populations"]["dins"] is None  # the inspected report is not written
+        regional = r7["populations"]["regional"]
+        assert regional["fires"] == 2 and regional["vs_previous"]["ci95"] == [0.006, 0.03]
+        assert regional["summary"]["V7_ensemble"]["auc"] == 0.86
+        assert regional["summary"]["V4_ensemble"]["early"] == pytest.approx(0.82)
+        assert regional["per_fire"][0]["auc"]["distance"] == 0.73
+
+        test.write_text(json.dumps({
+            "fire": "camp", "name": "Camp",
+            "primary_result": {"difference": 0.03, "ci95": [0.01, 0.05], "supported": True},
+            "secondary_vs_distance": {"difference": 0.2, "ci95": [0.1, 0.3], "supported": True},
+            "populations": {"regional": {
+                "metrics": {"buildings": 25328, "destroyed_buildings": 14000,
+                            "eligible_issues": 30, **{c: _v7_metrics(a) for c, a in aucs.items()}},
+                "bootstrap_vs_V4_ensemble": {
+                    "V7_ensemble_minus_V4_ensemble": {"ci95": [0.01, 0.05]}}}}}))
+        r7 = client.get("/api/results").json()["revision7"]
+        assert r7["supported"] is True and r7["test"]["primary"]["supported"] is True
+        camp = r7["test"]["populations"]["regional"]
+        assert camp["hours"] == 30 and set(camp["models"]) == set(aucs)
+        assert camp["models"]["V7_ensemble"]["short"] == "New model"
+    finally:
+        path.unlink()

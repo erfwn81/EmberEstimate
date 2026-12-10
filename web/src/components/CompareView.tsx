@@ -151,11 +151,11 @@ export function CompareView({ meta, fire, active }: Props) {
   const now = ready.hours[hour];
   const arrival = timing === "arrival";
   const multi = ready.source === "multi";
-  const modelName = ranking === "distance" ? "the distance-only ranking"
-    : ranking === "earlier" ? "the earlier model" : multi ? "the new model" : "our model";
+  const short = rankingShort(ready, ranking).toLowerCase();
+  const modelName = ranking === "distance" ? "the distance-only ranking" : multi ? `the ${short}` : "our model";
   const rightTitle = ranking === "distance" ? "What distance alone predicted"
-    : ranking === "earlier" ? "What our earlier model predicted"
-    : multi ? "What our new model predicted" : "What our model predicted";
+    : multi ? `What ${short === "last round's model" ? "last round's model" : `our ${short}`} predicted`
+    : "What our model predicted";
   const leftPopup = selected == null ? null : popupTruth(damage[selected], ready.buildings.inspected[selected] === 1);
   const rightPopup = selected == null ? null : popupModel(ready, selected, fireMeta, view, Number(share), arrival, modelName);
 

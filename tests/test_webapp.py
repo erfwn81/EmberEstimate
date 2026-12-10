@@ -85,7 +85,7 @@ def test_regional_population_includes_uninspected_homes(client):
 
 
 def test_unknown_or_unbuilt_fires(client):
-    assert client.get("/api/replay/camp").status_code == 404
+    assert client.get("/api/replay/atlantis").status_code == 404
     assert client.get("/api/replay/palisades?population=everyone").status_code == 404
     response = client.get("/api/replay/eaton")
     assert response.status_code == 409 and "Not built" in response.json()["detail"]

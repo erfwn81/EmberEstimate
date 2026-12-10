@@ -67,6 +67,14 @@ EARLIER_TRAINED_ON = "palisades"
 RANKING_LABELS = {"model": "New model, trained on other fires (it never saw this one)",
                   "earlier": "Earlier model, trained on the Palisades fire only",
                   "distance": "Distance to the fire only"}
+# Revision 7 (protocol revision 7): scores_v7_<population>.parquet carry both pooled models.
+# The new model becomes the default only if the Camp test supported it (fixed at registration).
+V7_MODEL, V4_MODEL = "V7_ensemble", "V4_ensemble"
+POOLED_SHORT = {V7_MODEL: "New model", V4_MODEL: "Last round's model"}
+POOLED_LABELS = {V7_MODEL: "New model (revision 7): learned from other fires, comparing the homes "
+                           "still ahead of the fire at each hour; it never saw this one",
+                 V4_MODEL: "Last round's model (revision 4): learned from other fires; it never "
+                           "saw this one"}
 RESULT_MODELS = {"SD_hgb": "Warning model (buildings + fire + wind)",
                  "S_hgb": "Buildings and terrain only",
                  "distance_rank": "Distance to the fire only"}
@@ -104,7 +112,10 @@ def multi_dir() -> Path:
 
 def _multi_paths(fire: str, population: str) -> dict[str, Path]:
     directory = multi_dir() / fire
-    return {"scores": directory / f"scores_{MULTI_POPULATION[population]}.parquet",
+    revision7 = directory / f"scores_v7_{MULTI_POPULATION[population]}.parquet"
+    scores = (revision7 if revision7.exists()
+              else directory / f"scores_{MULTI_POPULATION[population]}.parquet")
+    return {"scores": scores,
             "rows": directory / "rows.parquet", "buildings": directory / "buildings.parquet",
             "detections": directory / "detections.pkl"}
 
@@ -127,6 +138,17 @@ def is_available(fire: str, population: str) -> bool:
 def selected_model() -> str:
     report = _read_json(reports_dir() / "multifire_development_regional.json") or {}
     return report.get("selected_model") or "V4_ensemble"
+
+
+def v7_supported() -> bool | None:
+    """Camp test outcome (protocol revision 7): True, False, or None before the test."""
+    test = _read_json(reports_dir() / "camp_test.json")
+    return None if test is None else bool(test["primary_result"]["supported"])
+
+
+def pooled_order() -> tuple[str, str]:
+    """(default, alternative) pooled model: the new model leads only after a supported test."""
+    return (V7_MODEL, V4_MODEL) if v7_supported() else (V4_MODEL, V7_MODEL)
 
 
 def local_label(stamp: pd.Timestamp) -> dict:
@@ -191,6 +213,10 @@ def meta() -> dict:
     rankings = {"model": model_label, "distance": RESULT_MODELS["distance_rank"]}
     if multi:
         rankings["earlier"] = RANKING_LABELS["earlier"]
+        if any((multi_dir() / f["key"] / "scores_v7_regional.parquet").exists() for f in fires):
+            default, alternative = pooled_order()
+            rankings["model"] = POOLED_LABELS[default]
+            rankings["alternative"] = POOLED_LABELS[alternative]
     return {"fires": fires, "demo": (data_dir() / "DEMO").exists(), "rankings": rankings}
 
 
@@ -207,8 +233,15 @@ def replay_bundle(fire: str, population: str) -> dict:
 
     if mode == "multi":
         paths = _multi_paths(fire, population)
+        columns = _parquet_columns(paths["scores"])
         rankings_columns = {"model": selected_model(), "distance": "distance"}
-        if EARLIER in _parquet_columns(paths["scores"]):
+        if V7_MODEL in columns:
+            default, alternative = pooled_order()
+            rankings_columns = {"model": default, "alternative": alternative}
+            if EARLIER in columns:
+                rankings_columns["earlier"] = EARLIER
+            rankings_columns["distance"] = "distance"
+        elif EARLIER in columns:
             rankings_columns = {"model": selected_model(), "earlier": EARLIER,
                                 "distance": "distance"}
     else:
@@ -263,7 +296,8 @@ def replay_bundle(fire: str, population: str) -> dict:
     return {
         "fire": fire, "name": info["name"], "role": info["role"], "population": population,
         "population_label": POPULATIONS[population], "source": mode,
-        "model_label": MULTI_LABELS.get(rankings_columns["model"], RESULT_MODELS["SD_hgb"]),
+        "model_label": POOLED_LABELS.get(rankings_columns["model"]) or MULTI_LABELS.get(
+            rankings_columns["model"], RESULT_MODELS["SD_hgb"]),
         **_ranking_choice(fire, rankings_columns),
         "hours": [local_label(issue) for issue in issues],
         "buildings": {"id": buildings["record_id"].astype("int64").tolist(),
@@ -292,20 +326,28 @@ def _ranking_choice(fire: str, rankings_columns: dict[str, str]) -> dict:
     on Palisades, scored out of fold by neighbourhood), otherwise on the new multi-fire model,
     which never saw the fire it is shown on (D045).
     """
-    if "earlier" not in rankings_columns:
+    if "earlier" not in rankings_columns and "alternative" not in rankings_columns:
         return {}
-    labels = dict(RANKING_LABELS)
+    labels = {k: v for k, v in RANKING_LABELS.items() if k in rankings_columns}
+    short = {}
     note = None
     default = "model"
-    if fire == EARLIER_TRAINED_ON:
+    if "alternative" in rankings_columns:  # revision 7 scores: both pooled models
+        for key in ("model", "alternative"):
+            labels[key] = POOLED_LABELS[rankings_columns[key]]
+            short[key] = POOLED_SHORT[rankings_columns[key]]
+        if v7_supported() is False:
+            note = ("Last round's model stays the default: on the Camp test the new model did "
+                    "not rank homes better (see Results). Both are one click away.")
+    if fire == EARLIER_TRAINED_ON and "earlier" in rankings_columns:
         labels["earlier"] = ("Earlier model, trained on other neighbourhoods of this fire "
                              "(scored out of fold)")
         default = "earlier"
         note = ("Palisades opens on the earlier model: it learned from other neighbourhoods "
-                "of this fire. The new model never saw Palisades and ranks its homes much "
-                "worse here, though it does better on every other fire and on the Mountain "
-                "test (see Results).")
-    return {"ranking_labels": labels, "default_ranking": default, "ranking_note": note}
+                "of this fire. The models trained on other fires never saw Palisades and rank "
+                "its homes worse here (see Results).")
+    return {"ranking_labels": labels, "ranking_short": short, "default_ranking": default,
+            "ranking_note": note}
 
 
 def _damage_codes(buildings: pd.DataFrame) -> np.ndarray:
@@ -404,7 +446,67 @@ def results() -> dict:
         if logistic:
             replication = {"ours": logistic["ours"], "published": logistic["published_mean"]}
     return {"palisades": palisades, "eaton": eaton, "replication": replication,
-            "multifire": _multifire_results(), "demo": (data_dir() / "DEMO").exists()}
+            "multifire": _multifire_results(), "revision7": _revision7_results(),
+            "demo": (data_dir() / "DEMO").exists()}
+
+
+REVISION7_COLUMNS = [V7_MODEL, V4_MODEL, "distance"]
+REVISION7_SHORT = {V7_MODEL: "New model", V4_MODEL: "Last round's model",
+                   "distance": "Distance only", "R3_palisades": "Earlier model"}
+EXTRA_METRICS = {"weighted": "destruction_weighted_auc", "early": "early_auc",
+                 "arrival_recall": "arrival_recall"}
+
+
+def _metric_row(entry: dict) -> dict:
+    return {"auc": entry.get("macro_roc_auc"), "recall10": entry.get("macro_recall_at_10pct"),
+            **{k: entry.get(v) for k, v in EXTRA_METRICS.items()}}
+
+
+def _revision7_results() -> dict | None:
+    """Revision 7: leave-one-fire-out development over 11 fires and the Camp test."""
+    reports = reports_dir()
+    populations = {}
+    for population, name in MULTI_POPULATION.items():
+        report = _read_json(reports / f"v7_development_{name}.json")
+        if not report:
+            populations[population] = None
+            continue
+        summary = {c: {"short": REVISION7_SHORT[c],
+                       "auc": report["summary"][c]["mean_auc_over_fires"],
+                       "recall10": report["summary"][c]["mean_recall10_over_fires"],
+                       **{k: report["summary"][c].get(f"mean_{v}")
+                          for k, v in EXTRA_METRICS.items()}}
+                   for c in REVISION7_COLUMNS}
+        per_fire = [{"key": key, "name": entry["name"], "year": entry["year"],
+                     "destroyed": entry["destroyed_buildings"], "hours": entry["eligible_issues"],
+                     "auc": {c: entry.get(c, {}).get("macro_roc_auc")
+                             for c in REVISION7_COLUMNS}}
+                    for key, entry in report["per_fire"].items()]
+        populations[population] = {
+            "fires": len(report["fires"]), "summary": summary, "per_fire": per_fire,
+            "vs_previous": report["bootstrap_vs_V4_ensemble"].get(f"{V7_MODEL}_minus_{V4_MODEL}"),
+            "vs_distance": report["bootstrap_vs_distance"].get(f"{V7_MODEL}_minus_distance")}
+    test = _read_json(reports / "camp_test.json")
+    test_out = None
+    if test:
+        test_out = {"fire": test["fire"], "name": test["name"],
+                    "primary": test["primary_result"],
+                    "vs_distance": test["secondary_vs_distance"], "populations": {}}
+        for population, name in MULTI_POPULATION.items():
+            entry = test["populations"].get(name)
+            if entry:
+                metrics = entry["metrics"]
+                test_out["populations"][population] = {
+                    "buildings": metrics.get("buildings"),
+                    "destroyed": metrics.get("destroyed_buildings"),
+                    "hours": metrics.get("eligible_issues"),
+                    "models": {c: {"short": REVISION7_SHORT[c], **_metric_row(metrics[c])}
+                               for c in [*REVISION7_COLUMNS, "R3_palisades"] if c in metrics},
+                    "vs_previous": entry["bootstrap_vs_V4_ensemble"].get(
+                        f"{V7_MODEL}_minus_{V4_MODEL}")}
+    if not any(populations.values()) and not test_out:
+        return None
+    return {"supported": v7_supported(), "populations": populations, "test": test_out}
 
 
 def _multifire_results() -> dict | None:
